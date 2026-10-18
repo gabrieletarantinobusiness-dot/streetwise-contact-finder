@@ -14,8 +14,8 @@ export const STAGES: { id: Stage; label: string; tone: string }[] = [
 export interface CrmLead extends Lead {
   stage: Stage;
   notes: string;
-  followUp?: string;
-  value?: number;
+  followUp?: string | undefined;
+  value?: number | undefined;
   savedAt: string;
 }
 

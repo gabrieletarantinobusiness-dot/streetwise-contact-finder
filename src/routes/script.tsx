@@ -69,7 +69,7 @@ function ScriptPage() {
     s.replace(/\{(nome|attività|città|categoria)\}/g, (m, k: keyof typeof vars) => vars[k] || m);
 
   const copy = async (id: string) => {
-    await navigator.clipboard.writeText(fill(texts[id]));
+    await navigator.clipboard.writeText(fill(texts[id] ?? ""));
     toast.success("Testo copiato negli appunti");
   };
 

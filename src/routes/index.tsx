@@ -44,7 +44,7 @@ function LeadFinder() {
     return () => clearTimeout(t);
   }, [city, radius, cats, noSite, phoneOnly, minReviews]);
 
-  const center = CITIES[city];
+  const center = CITIES[city] ?? CITIES.Roma!;
   const results = useMemo(() => {
     return ALL_LEADS.filter((l) => l.city === city)
       .map((l) => ({ ...l, distance: distanceKm(center, l) }))

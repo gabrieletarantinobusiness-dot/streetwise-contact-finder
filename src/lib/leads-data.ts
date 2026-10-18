@@ -27,8 +27,8 @@ export interface Lead {
   city: string;
   lat: number;
   lng: number;
-  phone?: string;
-  website?: string;
+  phone?: string | undefined;
+  website?: string | undefined;
   rating: number;
   reviews: number;
 }
