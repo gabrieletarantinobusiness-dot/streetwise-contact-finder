@@ -29,6 +29,8 @@ export interface Lead {
   lng: number;
   phone?: string | undefined;
   website?: string | undefined;
+  placeId?: string;
+  googleMapsUri?: string;
   rating: number;
   reviews: number;
 }
@@ -40,63 +42,6 @@ export const CITIES: Record<string, { lat: number; lng: number; aliases: string[
   Torino: { lat: 45.0703, lng: 7.6869, aliases: ["torino", "to", "101"] },
   Palermo: { lat: 38.1157, lng: 13.3615, aliases: ["palermo", "pa", "901"] },
 };
-
-const NAMES: Record<Category, string[]> = {
-  "Ristoranti & Pizzerie": ["Trattoria da Mario", "Pizzeria Il Vesuvio", "Osteria del Borgo", "Pizzeria Bella Napoli", "Ristorante La Pergola", "Trattoria Nonna Rosa", "Pizzeria Da Gennaro", "Osteria dei Sapori"],
-  Bar: ["Bar Centrale", "Caffè dello Sport", "Bar Stella", "Bar Pasticceria Aurora", "Caffè Roma", "Bar Tabacchi Il Ritrovo"],
-  Idraulici: ["Idraulica Rossi", "Termoidraulica Bianchi", "Pronto Intervento Esposito", "Idraulico Ferrari Impianti", "Idrotermica Russo"],
-  "Meccanici & Carrozzerie": ["Autofficina Colombo", "Carrozzeria Moderna", "Officina F.lli Ricci", "Carrozzeria Due Ponti", "Elettrauto Marino"],
-  "Parrucchieri & Barbieri": ["Barberia Vintage", "Parrucchiera Simona", "Hair Studio Gloria", "Barber Shop Tony", "Acconciature Daniela"],
-  "Centri Estetici": ["Estetica Venere", "Beauty Center Luna", "Centro Estetico Armonia", "Nail & Beauty Chiara"],
-  Dentisti: ["Studio Dentistico Dr. Greco", "Odontoiatria Conti", "Studio Dott.ssa Lombardi"],
-  Palestre: ["Palestra Olympia", "Fitness Club Energy", "Boxe & Fitness Arena", "CrossFit Leone"],
-};
-
-const STREETS = ["Via Roma", "Corso Italia", "Via Garibaldi", "Via Mazzini", "Piazza del Popolo", "Via Verdi", "Via Cavour", "Viale Europa", "Via Dante", "Via Marconi"];
-
-// Deterministic PRNG so data stays stable across reloads and SSR/CSR
-function rng(seed: number) {
-  return () => {
-    seed = (seed * 1664525 + 1013904223) % 4294967296;
-    return seed / 4294967296;
-  };
-}
-
-function slug(s: string) {
-  return s.toLowerCase().replace(/[^a-z0-9]+/g, "");
-}
-
-function build(): Lead[] {
-  const out: Lead[] = [];
-  let i = 0;
-  Object.entries(CITIES).forEach(([city, c], ci) => {
-    const r = rng(ci * 97 + 13);
-    CATEGORIES.forEach((cat) => {
-      NAMES[cat].forEach((name) => {
-        const dist = r() * 0.25; // ~ up to 28km
-        const ang = r() * Math.PI * 2;
-        const hasSite = r() < 0.3;
-        const hasPhone = r() < 0.88;
-        out.push({
-          id: `${slug(city)}-${i++}`,
-          name,
-          category: cat,
-          city,
-          address: `${STREETS[Math.floor(r() * STREETS.length)]} ${1 + Math.floor(r() * 180)}, ${city}`,
-          lat: c.lat + Math.sin(ang) * dist * 0.8,
-          lng: c.lng + Math.cos(ang) * dist,
-          phone: hasPhone ? `+39 3${Math.floor(r() * 90 + 10)} ${Math.floor(r() * 9000000 + 1000000)}` : undefined,
-          website: hasSite ? `https://www.${slug(name)}.it` : undefined,
-          rating: Math.round((3.4 + r() * 1.6) * 10) / 10,
-          reviews: Math.floor(r() * r() * 320),
-        });
-      });
-    });
-  });
-  return out;
-}
-
-export const ALL_LEADS: Lead[] = build();
 
 export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
   const R = 6371;
@@ -118,7 +63,8 @@ export function resolveCity(q: string): string | null {
 }
 
 export function mapsUrl(l: Lead) {
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.name} ${l.address}`)}`;
+  if (l.googleMapsUri?.startsWith("https://") && ["www.google.com", "maps.google.com", "maps.app.goo.gl"].includes(new URL(l.googleMapsUri).hostname)) return l.googleMapsUri;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.name} ${l.address}`)}${l.placeId ? `&query_place_id=${encodeURIComponent(l.placeId)}` : ""}`;
 }
 
 export function whatsappUrl(l: Lead) {

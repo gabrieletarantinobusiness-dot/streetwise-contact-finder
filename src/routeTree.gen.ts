@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CrmRouteImport } from './routes/crm'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ScriptRouteImport } from './routes/script'
 
 const IndexRoute = IndexRouteImport.update({
@@ -23,6 +24,11 @@ const CrmRoute = CrmRouteImport.update({
   path: '/crm',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ScriptRoute = ScriptRouteImport.update({
   id: '/script',
   path: '/script',
@@ -32,30 +38,34 @@ const ScriptRoute = ScriptRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/crm': typeof CrmRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/script': typeof ScriptRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/crm': typeof CrmRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/script': typeof ScriptRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/crm': typeof CrmRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/script': typeof ScriptRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/crm' | '/script'
+  fullPaths: '/' | '/crm' | '/reset-password' | '/script'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/crm' | '/script'
-  id: '__root__' | '/' | '/crm' | '/script'
+  to: '/' | '/crm' | '/reset-password' | '/script'
+  id: '__root__' | '/' | '/crm' | '/reset-password' | '/script'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CrmRoute: typeof CrmRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   ScriptRoute: typeof ScriptRoute
 }
 
@@ -75,6 +85,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CrmRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/script': {
       id: '/script'
       path: '/script'
@@ -88,6 +105,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CrmRoute: CrmRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   ScriptRoute: ScriptRoute,
 }
 export const routeTree = rootRouteImport

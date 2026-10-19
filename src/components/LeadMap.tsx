@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import type { Lead } from "@/lib/leads-data";
+import { mapsUrl, type Lead } from "@/lib/leads-data";
 
 export default function LeadMap({ leads, center }: { leads: Lead[]; center: { lat: number; lng: number } }) {
   const el = useRef<HTMLDivElement>(null);
@@ -23,7 +23,8 @@ export default function LeadMap({ leads, center }: { leads: Lead[]; center: { la
 
   useEffect(() => {
     if (!map.current || !layer.current) return;
-    layer.current.clearLayers();
+    const currentLayer = layer.current;
+    currentLayer.clearLayers();
     leads.forEach((l) => {
       const icon = L.divIcon({
         className: "",
@@ -37,7 +38,8 @@ export default function LeadMap({ leads, center }: { leads: Lead[]; center: { la
             l.website ? "Ha già un sito" : "<b>Nessun sito web</b>"
           }${l.phone ? `<br/><a href="tel:${l.phone.replace(/\s/g, "")}">${esc(l.phone)}</a>` : ""}`,
         )
-        .addTo(layer.current!);
+        .on("click", () => window.open(mapsUrl(l), "_blank", "noopener,noreferrer"))
+        .addTo(currentLayer);
     });
     map.current.setView([center.lat, center.lng], 12);
   }, [leads, center.lat, center.lng]);

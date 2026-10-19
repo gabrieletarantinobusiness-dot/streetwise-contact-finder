@@ -11,6 +11,8 @@ export const Route = createFileRoute("/script")({
     meta: [
       { title: "Script di Vendita — LeadHunter" },
       { name: "description", content: "Pitch telefonico, messaggi WhatsApp ed email a freddo pronti da copiare." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { property: "og:title", content: "Script di Vendita — LeadHunter" },
       { property: "og:description", content: "Template testati per vendere siti web alle attività locali." },
     ],

@@ -1,14 +1,20 @@
 import { createFileRoute, ClientOnly } from "@tanstack/react-router";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { Globe, List, Map as MapIcon, MapPin, MessageCircle, Phone, Plus, Search, Star, Check } from "lucide-react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { ExternalLink, Globe, List, Map as MapIcon, MapPin, MessageCircle, Phone, Plus, Search, Star, Check } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ALL_LEADS, CATEGORIES, CITIES, distanceKm, mapsUrl, resolveCity, whatsappUrl, type Category, type Lead } from "@/lib/leads-data";
+import { CATEGORIES, distanceKm, mapsUrl, whatsappUrl, type Category, type Lead } from "@/lib/leads-data";
 import { crm, useCrm } from "@/lib/crm-store";
+
+import { useServerFn } from "@tanstack/react-start";
+import { searchPlaces } from "@/lib/places.functions";
+import { SearchAccess } from "@/components/SearchAccess";
+import { useSearchAuth } from "@/components/AuthProvider";
+import { supabase } from "@/integrations/supabase/client";
 
 const LeadMap = lazy(() => import("@/components/LeadMap"));
 
@@ -17,6 +23,8 @@ export const Route = createFileRoute("/")({
     meta: [
       { title: "Lead Finder — Attività senza sito web | LeadHunter" },
       { name: "description", content: "Cerca attività locali senza sito web per città e categoria, su lista o mappa." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { property: "og:title", content: "Lead Finder — LeadHunter" },
       { property: "og:description", content: "Trova ristoranti, idraulici, parrucchieri e altre attività senza sito web vicino a te." },
     ],
@@ -34,37 +42,46 @@ function LeadFinder() {
   const [minReviews, setMinReviews] = useState("0");
   const [sort, setSort] = useState<"distance" | "reviews">("distance");
   const [view, setView] = useState<"list" | "map">("list");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [leads, setLeads] = useState<Lead[]>([]);
+  const [center, setCenter] = useState({ lat: 41.9028, lng: 12.4964 });
+  const [searched, setSearched] = useState(false);
+  const [error, setError] = useState("");
+  const [searchRadius, setSearchRadius] = useState(15);
+  const { user, ready } = useSearchAuth();
+  const findPlaces = useServerFn(searchPlaces);
+  const requestId = useRef(0);
   const saved = useCrm();
   const savedIds = useMemo(() => new Set(saved.map((s) => s.id)), [saved]);
 
   useEffect(() => {
-    setLoading(true);
-    const t = setTimeout(() => setLoading(false), 450);
-    return () => clearTimeout(t);
-  }, [city, radius, cats, noSite, phoneOnly, minReviews]);
+    requestId.current += 1;
+    setLeads([]); setSearched(false); setLoading(false); setError("");
+  }, [user?.id]);
 
-  const center = CITIES[city] ?? CITIES["Roma"]!;
-  const results = useMemo(() => {
-    return ALL_LEADS.filter((l) => l.city === city)
+  const results = useMemo(() => leads
       .map((l) => ({ ...l, distance: distanceKm(center, l) }))
-      .filter((l) => l.distance <= Number(radius))
+      .filter((l) => l.distance <= Math.min(Number(radius), searchRadius))
       .filter((l) => !cats.length || cats.includes(l.category))
       .filter((l) => !noSite || !l.website)
       .filter((l) => !phoneOnly || l.phone)
       .filter((l) => l.reviews >= Number(minReviews))
-      .sort((a, b) => (sort === "distance" ? a.distance - b.distance : b.reviews - a.reviews));
-  }, [city, center, radius, cats, noSite, phoneOnly, minReviews, sort]);
+      .sort((a, b) => (sort === "distance" ? a.distance - b.distance : b.reviews - a.reviews)),
+    [leads, center, radius, searchRadius, cats, noSite, phoneOnly, minReviews, sort]);
 
-  const search = (e: React.FormEvent) => {
+  const search = async (e: React.FormEvent) => {
     e.preventDefault();
-    const c = resolveCity(query);
-    if (!c) {
-      toast.error("Località non trovata", { description: "Dati demo disponibili: Roma, Milano, Napoli, Torino, Palermo." });
-      return;
-    }
-    setCity(c);
-    setQuery(c);
+    if (!user || loading) return;
+    const id = ++requestId.current;
+    setLoading(true); setError(""); setLeads([]); setSearched(false);
+    try {
+      const result = await findPlaces({ data: { query, radius: Number(radius) as 5 | 10 | 15 | 30, categories: cats } });
+      if (requestId.current !== id) return;
+      setLeads(result.leads); setCenter(result.center); setCity(result.city); setSearchRadius(Number(radius)); setSearched(true);
+    } catch (err) {
+      if (requestId.current !== id) return;
+      setError(err instanceof Error ? err.message : "Ricerca non riuscita. Riprova.");
+    } finally { if (requestId.current === id) setLoading(false); }
   };
 
   const toggleCat = (c: Category) => setCats((p) => (p.includes(c) ? p.filter((x) => x !== c) : [...p, c]));
@@ -75,12 +92,14 @@ function LeadFinder() {
         <h1 className="text-3xl font-bold md:text-4xl">
           Trova clienti <span className="text-primary">senza sito web</span>
         </h1>
-        <p className="mt-1 text-muted-foreground">Cerca attività locali, contattale in un click, gestiscile nel CRM.</p>
+        <p className="mt-1 text-muted-foreground">Attività da Google Maps · sito web non indicato sulla scheda, quando assente.</p>
+         {ready && !user && <SearchAccess />}
+         {user && <Button variant="link" className="mt-2" onClick={() => supabase.auth.signOut()}>Esci</Button>}
 
         <form onSubmit={search} className="mt-6 flex flex-col gap-2 rounded-2xl border bg-card p-2 shadow-card sm:flex-row">
           <div className="relative flex-1">
             <MapPin className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Città, provincia o CAP" className="h-11 border-0 pl-9 shadow-none focus-visible:ring-0" />
+            <Input aria-label="Città, provincia o CAP" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Città, provincia o CAP" className="h-11 border-0 pl-9 shadow-none focus-visible:ring-0" />
           </div>
           <Select value={radius} onValueChange={setRadius}>
             <SelectTrigger className="h-11 sm:w-32"><SelectValue /></SelectTrigger>
@@ -88,7 +107,7 @@ function LeadFinder() {
               {["5", "10", "15", "30"].map((r) => <SelectItem key={r} value={r}>{r} km</SelectItem>)}
             </SelectContent>
           </Select>
-          <Button type="submit" className="h-11 shadow-glow"><Search className="h-4 w-4" />Cerca</Button>
+          <Button type="submit" disabled={!user || loading || !ready} className="h-11 shadow-glow"><Search className="h-4 w-4" />{loading ? "Ricerca…" : "Cerca"}</Button>
         </form>
 
         <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
@@ -125,7 +144,7 @@ function LeadFinder() {
 
         <div className="mt-6 flex items-center justify-between gap-2">
           <p className="text-sm text-muted-foreground">
-            <span className="font-semibold text-foreground">{results.length}</span> attività a {city}
+            <span className="font-semibold text-foreground">{results.length}</span> attività{searched ? ` a ${city}` : ""}
           </p>
           <div className="flex items-center gap-2">
             {view === "list" && (
@@ -138,8 +157,8 @@ function LeadFinder() {
               </Select>
             )}
             <div className="flex rounded-lg border bg-card p-0.5">
-              <Button size="sm" variant={view === "list" ? "secondary" : "ghost"} onClick={() => setView("list")}><List className="h-4 w-4" /></Button>
-              <Button size="sm" variant={view === "map" ? "secondary" : "ghost"} onClick={() => setView("map")}><MapIcon className="h-4 w-4" /></Button>
+              <Button aria-label="Vista elenco" size="sm" variant={view === "list" ? "secondary" : "ghost"} onClick={() => setView("list")}><List className="h-4 w-4" /></Button>
+              <Button aria-label="Vista mappa" size="sm" variant={view === "map" ? "secondary" : "ghost"} onClick={() => setView("map")}><MapIcon className="h-4 w-4" /></Button>
             </div>
           </div>
         </div>
@@ -174,16 +193,16 @@ function LeadCard({ lead, distance, saved }: { lead: Lead; distance: number; sav
     else toast.info("Già presente nel CRM");
   };
   return (
-    <article className="flex flex-col rounded-xl border bg-card p-4 shadow-card transition-transform hover:-translate-y-0.5">
+    <article onClick={(e) => { if ((e.target as HTMLElement).closest("a, button")) return; window.open(mapsUrl(lead), "_blank", "noopener,noreferrer"); }} className="cursor-pointer flex flex-col rounded-xl border bg-card p-4 shadow-card transition-transform hover:-translate-y-0.5">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="truncate text-lg font-semibold">{lead.name}</h3>
+          <h3 className="text-lg font-semibold"><a href={mapsUrl(lead)} target="_blank" rel="noreferrer" className="hover:underline">{lead.name}</a></h3>
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{lead.category}</p>
         </div>
         {lead.website ? (
           <a href={lead.website} target="_blank" rel="noreferrer" className="flex shrink-0 items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground"><Globe className="h-3 w-3" />Ha sito</a>
         ) : (
-          <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">Nessun sito web</span>
+          <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">Sito non indicato</span>
         )}
       </div>
       <p className="mt-3 flex items-start gap-1.5 text-sm text-muted-foreground">

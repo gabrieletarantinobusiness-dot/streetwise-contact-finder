@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { Bell, Download, MessageCircle, Phone, Trash2 } from "lucide-react";
+import { Bell, Download, ExternalLink, Pencil, MessageCircle, Phone, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,13 +9,15 @@ import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { crm, exportCsv, STAGES, useCrm, type CrmLead, type Stage } from "@/lib/crm-store";
-import { whatsappUrl } from "@/lib/leads-data";
+import { mapsUrl, whatsappUrl } from "@/lib/leads-data";
 
 export const Route = createFileRoute("/crm")({
   head: () => ({
     meta: [
       { title: "CRM Pipeline — LeadHunter" },
       { name: "description", content: "Pipeline Kanban per seguire le trattative con le attività contattate." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { property: "og:title", content: "CRM Pipeline — LeadHunter" },
       { property: "og:description", content: "Gestisci lead, note, follow-up e valore delle trattative." },
     ],
@@ -80,11 +82,11 @@ function CrmPage() {
                       key={l.id}
                       draggable
                       onDragStart={(e) => e.dataTransfer.setData("id", l.id)}
-                      onClick={() => setOpenId(l.id)}
+                      onClick={() => window.open(mapsUrl(l), "_blank", "noopener,noreferrer")}
                       className="cursor-pointer rounded-lg border bg-card p-3 shadow-card transition-shadow hover:shadow-glow"
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <p className="font-semibold leading-tight">{l.name}</p>
+                        <a href={mapsUrl(l)} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()} className="font-semibold leading-tight hover:underline">{l.name}</a>
                         {l.value ? <span className="shrink-0 rounded-full bg-accent px-2 text-xs font-semibold text-accent-foreground">{euro(l.value)}</span> : null}
                       </div>
                       <p className="mt-0.5 text-xs text-muted-foreground">{l.category} · {l.city}</p>
@@ -94,6 +96,7 @@ function CrmPage() {
                         </p>
                       )}
                       <div onClick={(e) => e.stopPropagation()} className="mt-2">
+                        <Button variant="ghost" size="sm" aria-label={`Modifica ${l.name}`} onClick={() => setOpenId(l.id)}><Pencil />Modifica</Button>
                         <Select value={l.stage} onValueChange={(v) => move(l.id, v as Stage)}>
                           <SelectTrigger className="h-7 text-xs"><SelectValue /></SelectTrigger>
                           <SelectContent>{STAGES.map((x) => <SelectItem key={x.id} value={x.id}>{x.label}</SelectItem>)}</SelectContent>
@@ -123,6 +126,7 @@ function LeadDetail({ lead, onClose }: { lead: CrmLead; onClose: () => void }) {
         <SheetDescription>{lead.category} · {lead.address}</SheetDescription>
       </SheetHeader>
       <div className="mt-4 grid gap-5 px-4 pb-6">
+        <Button asChild variant="outline"><a href={mapsUrl(lead)} target="_blank" rel="noreferrer"><ExternalLink />Scheda Google Maps</a></Button>
         <div className="grid grid-cols-2 gap-2">
           <Button asChild variant="outline" size="sm" disabled={!lead.phone}>
             <a href={lead.phone ? `tel:${lead.phone.replace(/\s/g, "")}` : undefined}><Phone className="h-4 w-4" />{lead.phone ?? "No tel."}</a>
