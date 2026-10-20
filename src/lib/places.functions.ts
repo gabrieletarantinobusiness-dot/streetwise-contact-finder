@@ -40,7 +40,7 @@ export const searchPlaces = createServerFn({ method: 'POST' })
     const categories = data.categories.length ? data.categories : CATEGORIES;
     const payload = await read(await fetch(`${gateway}/places/v1/places:searchNearby`, {
       method: 'POST', headers: { ...headers, 'X-Goog-FieldMask': 'places.id,places.displayName,places.formattedAddress,places.location,places.primaryType,places.types,places.businessStatus,places.internationalPhoneNumber,places.websiteUri,places.googleMapsUri,places.rating,places.userRatingCount' },
-      body: JSON.stringify({ includedTypes: [...new Set(categories.flatMap(c => PLACE_TYPES[c]))], maxResultCount: 20,
+      body: JSON.stringify({ includedPrimaryTypes: [...new Set(categories.flatMap(c => PLACE_TYPES[c]))], maxResultCount: 20,
         languageCode: 'it', rankPreference: 'DISTANCE', locationRestriction: { circle: { center: { latitude: center.lat, longitude: center.lng }, radius: data.radius * 1000 } } }),
     }));
     const leads: Lead[] = (payload.places ?? []).map((p: PlaceResult) => toLead(p, city)).filter((l: Lead | null): l is Lead => l !== null);
