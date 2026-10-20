@@ -22,6 +22,8 @@ export function toLead(p: PlaceResult, city: string): Lead | null {
   if (!category) return null;
   return { id: p.id, placeId: p.id, name: p.displayName.text, category, city,
     address: p.formattedAddress ?? '', lat: p.location.latitude, lng: p.location.longitude,
-    phone: p.internationalPhoneNumber, website: p.websiteUri, googleMapsUri: p.googleMapsUri,
+    ...(p.internationalPhoneNumber ? { phone: p.internationalPhoneNumber } : {}),
+    ...(p.websiteUri ? { website: p.websiteUri } : {}),
+    ...(p.googleMapsUri ? { googleMapsUri: p.googleMapsUri } : {}),
     rating: p.rating ?? 0, reviews: p.userRatingCount ?? 0 };
 }
