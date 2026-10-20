@@ -1,9 +1,11 @@
 import { z } from 'zod';
 import { CATEGORIES, type Category, type Lead } from './leads-data';
+// Matched against the place's PRIMARY type only, so secondary tags don't misclassify businesses.
 export const PLACE_TYPES: Record<Category, string[]> = {
-  'Ristoranti & Pizzerie': ['restaurant'], Bar: ['bar', 'cafe'], Idraulici: ['plumber'],
-  'Meccanici & Carrozzerie': ['car_repair'], 'Parrucchieri & Barbieri': ['hair_care'],
-  'Centri Estetici': ['beauty_salon'], Dentisti: ['dentist'], Palestre: ['gym'],
+  'Ristoranti & Pizzerie': ['restaurant', 'pizza_restaurant', 'italian_restaurant', 'seafood_restaurant', 'fast_food_restaurant', 'sushi_restaurant', 'chinese_restaurant', 'japanese_restaurant', 'mediterranean_restaurant', 'steak_house', 'hamburger_restaurant', 'vegetarian_restaurant', 'meal_takeaway'],
+  Bar: ['bar', 'cafe', 'coffee_shop', 'wine_bar', 'pub'], Idraulici: ['plumber'],
+  'Meccanici & Carrozzerie': ['car_repair'], 'Parrucchieri & Barbieri': ['hair_care', 'hair_salon', 'barber_shop'],
+  'Centri Estetici': ['beauty_salon', 'nail_salon', 'spa'], Dentisti: ['dentist', 'dental_clinic'], Palestre: ['gym', 'fitness_center'],
 };
 export const searchSchema = z.object({
   query: z.string().trim().min(2).max(100), radius: z.union([z.literal(5), z.literal(10), z.literal(15), z.literal(30)]),
@@ -17,8 +19,8 @@ export interface PlaceResult {
 }
 export function toLead(p: PlaceResult, city: string): Lead | null {
   if (!p.id || !p.displayName?.text || !p.location || p.businessStatus !== 'OPERATIONAL') return null;
-  const types = [p.primaryType, ...(p.types ?? [])];
-  const category = CATEGORIES.find(c => PLACE_TYPES[c].some(t => types.includes(t)));
+  const primary = p.primaryType;
+  const category = primary ? CATEGORIES.find(c => PLACE_TYPES[c].includes(primary)) : undefined;
   if (!category) return null;
   return { id: p.id, placeId: p.id, name: p.displayName.text, category, city,
     address: p.formattedAddress ?? '', lat: p.location.latitude, lng: p.location.longitude,
