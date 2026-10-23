@@ -41,7 +41,7 @@ export const searchPlaces = createServerFn({ method: 'POST' })
     // One searchNearby call per category: the API caps each call at 20 results,
     // so a single combined call would hide most businesses.
     const fieldMask = 'places.id,places.displayName,places.formattedAddress,places.location,places.primaryType,places.types,places.businessStatus,places.internationalPhoneNumber,places.websiteUri,places.googleMapsUri,places.rating,places.userRatingCount';
-    const payloads = await Promise.all(categories.map(category =>
+    const payloads = await Promise.all(categories.map(async category =>
       read(await fetch(`${gateway}/places/v1/places:searchNearby`, {
         method: 'POST', headers: { ...headers, 'X-Goog-FieldMask': fieldMask },
         body: JSON.stringify({ includedPrimaryTypes: PLACE_TYPES[category], maxResultCount: 20,
