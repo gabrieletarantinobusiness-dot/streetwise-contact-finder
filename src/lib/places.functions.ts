@@ -38,17 +38,28 @@ export const searchPlaces = createServerFn({ method: 'POST' })
     if (!center || !Number.isFinite(center.lat) || !Number.isFinite(center.lng)) throw new Error('Coordinate della località non disponibili.');
     const city = result.formatted_address as string;
     const categories = data.categories.length ? data.categories : CATEGORIES;
-    // One searchNearby call per category: the API caps each call at 20 results,
-    // so a single combined call would hide most businesses.
-    const fieldMask = 'places.id,places.displayName,places.formattedAddress,places.location,places.primaryType,places.types,places.businessStatus,places.internationalPhoneNumber,places.websiteUri,places.googleMapsUri,places.rating,places.userRatingCount';
-    const payloads = await Promise.all(categories.map(async category =>
-      read(await fetch(`${gateway}/places/v1/places:searchNearby`, {
-        method: 'POST', headers: { ...headers, 'X-Goog-FieldMask': fieldMask },
-        body: JSON.stringify({ includedPrimaryTypes: PLACE_TYPES[category], maxResultCount: 20,
-          languageCode: 'it', rankPreference: 'DISTANCE', locationRestriction: { circle: { center: { latitude: center.lat, longitude: center.lng }, radius: data.radius * 1000 } } }),
-      }))
-    ));
-    const leads: Lead[] = payloads.flatMap((payload: { places?: PlaceResult[] }) => (payload.places ?? []))
+    // Text Search paginates (20 per page, up to 3 pages per category), unlike Nearby
+    // Search which caps at 20 total — this is what makes "all restaurants in 30 km" possible.
+    const fieldMask = 'places.id,places.displayName,places.formattedAddress,places.location,places.primaryType,places.types,places.businessStatus,places.internationalPhoneNumber,places.websiteUri,places.googleMapsUri,places.rating,places.userRatingCount,nextPageToken';
+    async function searchCategory(category: (typeof categories)[number]) {
+      const places: PlaceResult[] = [];
+      let pageToken: string | undefined;
+      for (let page = 0; page < 3; page++) {
+        if (pageToken) await new Promise(r => setTimeout(r, 2000)); // Google requires a short delay before a page token becomes valid
+        const body: Record<string, unknown> = { textQuery: `${QUERY_TERMS[category]} a ${city}`, pageSize: 20, languageCode: 'it',
+          locationBias: { circle: { center: { latitude: center.lat, longitude: center.lng }, radius: data.radius * 1000 } } };
+        if (pageToken) body['pageToken'] = pageToken;
+        const payload = await read(await fetch(`${gateway}/places/v1/places:searchText`, {
+          method: 'POST', headers: { ...headers, 'X-Goog-FieldMask': fieldMask }, body: JSON.stringify(body),
+        }));
+        places.push(...((payload.places ?? []) as PlaceResult[]));
+        pageToken = payload.nextPageToken as string | undefined;
+        if (!pageToken) break;
+      }
+      return places;
+    }
+    const payloads = await Promise.all(categories.map(searchCategory));
+    const leads: Lead[] = payloads.flatMap(places => places)
       .map((p: PlaceResult) => toLead(p, city)).filter((l: Lead | null): l is Lead => l !== null);
     return { leads: [...new Map(leads.map(l => [l.id, l])).values()], center, city };
   });
