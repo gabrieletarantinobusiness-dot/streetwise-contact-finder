@@ -38,11 +38,17 @@ export const searchPlaces = createServerFn({ method: 'POST' })
     if (!center || !Number.isFinite(center.lat) || !Number.isFinite(center.lng)) throw new Error('Coordinate della località non disponibili.');
     const city = result.formatted_address as string;
     const categories = data.categories.length ? data.categories : CATEGORIES;
-    const payload = await read(await fetch(`${gateway}/places/v1/places:searchNearby`, {
-      method: 'POST', headers: { ...headers, 'X-Goog-FieldMask': 'places.id,places.displayName,places.formattedAddress,places.location,places.primaryType,places.types,places.businessStatus,places.internationalPhoneNumber,places.websiteUri,places.googleMapsUri,places.rating,places.userRatingCount' },
-      body: JSON.stringify({ includedPrimaryTypes: [...new Set(categories.flatMap(c => PLACE_TYPES[c]))], maxResultCount: 20,
-        languageCode: 'it', rankPreference: 'DISTANCE', locationRestriction: { circle: { center: { latitude: center.lat, longitude: center.lng }, radius: data.radius * 1000 } } }),
-    }));
-    const leads: Lead[] = (payload.places ?? []).map((p: PlaceResult) => toLead(p, city)).filter((l: Lead | null): l is Lead => l !== null);
+    // One searchNearby call per category: the API caps each call at 20 results,
+    // so a single combined call would hide most businesses.
+    const fieldMask = 'places.id,places.displayName,places.formattedAddress,places.location,places.primaryType,places.types,places.businessStatus,places.internationalPhoneNumber,places.websiteUri,places.googleMapsUri,places.rating,places.userRatingCount';
+    const payloads = await Promise.all(categories.map(category =>
+      read(fetch(`${gateway}/places/v1/places:searchNearby`, {
+        method: 'POST', headers: { ...headers, 'X-Goog-FieldMask': fieldMask },
+        body: JSON.stringify({ includedPrimaryTypes: PLACE_TYPES[category], maxResultCount: 20,
+          languageCode: 'it', rankPreference: 'DISTANCE', locationRestriction: { circle: { center: { latitude: center.lat, longitude: center.lng }, radius: data.radius * 1000 } } }),
+      }))
+    ));
+    const leads: Lead[] = payloads.flatMap((payload: { places?: PlaceResult[] }) => (payload.places ?? []))
+      .map((p: PlaceResult) => toLead(p, city)).filter((l: Lead | null): l is Lead => l !== null);
     return { leads: [...new Map(leads.map(l => [l.id, l])).values()], center, city };
   });
