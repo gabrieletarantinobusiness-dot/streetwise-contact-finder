@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { CATEGORIES, type Lead } from './leads-data';
-import { PLACE_TYPES, searchSchema, toLead, type PlaceResult } from './places-data';
+import { PLACE_TYPES, QUERY_TERMS, searchSchema, toLead, type PlaceResult } from './places-data';
 
 export const searchPlaces = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
