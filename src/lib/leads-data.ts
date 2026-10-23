@@ -64,7 +64,11 @@ export function resolveCity(q: string): string | null {
 
 export function mapsUrl(l: Lead) {
   if (l.googleMapsUri?.startsWith("https://") && ["www.google.com", "maps.google.com", "maps.app.goo.gl"].includes(new URL(l.googleMapsUri).hostname)) return l.googleMapsUri;
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${l.name} ${l.address}`)}${l.placeId ? `&query_place_id=${encodeURIComponent(l.placeId)}` : ""}`;
+  // With a Place ID, Google resolves the exact business; the query text is only a
+  // display hint, so use the precise business name — including the street address
+  // can make Google open the street instead of the listing.
+  const query = l.placeId ? l.name : `${l.name} ${l.address}`;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}${l.placeId ? `&query_place_id=${encodeURIComponent(l.placeId)}` : ""}`;
 }
 
 export function whatsappUrl(l: Lead) {
