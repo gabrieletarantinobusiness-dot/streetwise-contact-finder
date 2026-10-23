@@ -48,7 +48,7 @@ export const searchPlaces = createServerFn({ method: 'POST' })
       for (let page = 0; page < 3; page++) {
         if (pageToken) await new Promise(r => setTimeout(r, 2000)); // Google requires a short delay before a page token becomes valid
         const body: Record<string, unknown> = { textQuery: `${QUERY_TERMS[category]} a ${city}`, pageSize: 20, languageCode: 'it',
-          locationBias: { circle: { center: { latitude: center.lat, longitude: center.lng }, radius: data.radius * 1000 } } };
+          locationBias: { circle: { center: { latitude: geoCenter.lat, longitude: geoCenter.lng }, radius: data.radius * 1000 } } };
         if (pageToken) body['pageToken'] = pageToken;
         const payload = await read(await fetch(`${gateway}/places/v1/places:searchText`, {
           method: 'POST', headers: { ...headers, 'X-Goog-FieldMask': fieldMask }, body: JSON.stringify(body),
