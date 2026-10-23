@@ -36,6 +36,7 @@ export const searchPlaces = createServerFn({ method: 'POST' })
     const result = geo.results?.[0];
     const center = result?.geometry?.location as { lat: number; lng: number } | undefined;
     if (!center || !Number.isFinite(center.lat) || !Number.isFinite(center.lng)) throw new Error('Coordinate della località non disponibili.');
+    const geoCenter = center;
     const city = result.formatted_address as string;
     const categories = data.categories.length ? data.categories : CATEGORIES;
     // Text Search paginates (20 per page, up to 3 pages per category), unlike Nearby
