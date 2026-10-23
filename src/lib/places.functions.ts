@@ -42,7 +42,7 @@ export const searchPlaces = createServerFn({ method: 'POST' })
     // so a single combined call would hide most businesses.
     const fieldMask = 'places.id,places.displayName,places.formattedAddress,places.location,places.primaryType,places.types,places.businessStatus,places.internationalPhoneNumber,places.websiteUri,places.googleMapsUri,places.rating,places.userRatingCount';
     const payloads = await Promise.all(categories.map(category =>
-      read(fetch(`${gateway}/places/v1/places:searchNearby`, {
+      read(await fetch(`${gateway}/places/v1/places:searchNearby`, {
         method: 'POST', headers: { ...headers, 'X-Goog-FieldMask': fieldMask },
         body: JSON.stringify({ includedPrimaryTypes: PLACE_TYPES[category], maxResultCount: 20,
           languageCode: 'it', rankPreference: 'DISTANCE', locationRestriction: { circle: { center: { latitude: center.lat, longitude: center.lng }, radius: data.radius * 1000 } } }),
