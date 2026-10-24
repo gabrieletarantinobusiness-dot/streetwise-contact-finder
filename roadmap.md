@@ -6,3 +6,4 @@
 - [x] Lead scoring: "Lead caldo" badge + "Più promettenti" sort (default).
 - [x] Personalized WhatsApp outreach message per lead (name, city, review count).
 - [x] WhatsApp follow-up template in script page + follow-up button in CRM detail.
+- [ ] Contact enrichment: web search per lead to find phones, emails, social pages (Firecrawl connector + extract logic + UI on finder card and CRM detail).

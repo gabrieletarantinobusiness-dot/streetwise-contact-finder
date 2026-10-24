@@ -33,6 +33,11 @@ export interface Lead {
   googleMapsUri?: string;
   rating: number;
   reviews: number;
+  // Contacts found via web enrichment (not from Google Maps).
+  emails?: string[];
+  extraPhones?: string[];
+  facebook?: string;
+  instagram?: string;
 }
 
 export const CITIES: Record<string, { lat: number; lng: number; aliases: string[] }> = {
