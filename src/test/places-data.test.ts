@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mapsUrl } from '@/lib/leads-data';
+import { isHotLead, leadScore, mapsUrl, whatsappFollowUpUrl, whatsappUrl, type Lead } from '@/lib/leads-data';
 import { toLead } from '@/lib/places-data';
 const place = { id: 'ChIJ-real', displayName: { text: 'Business' }, location: { latitude: 41.9, longitude: 12.5 }, primaryType: 'plumber', businessStatus: 'OPERATIONAL' };
 describe('Real leads', () => {
