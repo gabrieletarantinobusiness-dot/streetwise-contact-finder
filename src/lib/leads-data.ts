@@ -71,8 +71,32 @@ export function mapsUrl(l: Lead) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}${l.placeId ? `&query_place_id=${encodeURIComponent(l.placeId)}` : ""}`;
 }
 
+// Sales priority: no website is the core requirement, then reviews prove the
+// business is active, rating proves quality, and a phone number makes it reachable.
+export function leadScore(l: Lead): number {
+  let s = 0;
+  if (!l.website) s += 40;
+  s += Math.min(l.reviews, 50);
+  if (l.rating >= 4) s += 10;
+  if (l.phone) s += 10;
+  return s;
+}
+
+// A "hot" lead: no website, reachable by phone, and with enough reviews to
+// prove the business is real and active.
+export const isHotLead = (l: Lead) => !l.website && !!l.phone && l.reviews >= 10;
+
 export function whatsappUrl(l: Lead) {
   const phone = (l.phone ?? "").replace(/\D/g, "");
-  const text = `Buongiorno ${l.name}, ho visto la vostra scheda su Google e ho notato che non avete ancora un sito web. Realizzo siti per attività come la vostra: posso mostrarvi gratis un'anteprima di come potrebbe essere il vostro?`;
+  const intro = l.reviews >= 5
+    ? `ho visto la vostra scheda su Google: complimenti, ${l.reviews} recensioni e ${l.rating.toLocaleString("it-IT")} stelle non sono da tutti!`
+    : `ho visto la vostra scheda su Google.`;
+  const text = `Buongiorno ${l.name}! 👋 Sono un web designer e ${intro} Ho notato che non avete ancora un sito web: ne realizzo per attività come la vostra qui a ${l.city}. Se vi va, vi preparo gratis un'anteprima del vostro, così la vedete senza impegno. Posso mandarvela?`;
+  return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+}
+
+export function whatsappFollowUpUrl(l: Lead) {
+  const phone = (l.phone ?? "").replace(/\D/g, "");
+  const text = `Buongiorno ${l.name}, sono il web designer che vi aveva scritto qualche giorno fa 🙂 L'anteprima gratuita del vostro sito è pronta: ve la mando qui su WhatsApp? Bastano 30 secondi per vederla, senza impegno.`;
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 }
