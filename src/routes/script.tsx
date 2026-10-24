@@ -45,6 +45,12 @@ Vi preparo gratis un'anteprima di come sarebbe il vostro sito, senza impegno. Vi
     text: `Buongiorno {attività}! Sono {nome} 👋 Ho visto la vostra scheda su Google, complimenti per le recensioni! Ho notato che non avete ancora un sito web: ne realizzo per attività di {città}. Se vi va vi preparo gratis un'anteprima del vostro, così vedete com'è senza impegno. Posso mandarvela?`,
   },
   {
+    id: "followup",
+    icon: MessageCircle,
+    title: "Follow-up WhatsApp (dopo 2-3 giorni)",
+    text: `Buongiorno {attività}, sono {nome} 🙂 Vi avevo scritto qualche giorno fa: l'anteprima gratuita del vostro sito è pronta! Ve la mando qui su WhatsApp? Bastano 30 secondi per vederla, senza impegno.`,
+  },
+  {
     id: "email",
     icon: Mail,
     title: "Email a freddo",

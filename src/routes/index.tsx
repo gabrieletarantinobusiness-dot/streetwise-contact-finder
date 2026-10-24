@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CATEGORIES, distanceKm, mapsUrl, whatsappUrl, type Category, type Lead } from "@/lib/leads-data";
+import { CATEGORIES, distanceKm, isHotLead, leadScore, mapsUrl, whatsappUrl, type Category, type Lead } from "@/lib/leads-data";
 import { crm, useCrm } from "@/lib/crm-store";
 
 import { useServerFn } from "@tanstack/react-start";
@@ -40,7 +40,7 @@ function LeadFinder() {
   const [noSite, setNoSite] = useState(true);
   const [phoneOnly, setPhoneOnly] = useState(false);
   const [minReviews, setMinReviews] = useState("0");
-  const [sort, setSort] = useState<"distance" | "reviews">("distance");
+  const [sort, setSort] = useState<"distance" | "reviews" | "score">("score");
   const [view, setView] = useState<"list" | "map">("list");
   const [loading, setLoading] = useState(false);
   const [leads, setLeads] = useState<Lead[]>([]);
@@ -60,13 +60,13 @@ function LeadFinder() {
   }, [user?.id]);
 
   const results = useMemo(() => leads
-      .map((l) => ({ ...l, distance: distanceKm(center, l) }))
+      .map((l) => ({ ...l, distance: distanceKm(center, l), score: leadScore(l) }))
       .filter((l) => l.distance <= Math.min(Number(radius), searchRadius))
       .filter((l) => !cats.length || cats.includes(l.category))
       .filter((l) => !noSite || !l.website)
       .filter((l) => !phoneOnly || l.phone)
       .filter((l) => l.reviews >= Number(minReviews))
-      .sort((a, b) => (sort === "distance" ? a.distance - b.distance : b.reviews - a.reviews)),
+      .sort((a, b) => (sort === "distance" ? a.distance - b.distance : sort === "reviews" ? b.reviews - a.reviews : b.score - a.score)),
     [leads, center, radius, searchRadius, cats, noSite, phoneOnly, minReviews, sort]);
 
   const search = async (e: React.FormEvent) => {
@@ -148,9 +148,10 @@ function LeadFinder() {
           </p>
           <div className="flex items-center gap-2">
             {view === "list" && (
-              <Select value={sort} onValueChange={(v) => setSort(v as "distance" | "reviews")}>
-                <SelectTrigger className="h-9 w-36 text-sm"><SelectValue /></SelectTrigger>
+              <Select value={sort} onValueChange={(v) => setSort(v as "distance" | "reviews" | "score")}>
+                <SelectTrigger className="h-9 w-40 text-sm"><SelectValue /></SelectTrigger>
                 <SelectContent>
+                  <SelectItem value="score">Più promettenti</SelectItem>
                   <SelectItem value="distance">Più vicine</SelectItem>
                   <SelectItem value="reviews">Più recensioni</SelectItem>
                 </SelectContent>
@@ -198,6 +199,7 @@ function LeadCard({ lead, distance, saved }: { lead: Lead; distance: number; sav
         <div className="min-w-0">
           <h3 className="text-lg font-semibold"><a href={mapsUrl(lead)} target="_blank" rel="noreferrer" className="hover:underline">{lead.name}</a></h3>
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{lead.category}</p>
+          {isHotLead(lead) && <span className="mt-1 inline-block rounded-full bg-warning/15 px-2 py-0.5 text-xs font-bold text-warning">🔥 Lead caldo</span>}
         </div>
         {lead.website ? (
           <a href={lead.website} target="_blank" rel="noreferrer" className="flex shrink-0 items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground"><Globe className="h-3 w-3" />Ha sito</a>

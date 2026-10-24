@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { crm, exportCsv, STAGES, useCrm, type CrmLead, type Stage } from "@/lib/crm-store";
-import { mapsUrl, whatsappUrl } from "@/lib/leads-data";
+import { mapsUrl, whatsappFollowUpUrl, whatsappUrl } from "@/lib/leads-data";
 
 export const Route = createFileRoute("/crm")({
   head: () => ({
@@ -131,10 +131,13 @@ function LeadDetail({ lead, onClose }: { lead: CrmLead; onClose: () => void }) {
           <Button asChild variant="outline" size="sm" disabled={!lead.phone}>
             <a href={lead.phone ? `tel:${lead.phone.replace(/\s/g, "")}` : undefined}><Phone className="h-4 w-4" />{lead.phone ?? "No tel."}</a>
           </Button>
-          <Button asChild variant="whatsapp" size="sm">
-            <a href={whatsappUrl(lead)} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" />WhatsApp</a>
+          <Button asChild variant="whatsapp" size="sm" disabled={!lead.phone}>
+            <a href={lead.phone ? whatsappUrl(lead) : undefined} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" />WhatsApp</a>
           </Button>
         </div>
+        <Button asChild variant="outline" size="sm" disabled={!lead.phone}>
+          <a href={lead.phone ? whatsappFollowUpUrl(lead) : undefined} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" />Messaggio di follow-up</a>
+        </Button>
         <div className="grid gap-1.5">
           <Label>Stato</Label>
           <Select value={lead.stage} onValueChange={(v) => crm.update(lead.id, { stage: v as Stage })}>
