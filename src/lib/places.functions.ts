@@ -39,28 +39,36 @@ export const searchPlaces = createServerFn({ method: 'POST' })
     const geoCenter = center;
     const city = result.formatted_address as string;
     const categories = data.categories.length ? data.categories : CATEGORIES;
-    // Grid search: Google caps Text Search at 60 results per query, so a large
-    // radius is split into overlapping zones (9 for 15/30 km, 5 for 10 km) and
-    // each zone is searched separately, then deduplicated by place id.
-    const zoneCount = data.radius >= 15 ? 9 : data.radius >= 10 ? 5 : 1;
+    // Grid search: Google caps Text Search at 60 results per query, so the area
+    // is split into overlapping rectangles and each cell is searched separately,
+    // then deduplicated by place id. locationRestriction is a hard filter —
+    // locationBias is ignored by Google when the text query names the city, so
+    // the query uses only the category term and the rectangle bounds the area.
+    const divs = data.radius >= 15 ? 3 : data.radius >= 10 ? 2 : 1;
     const maxPages = categories.length > 4 ? 1 : 2; // bound total calls when many categories are selected
-    const latDeg = data.radius / 222; // half-radius offset in degrees
-    const lngDeg = data.radius / (222 * Math.cos((geoCenter.lat * Math.PI) / 180));
-    const offsets: [number, number][] =
-      zoneCount === 1 ? [[0, 0]]
-      : zoneCount === 5
-        ? [[0, 0], [latDeg, 0], [-latDeg, 0], [0, lngDeg], [0, -lngDeg]]
-        : [[0, 0], [latDeg, 0], [-latDeg, 0], [0, lngDeg], [0, -lngDeg],
-           [latDeg, lngDeg], [latDeg, -lngDeg], [-latDeg, lngDeg], [-latDeg, -lngDeg]];
-    const zoneRadius = (zoneCount === 1 ? data.radius : data.radius * 0.75) * 1000;
+    const halfLat = data.radius / 111; // half-side of the bounding square, in degrees
+    const halfLng = data.radius / (111 * Math.cos((geoCenter.lat * Math.PI) / 180));
+    const stepLat = (2 * halfLat) / divs;
+    const stepLng = (2 * halfLng) / divs;
+    const cellLat = stepLat * 0.65; // half-size of a cell, ~30% overlap between cells
+    const cellLng = stepLng * 0.65;
+    const cells: { lat: number; lng: number }[] = [];
+    for (let i = 0; i < divs; i++)
+      for (let j = 0; j < divs; j++)
+        cells.push({
+          lat: geoCenter.lat - halfLat + stepLat * (i + 0.5),
+          lng: geoCenter.lng - halfLng + stepLng * (j + 0.5),
+        });
     const fieldMask = 'places.id,places.displayName,places.formattedAddress,places.location,places.primaryType,places.types,places.businessStatus,places.internationalPhoneNumber,places.websiteUri,places.googleMapsUri,places.rating,places.userRatingCount,nextPageToken';
-    async function searchZone(category: (typeof categories)[number], zoneCenter: { lat: number; lng: number }) {
+    async function searchCell(category: (typeof categories)[number], cell: { lat: number; lng: number }) {
       const places: PlaceResult[] = [];
       let pageToken: string | undefined;
       for (let page = 0; page < maxPages; page++) {
         if (pageToken) await new Promise(r => setTimeout(r, 2000)); // Google requires a short delay before a page token becomes valid
-        const body: Record<string, unknown> = { textQuery: `${QUERY_TERMS[category]} a ${city}`, pageSize: 20, languageCode: 'it',
-          locationBias: { circle: { center: { latitude: zoneCenter.lat, longitude: zoneCenter.lng }, radius: zoneRadius } } };
+        const body: Record<string, unknown> = { textQuery: QUERY_TERMS[category], pageSize: 20, languageCode: 'it',
+          locationRestriction: { rectangle: {
+            low: { latitude: cell.lat - cellLat, longitude: cell.lng - cellLng },
+            high: { latitude: cell.lat + cellLat, longitude: cell.lng + cellLng } } } };
         if (pageToken) body['pageToken'] = pageToken;
         const payload = await read(await fetch(`${gateway}/places/v1/places:searchText`, {
           method: 'POST', headers: { ...headers, 'X-Goog-FieldMask': fieldMask }, body: JSON.stringify(body),
@@ -71,8 +79,7 @@ export const searchPlaces = createServerFn({ method: 'POST' })
       }
       return places;
     }
-    const tasks = categories.flatMap(category =>
-      offsets.map(([dLat, dLng]) => searchZone(category, { lat: geoCenter.lat + dLat, lng: geoCenter.lng + dLng })));
+    const tasks = categories.flatMap(category => cells.map(cell => searchCell(category, cell)));
     const payloads = await Promise.all(tasks);
     const leads: Lead[] = payloads.flatMap(places => places)
       .map((p: PlaceResult) => toLead(p, city)).filter((l: Lead | null): l is Lead => l !== null);
