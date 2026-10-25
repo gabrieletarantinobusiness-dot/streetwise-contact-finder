@@ -34,9 +34,14 @@ export const enrichLeadContacts = createServerFn({ method: 'POST' })
       console.error(`Firecrawl search [${searchRes.status}]: ${await searchRes.text()}`);
       throw new Error(`Ricerca contatti non disponibile (${searchRes.status}). Riprova più tardi.`);
     }
+    const ownerRes = await fetch(`${gw}/search`, {
+      method: "POST", headers,
+      body: JSON.stringify({ query: `"${data.name.replace(/"/g, "")}" ${data.city} titolare OR proprietario OR fondatore linkedin`, limit: 5, lang: "it", country: "IT" }),
+    }).catch(() => null);
+    const ownerResults = ownerRes?.ok ? normalizeWebResults(await ownerRes.json().catch(() => null)) : [];
     const search = await searchRes.json();
     if (search.success === false) { console.error('Firecrawl search:', search); throw new Error('Ricerca contatti non riuscita.'); }
-    const results = normalizeWebResults(search);
+    const results = [...normalizeWebResults(search), ...ownerResults].filter((r, i, a) => a.findIndex((x) => x.url === r.url) === i);
     const urls = results.map((r) => r.url);
 
     // Social pages often appear directly among the search result URLs.

@@ -38,6 +38,9 @@ export interface Lead {
   extraPhones?: string[];
   facebook?: string;
   instagram?: string;
+  linkedin?: string;
+  owner?: string;
+  messageVariant?: number;
   contactSources?: string[];
   contactsCheckedAt?: string;
 }
