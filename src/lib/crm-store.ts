@@ -74,10 +74,10 @@ export function useCrm(): CrmLead[] {
 }
 
 export function exportCsv(leads: CrmLead[]) {
-  const head = ["Nome", "Categoria", "Indirizzo", "Telefono", "Sito", "Valutazione", "Recensioni", "Stato", "Valore €", "Follow-up", "Note"];
+  const head = ["Nome", "Categoria", "Indirizzo", "Telefono", "Sito", "Valutazione", "Recensioni", "Stato", "Valore €", "Follow-up", "Note", "Email", "Altri telefoni", "Facebook", "Instagram", "Fonti contatti"];
   const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const rows = leads.map((l) =>
-    [l.name, l.category, l.address, l.phone, l.website, l.rating, l.reviews, STAGES.find((s) => s.id === l.stage)?.label, l.value, l.followUp, l.notes].map(esc).join(";"),
+    [l.name, l.category, l.address, l.phone, l.website, l.rating, l.reviews, STAGES.find((s) => s.id === l.stage)?.label, l.value, l.followUp, l.notes, l.emails?.join(', '), l.extraPhones?.join(', '), l.facebook, l.instagram, l.contactSources?.join(', ')].map(esc).join(";"),
   );
   const blob = new Blob(["\ufeff" + [head.map(esc).join(";"), ...rows].join("\n")], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a");

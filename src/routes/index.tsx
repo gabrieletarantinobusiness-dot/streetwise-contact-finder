@@ -15,6 +15,7 @@ import { searchPlaces } from "@/lib/places.functions";
 import { SearchAccess } from "@/components/SearchAccess";
 import { useSearchAuth } from "@/components/AuthProvider";
 import { supabase } from "@/integrations/supabase/client";
+import { ContactDiscovery } from '@/components/ContactDiscovery';
 
 const LeadMap = lazy(() => import("@/components/LeadMap"));
 
@@ -179,7 +180,10 @@ function LeadFinder() {
             <div className="rounded-xl border border-dashed p-10 text-center text-muted-foreground">Nessuna attività trovata con questi filtri.</div>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {results.map((l) => <LeadCard key={l.id} lead={l} distance={l.distance} saved={savedIds.has(l.id)} />)}
+              {results.map((l) => <LeadCard key={l.id} lead={l} distance={l.distance} saved={savedIds.has(l.id)} onUpdate={(patch) => {
+                setLeads((previous) => previous.map((item) => item.id === l.id ? { ...item, ...patch } : item));
+                if (savedIds.has(l.id)) crm.update(l.id, patch);
+              }} />)}
             </div>
           )}
         </div>
@@ -188,7 +192,7 @@ function LeadFinder() {
   );
 }
 
-function LeadCard({ lead, distance, saved }: { lead: Lead; distance: number; saved: boolean }) {
+function LeadCard({ lead, distance, saved, onUpdate }: { lead: Lead; distance: number; saved: boolean; onUpdate: (patch: Partial<Lead>) => void }) {
   const save = () => {
     if (crm.add(lead)) toast.success(`${lead.name} salvato nel CRM`);
     else toast.info("Già presente nel CRM");
@@ -219,13 +223,14 @@ function LeadCard({ lead, distance, saved }: { lead: Lead; distance: number; sav
         <Button asChild variant="outline" size="sm" disabled={!lead.phone}>
           <a href={lead.phone ? `tel:${lead.phone.replace(/\s/g, "")}` : undefined} aria-disabled={!lead.phone}><Phone className="h-4 w-4" />Chiama</a>
         </Button>
-        <Button asChild size="sm" variant="whatsapp">
+        <Button asChild size="sm" variant="whatsapp" disabled={!lead.phone} title="Disponibilità WhatsApp non verificata">
           <a href={whatsappUrl(lead)} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" />WhatsApp</a>
         </Button>
         <Button size="sm" variant={saved ? "secondary" : "default"} onClick={save}>
           {saved ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}{saved ? "Salvato" : "CRM"}
         </Button>
       </div>
+      <ContactDiscovery lead={lead} onUpdate={onUpdate} />
     </article>
   );
 }

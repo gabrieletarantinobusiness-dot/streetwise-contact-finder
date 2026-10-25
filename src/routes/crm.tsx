@@ -10,6 +10,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { crm, exportCsv, STAGES, useCrm, type CrmLead, type Stage } from "@/lib/crm-store";
 import { mapsUrl, whatsappFollowUpUrl, whatsappUrl } from "@/lib/leads-data";
+import { ContactDiscovery } from '@/components/ContactDiscovery';
 
 export const Route = createFileRoute("/crm")({
   head: () => ({
@@ -138,6 +139,7 @@ function LeadDetail({ lead, onClose }: { lead: CrmLead; onClose: () => void }) {
         <Button asChild variant="outline" size="sm" disabled={!lead.phone}>
           <a href={lead.phone ? whatsappFollowUpUrl(lead) : undefined} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" />Messaggio di follow-up</a>
         </Button>
+        <ContactDiscovery lead={lead} onUpdate={(patch) => crm.update(lead.id, patch)} />
         <div className="grid gap-1.5">
           <Label>Stato</Label>
           <Select value={lead.stage} onValueChange={(v) => crm.update(lead.id, { stage: v as Stage })}>
