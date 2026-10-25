@@ -1,3 +1,4 @@
+import { personalizedMessage } from "./messages";
 export type Category =
   | "Ristoranti & Pizzerie"
   | "Bar"
@@ -98,10 +99,7 @@ export const isHotLead = (l: Lead) => !l.website && !!l.phone && l.reviews >= 10
 
 export function whatsappUrl(l: Lead) {
   const phone = (l.phone ?? "").replace(/\D/g, "");
-  const intro = l.reviews >= 5
-    ? `ho visto la vostra scheda su Google: complimenti, ${l.reviews} recensioni e ${l.rating.toLocaleString("it-IT")} stelle non sono da tutti!`
-    : `ho visto la vostra scheda su Google.`;
-  const text = `Buongiorno ${l.name}! 👋 Sono un web designer e ${intro} Ho notato che non avete ancora un sito web: ne realizzo per attività come la vostra qui a ${l.city}. Se vi va, vi preparo gratis un'anteprima del vostro, così la vedete senza impegno. Posso mandarvela?`;
+  const text = personalizedMessage(l);
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 }
 
