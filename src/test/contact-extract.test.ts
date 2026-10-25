@@ -17,7 +17,7 @@ describe('Public business contacts', () => {
     expect(contacts.instagram).toBe('https://www.instagram.com/pizzeriamario/');
   });
   it('merges discoveries with existing public contacts', () => {
-    expect(mergeContacts({ emails: ['INFO@PIZZERIA.IT'], phones: ['+39 333 1234567'] }, { emails: ['info@pizzeria.it'], phones: ['3331234567'] })).toEqual({ emails: ['info@pizzeria.it'], phones: ['3331234567'] });
+    expect(mergeContacts({ emails: ['INFO@PIZZERIA.IT'], phones: ['+39 333 1234567'], ownerPhones: [] }, { emails: ['info@pizzeria.it'], phones: ['3331234567'], ownerPhones: [] })).toEqual({ emails: ['info@pizzeria.it'], phones: ['3331234567'], ownerPhones: [] });
   });
   it('handles current and legacy Firecrawl results and rejects unsafe links', () => {
     const web = [{ url: 'https://pizzeria.it', title: 'Pizzeria' }, { url: 'javascript:alert(1)' }, { url: null }];

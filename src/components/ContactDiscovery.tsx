@@ -19,7 +19,7 @@ export function ContactDiscovery({ lead, onUpdate }: { lead: Lead; onUpdate: (pa
     setLoading(true); setError('');
     try {
       const result = await discover({ data: { name: lead.name, city: lead.city, category: lead.category, address: lead.address } });
-      const merged = mergeContacts({ emails: lead.emails ?? [], phones: lead.extraPhones ?? [], facebook: lead.facebook, instagram: lead.instagram, linkedin: lead.linkedin, owner: lead.owner }, result);
+      const merged = mergeContacts({ emails: lead.emails ?? [], phones: lead.extraPhones ?? [], ownerPhones: [], facebook: lead.facebook, instagram: lead.instagram, linkedin: lead.linkedin, owner: lead.owner }, result);
       onUpdate({ emails: merged.emails, extraPhones: merged.phones, ...(merged.facebook ? { facebook: merged.facebook } : {}), ...(merged.instagram ? { instagram: merged.instagram } : {}), ...(merged.linkedin ? { linkedin: merged.linkedin } : {}), ...(merged.owner ? { owner: merged.owner } : {}), contactSources: result.sources, contactsCheckedAt: result.checkedAt });
       setPartial(result.partial);
     } catch (err) { setError(err instanceof Error ? err.message : 'Ricerca non riuscita. Riprova.'); }
