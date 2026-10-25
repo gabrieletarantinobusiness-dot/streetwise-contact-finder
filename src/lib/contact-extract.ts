@@ -5,6 +5,8 @@
 export interface ContactInfo {
   emails: string[];
   phones: string[];
+  // Phones found right next to the owner's name — likely the owner's own number.
+  ownerPhones: string[];
   facebook?: string | undefined;
   instagram?: string | undefined;
   linkedin?: string | undefined;
@@ -12,7 +14,10 @@ export interface ContactInfo {
   website?: string | undefined;
 }
 
-export const EMPTY_CONTACTS: ContactInfo = { emails: [], phones: [] };
+export const EMPTY_CONTACTS: ContactInfo = { emails: [], phones: [], ownerPhones: [] };
+
+// Italian mobiles start with 3 — the only numbers that can be on WhatsApp.
+export const isMobile = (phone: string) => /^3\d{8,9}$/.test(normalizePhone(phone).replace(/^\+39/, ''));
 
 const EMAIL_RE = /[\w.+-]+@[\w-]+\.[a-zA-Z]{2,}/g;
 // Italian landlines (0X...) and mobiles (3XX...), optionally with +39 prefix.
