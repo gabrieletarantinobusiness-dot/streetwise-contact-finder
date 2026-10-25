@@ -1,0 +1,55 @@
+import { useState } from 'react';
+import { useServerFn } from '@tanstack/react-start';
+import { Facebook, Instagram, Loader2, Mail, Phone, Search, MessageCircle, ExternalLink } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { useSearchAuth } from '@/components/AuthProvider';
+import { enrichLeadContacts } from '@/lib/enrich.functions';
+import { type Lead, whatsappUrl } from '@/lib/leads-data';
+import { mergeContacts } from '@/lib/contact-extract';
+
+export function ContactDiscovery({ lead, onUpdate }: { lead: Lead; onUpdate: (patch: Partial<Lead>) => void }) {
+  const { user } = useSearchAuth();
+  const discover = useServerFn(enrichLeadContacts);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [partial, setPartial] = useState(false);
+  const search = async () => {
+    if (!user || loading) return;
+    setLoading(true); setError('');
+    try {
+      const result = await discover({ data: { name: lead.name, city: lead.city, category: lead.category, address: lead.address } });
+      const merged = mergeContacts({ emails: lead.emails ?? [], phones: lead.extraPhones ?? [], facebook: lead.facebook, instagram: lead.instagram }, result);
+      onUpdate({ emails: merged.emails, extraPhones: merged.phones, ...(merged.facebook ? { facebook: merged.facebook } : {}), ...(merged.instagram ? { instagram: merged.instagram } : {}), contactSources: result.sources, contactsCheckedAt: result.checkedAt });
+      setPartial(result.partial);
+    } catch (err) { setError(err instanceof Error ? err.message : 'Ricerca non riuscita. Riprova.'); }
+    finally { setLoading(false); }
+  };
+  const phones = (lead.extraPhones ?? []).filter((p) => p !== lead.phone?.replace(/\D/g, '').replace(/^39/, ''));
+  const hasContacts = phones.length || lead.emails?.length || lead.facebook || lead.instagram;
+  return (
+    <section className="mt-3 min-w-0 border-t pt-3" onClick={(e) => e.stopPropagation()}>
+      <Button variant="outline" size="sm" className="w-full" disabled={!user || loading} onClick={search}>
+        {loading ? <Loader2 className="animate-spin" /> : <Search />}{loading ? 'Ricerca contatti…' : lead.contactsCheckedAt ? 'Aggiorna contatti' : 'Cerca contatti'}
+      </Button>
+      {!user && <p className="mt-2 text-xs text-muted-foreground">Accedi per cercare i contatti.</p>}
+      {error && <p role="alert" className="mt-2 text-xs text-destructive">{error}</p>}
+      <div className="mt-2 grid min-w-0 gap-2 text-sm">
+        {phones.map((phone) => <div key={phone} className="flex min-w-0 items-center gap-2">
+          <a href={`tel:+39${phone}`} className="flex min-w-0 items-center gap-1.5 hover:underline"><Phone className="h-3.5 w-3.5 shrink-0" /><span className="break-all">{phone}</span></a>
+          <Button asChild variant="ghost" size="icon" className="ml-auto shrink-0" title="Apri WhatsApp — disponibilità non verificata"><a href={whatsappUrl({ ...lead, phone: `+39${phone}` })} target="_blank" rel="noreferrer" aria-label={`Apri WhatsApp per ${phone}`}><MessageCircle /></a></Button>
+        </div>)}
+        {lead.emails?.map((email) => <a key={email} href={`mailto:${email}`} className="flex min-w-0 items-center gap-1.5 hover:underline"><Mail className="h-3.5 w-3.5 shrink-0" /><span className="break-all">{email}</span></a>)}
+        <div className="flex flex-wrap gap-3">
+          {lead.facebook && <a href={lead.facebook} target="_blank" rel="noreferrer" className="flex items-center gap-1 hover:underline"><Facebook className="h-3.5 w-3.5" />Facebook</a>}
+          {lead.instagram && <a href={lead.instagram} target="_blank" rel="noreferrer" className="flex items-center gap-1 hover:underline"><Instagram className="h-3.5 w-3.5" />Instagram</a>}
+        </div>
+      </div>
+      {lead.contactsCheckedAt && <>
+        {!hasContacts && <p className="text-xs text-muted-foreground">Nessun altro contatto pubblico trovato.</p>}
+        {partial && <p className="mt-1 text-xs text-warning">Alcune pagine non erano disponibili.</p>}
+        <p className="mt-1 text-xs text-muted-foreground">WhatsApp non verificato · {new Date(lead.contactsCheckedAt).toLocaleDateString('it-IT')}</p>
+        {!!lead.contactSources?.length && <details className="mt-2 text-xs text-muted-foreground"><summary className="cursor-pointer">Fonti pubbliche ({lead.contactSources.length})</summary><div className="mt-2 grid gap-2">{lead.contactSources.map((url) => <a key={url} href={url} target="_blank" rel="noreferrer" className="flex items-center gap-1 break-all hover:underline"><ExternalLink className="h-3 w-3 shrink-0" />{new URL(url).hostname}</a>)}</div></details>}
+      </>}
+    </section>
+  );
+}
