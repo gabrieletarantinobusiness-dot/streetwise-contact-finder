@@ -7,6 +7,8 @@ export interface ContactInfo {
   phones: string[];
   facebook?: string | undefined;
   instagram?: string | undefined;
+  linkedin?: string | undefined;
+  owner?: string | undefined;
   website?: string | undefined;
 }
 
@@ -61,6 +63,8 @@ export function extractContacts(text: string, links: string[]): ContactInfo {
     phones,
     facebook: pickSocial(links, "facebook.com") ?? pickSocial(links, "fb.com"),
     instagram: pickSocial(links, "instagram.com"),
+    linkedin: links.find((l) => /^https:\/\/([a-z]{2,3}\.)?(www\.)?linkedin\.com\/(in|company)\/[^\/?#]+/i.test(l)),
+    owner: text.match(/\b(?:titolare|proprietario|fondatore|owner|chef)\s*[:\-–]?\s*([A-Z][a-zà-ù]+\s+[A-Z][a-zà-ù]+)/)?.[1],
   };
 }
 
@@ -72,6 +76,8 @@ export function mergeContacts(...infos: (ContactInfo | null | undefined)[]): Con
     out.phones.push(...info.phones.map((p) => normalizePhone(p).replace(/^\+39/, '')));
     out.facebook ??= info.facebook;
     out.instagram ??= info.instagram;
+    out.linkedin ??= info.linkedin;
+    out.owner ??= info.owner;
     out.website ??= info.website;
   }
   out.emails = [...new Set(out.emails)].slice(0, 5);

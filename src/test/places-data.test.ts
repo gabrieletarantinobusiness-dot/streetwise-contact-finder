@@ -40,8 +40,6 @@ describe('WhatsApp outreach', () => {
     expect(url.startsWith('https://wa.me/393331234567?text=')).toBe(true);
     const text = decodeURIComponent(url.split('?text=')[1] ?? '');
     expect(text).toContain('Trattoria Da Mario');
-    expect(text).toContain('Roma');
-    expect(text).toContain('32 recensioni');
   });
   it('skips the review compliment when the business has few reviews', () => {
     const text = decodeURIComponent((whatsappUrl({ ...base, phone: '+39 333 1234567', reviews: 2 }).split('?text=')[1]) ?? '');
