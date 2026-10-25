@@ -38,6 +38,8 @@ export interface Lead {
   extraPhones?: string[];
   facebook?: string;
   instagram?: string;
+  contactSources?: string[];
+  contactsCheckedAt?: string;
 }
 
 export const CITIES: Record<string, { lat: number; lng: number; aliases: string[] }> = {

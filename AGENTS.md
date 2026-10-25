@@ -13,3 +13,4 @@
 - Shared business DTOs retain Google Place IDs and listing URLs so finder, map, and CRM resolve the same business.
 - A root auth provider owns session transitions; public search pages invoke protected searches only from signed-in actions.
 - CRM storage remains browser-local; do not silently migrate saved contacts as part of search integration.
+- Contact discovery uses an authenticated Firecrawl server function and a shared finder/CRM control; contact results and public sources are saved only in the existing browser-local CRM.
