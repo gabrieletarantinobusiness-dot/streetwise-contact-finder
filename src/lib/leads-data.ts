@@ -44,6 +44,8 @@ export interface Lead {
   messageVariant?: number;
   contactSources?: string[];
   contactsCheckedAt?: string;
+  // Result of the web search done to confirm a missing website.
+  websiteCheck?: "found" | "none";
 }
 
 export const CITIES: Record<string, { lat: number; lng: number; aliases: string[] }> = {

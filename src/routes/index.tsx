@@ -12,6 +12,7 @@ import { crm, useCrm } from "@/lib/crm-store";
 
 import { useServerFn } from "@tanstack/react-start";
 import { searchPlaces } from "@/lib/places.functions";
+import { verifyWebsite } from "@/lib/website.functions";
 import { SearchAccess } from "@/components/SearchAccess";
 import { useSearchAuth } from "@/components/AuthProvider";
 import { supabase } from "@/integrations/supabase/client";
@@ -69,6 +70,29 @@ function LeadFinder() {
       .filter((l) => l.reviews >= Number(minReviews))
       .sort((a, b) => (sort === "distance" ? a.distance - b.distance : sort === "reviews" ? b.reviews - a.reviews : b.score - a.score)),
     [leads, center, radius, searchRadius, cats, noSite, phoneOnly, minReviews, sort]);
+
+  // Before calling a lead "senza sito", confirm with a web search.
+  const checkSite = useServerFn(verifyWebsite);
+  const checking = useRef(new Set<string>());
+  useEffect(() => {
+    if (!user) return;
+    const queue = leads.filter((l) => !l.website && !l.websiteCheck && !checking.current.has(l.id));
+    if (!queue.length) return;
+    queue.forEach((l) => checking.current.add(l.id));
+    let i = 0;
+    const worker = async () => {
+      while (i < queue.length) {
+        const l = queue[i++]!;
+        try {
+          const { website } = await checkSite({ data: { name: l.name, city: l.city || city } });
+          const patch: Partial<Lead> = website ? { website, websiteCheck: "found" } : { websiteCheck: "none" };
+          setLeads((prev) => prev.map((x) => (x.id === l.id ? { ...x, ...patch } : x)));
+          crm.update(l.id, patch);
+        } catch { checking.current.delete(l.id); }
+      }
+    };
+    void Promise.all(Array.from({ length: 4 }, worker));
+  }, [leads, user, city, checkSite]);
 
   const search = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -208,7 +232,9 @@ function LeadCard({ lead, distance, saved, onUpdate }: { lead: Lead; distance: n
         {lead.website ? (
           <a href={lead.website} target="_blank" rel="noreferrer" className="flex shrink-0 items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground"><Globe className="h-3 w-3" />Ha sito</a>
         ) : (
-          <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">Sito non indicato</span>
+          lead.websiteCheck === "none"
+            ? <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">Nessun sito (verificato)</span>
+            : <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">Verifica sito…</span>
         )}
       </div>
       <p className="mt-3 flex items-start gap-1.5 text-sm text-muted-foreground">
