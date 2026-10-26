@@ -87,7 +87,7 @@ function LeadFinder() {
           const { website } = await checkSite({ data: { name: l.name, city: l.city || city } });
           const patch: Partial<Lead> = website ? { website, websiteCheck: "found" } : { websiteCheck: "none" };
           setLeads((prev) => prev.map((x) => (x.id === l.id ? { ...x, ...patch } : x)));
-          if (crm.list?.().some?.((s: Lead) => s.id === l.id)) crm.update(l.id, patch);
+          crm.update(l.id, patch);
         } catch { checking.current.delete(l.id); }
       }
     };
