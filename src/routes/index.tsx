@@ -114,7 +114,7 @@ function LeadFinder() {
   const [mail, setMail] = useState<{ done: number; total: number; blob?: Blob } | null>(null);
   const collectEmails = async () => {
     const targets = results.filter((l) => !l.website);
-    if (!targets.length) return toast.info("Nessuna attività senza sito nei risultati.");
+    if (!targets.length) { toast.info("Nessuna attività senza sito nei risultati."); return; }
     setMail({ done: 0, total: targets.length });
     const found = new Map<string, Lead>();
     let i = 0, done = 0;
