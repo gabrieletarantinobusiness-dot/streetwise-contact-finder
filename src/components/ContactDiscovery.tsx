@@ -4,7 +4,7 @@ import { Facebook, Instagram, Linkedin, Shuffle, User, Loader2, Mail, Phone, Sea
 import { Button } from '@/components/ui/button';
 import { useSearchAuth } from '@/components/AuthProvider';
 import { enrichLeadContacts } from '@/lib/enrich.functions';
-import { type Lead, whatsappUrl } from '@/lib/leads-data';
+import { bestWhatsappPhone, type Lead, whatsappUrl } from '@/lib/leads-data';
 import { mergeContacts } from '@/lib/contact-extract';
 import { personalizedMessage, variantIndex, VARIANTS } from "@/lib/messages";
 
@@ -25,7 +25,12 @@ export function ContactDiscovery({ lead, onUpdate }: { lead: Lead; onUpdate: (pa
     } catch (err) { setError(err instanceof Error ? err.message : 'Ricerca non riuscita. Riprova.'); }
     finally { setLoading(false); }
   };
-  const phones = (lead.extraPhones ?? []).filter((p) => p !== lead.phone?.replace(/\D/g, '').replace(/^39/, ''));
+  const ownerPhones = lead.ownerPhones ?? [];
+  const phones = [
+    ...ownerPhones.map((p) => ({ p, owner: true })),
+    ...(lead.extraPhones ?? []).filter((p) => !ownerPhones.includes(p) && p !== lead.phone?.replace(/\D/g, '').replace(/^39/, '')).map((p) => ({ p, owner: false })),
+  ];
+  const best = bestWhatsappPhone(lead);
   const hasContacts = phones.length || lead.emails?.length || lead.facebook || lead.instagram || lead.linkedin;
   return (
     <section className="mt-3 min-w-0 border-t pt-3" onClick={(e) => e.stopPropagation()}>
@@ -35,9 +40,11 @@ export function ContactDiscovery({ lead, onUpdate }: { lead: Lead; onUpdate: (pa
       {!user && <p className="mt-2 text-xs text-muted-foreground">Accedi per cercare i contatti.</p>}
       {error && <p role="alert" className="mt-2 text-xs text-destructive">{error}</p>}
       <div className="mt-2 grid min-w-0 gap-2 text-sm">
-        {phones.map((phone) => <div key={phone} className="flex min-w-0 items-center gap-2">
+        {best && <p className="text-xs text-muted-foreground">Il pulsante WhatsApp usa: {best.phone} ({best.owner ? 'cellulare del titolare' : 'numero dell\'attività'})</p>}
+        {phones.map(({ p: phone, owner }) => <div key={phone} className="flex min-w-0 items-center gap-2">
           <a href={`tel:+39${phone}`} className="flex min-w-0 items-center gap-1.5 hover:underline"><Phone className="h-3.5 w-3.5 shrink-0" /><span className="break-all">{phone}</span></a>
-          <Button asChild variant="ghost" size="icon" className="ml-auto shrink-0" title="Apri WhatsApp — disponibilità non verificata"><a href={whatsappUrl({ ...lead, phone: `+39${phone}` })} target="_blank" rel="noreferrer" aria-label={`Apri WhatsApp per ${phone}`}><MessageCircle /></a></Button>
+          <span className={`rounded px-1.5 py-0.5 text-xs ${owner ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>{owner ? 'Titolare' : 'Attività'}</span>
+          <Button asChild variant="ghost" size="icon" className="ml-auto shrink-0" title="Apri WhatsApp — disponibilità non verificata"><a href={whatsappUrl({ ...lead, ownerPhones: [], extraPhones: [], phone: `+39${phone}` })} target="_blank" rel="noreferrer" aria-label={`Apri WhatsApp per ${phone}`}><MessageCircle /></a></Button>
         </div>)}
         {lead.emails?.map((email) => <a key={email} href={`mailto:${email}`} className="flex min-w-0 items-center gap-1.5 hover:underline"><Mail className="h-3.5 w-3.5 shrink-0" /><span className="break-all">{email}</span></a>)}
         {lead.owner && <p className="flex items-center gap-1.5"><User className="h-3.5 w-3.5" />Titolare: {lead.owner}</p>}
