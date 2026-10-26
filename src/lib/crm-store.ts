@@ -86,3 +86,12 @@ export function exportCsv(leads: CrmLead[]) {
   a.click();
   URL.revokeObjectURL(a.href);
 }
+
+// One row per email, only for businesses with no website.
+export function emailsCsv(leads: Lead[]): Blob {
+  const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const rows = leads.filter((l) => !l.website).flatMap((l) =>
+    (l.emails ?? []).map((e) => [e, l.name, l.category, l.city, l.address, l.phone, l.owner].map(esc).join(";")));
+  const head = ["Email", "Nome", "Categoria", "Città", "Indirizzo", "Telefono", "Titolare"].map(esc).join(";");
+  return new Blob(["\ufeff" + [head, ...rows].join("\n")], { type: "text/csv;charset=utf-8" });
+}
