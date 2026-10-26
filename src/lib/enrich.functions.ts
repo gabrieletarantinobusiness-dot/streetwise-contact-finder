@@ -2,6 +2,7 @@ import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { z } from 'zod';
 import { extractContacts, mergeContacts, normalizeWebResults } from './contact-extract';
+import { firecrawlFetch } from './firecrawl-fetch';
 
 const enrichSchema = z.object({
   name: z.string().trim().min(2).max(200),
@@ -26,15 +27,15 @@ export const enrichLeadContacts = createServerFn({ method: 'POST' })
     const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}`, 'X-Connection-Api-Key': fcKey };
 
     const query = `"${data.name.replace(/"/g, '')}" ${data.city} ${data.address ?? ''} telefono email contatti social`;
-    const searchRes = await fetch(`${gw}/search`, {
+    const searchRes = await firecrawlFetch(`${gw}/search`, {
       method: 'POST', headers,
       body: JSON.stringify({ query, limit: 8, lang: 'it', country: 'IT' }),
     });
     if (!searchRes.ok) {
       console.error(`Firecrawl search [${searchRes.status}]: ${await searchRes.text()}`);
-      throw new Error(`Ricerca contatti non disponibile (${searchRes.status}). Riprova più tardi.`);
+      throw new Error(`${searchRes.status === 429 ? 'Troppe ricerche in corso: attendi qualche secondo e riprova.' : `Ricerca contatti non disponibile (${searchRes.status}). Riprova più tardi.`}`);
     }
-    const ownerRes = await fetch(`${gw}/search`, {
+    const ownerRes = await firecrawlFetch(`${gw}/search`, {
       method: "POST", headers,
       body: JSON.stringify({ query: `"${data.name.replace(/"/g, "")}" ${data.city} titolare OR proprietario OR fondatore linkedin`, limit: 5, lang: "it", country: "IT" }),
     }).catch(() => null);
@@ -64,7 +65,7 @@ export const enrichLeadContacts = createServerFn({ method: 'POST' })
     const scraped = await Promise.all(
       pages.map(async (url) => {
         try {
-          const res = await fetch(`${gw}/scrape`, {
+          const res = await firecrawlFetch(`${gw}/scrape`, {
             method: 'POST', headers,
             body: JSON.stringify({ url, formats: ['markdown', 'links'], onlyMainContent: false }),
           });
