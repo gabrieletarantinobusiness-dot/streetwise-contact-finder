@@ -1,6 +1,6 @@
 import { createFileRoute, ClientOnly } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { ExternalLink, Globe, List, Map as MapIcon, MapPin, MessageCircle, Phone, Plus, Search, Star, Check } from "lucide-react";
+import { ExternalLink, Globe, List, Map as MapIcon, MapPin, MessageCircle, Phone, Plus, Search, Star, Check, Download, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,7 +8,8 @@ import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CATEGORIES, distanceKm, isHotLead, leadScore, mapsUrl, whatsappUrl, type Category, type Lead } from "@/lib/leads-data";
-import { crm, useCrm } from "@/lib/crm-store";
+import { crm, useCrm, emailsCsv } from "@/lib/crm-store";
+import { enrichLeadContacts } from "@/lib/enrich.functions";
 
 import { useServerFn } from "@tanstack/react-start";
 import { searchPlaces } from "@/lib/places.functions";
@@ -98,7 +99,7 @@ function LeadFinder() {
     e.preventDefault();
     if (!user || loading) return;
     const id = ++requestId.current;
-    setLoading(true); setError(""); setLeads([]); setSearched(false);
+    setLoading(true); setError(""); setLeads([]); setSearched(false); setMail(null);
     try {
       const result = await findPlaces({ data: { query, radius: Number(radius) as 5 | 10 | 15 | 30, categories: cats } });
       if (requestId.current !== id) return;
@@ -107,6 +108,49 @@ function LeadFinder() {
       if (requestId.current !== id) return;
       setError(err instanceof Error ? err.message : "Ricerca non riuscita. Riprova.");
     } finally { if (requestId.current === id) setLoading(false); }
+  };
+
+  const enrich = useServerFn(enrichLeadContacts);
+  const [mail, setMail] = useState<{ done: number; total: number; blob?: Blob } | null>(null);
+  const collectEmails = async () => {
+    const targets = results.filter((l) => !l.website);
+    if (!targets.length) { toast.info("Nessuna attività senza sito nei risultati."); return; }
+    setMail({ done: 0, total: targets.length });
+    const found = new Map<string, Lead>();
+    let i = 0, done = 0;
+    const worker = async () => {
+      while (i < targets.length) {
+        const l = targets[i++]!;
+        let lead: Lead = l;
+        if (!l.contactsCheckedAt) {
+          try {
+            const c = await enrich({ data: { name: l.name, city: l.city || city, category: l.category, address: l.address } });
+            const patch: Partial<Lead> = { emails: c.emails, extraPhones: c.phones, contactSources: c.sources, contactsCheckedAt: c.checkedAt,
+              ...(c.facebook ? { facebook: c.facebook } : {}), ...(c.instagram ? { instagram: c.instagram } : {}),
+              ...(c.linkedin ? { linkedin: c.linkedin } : {}), ...(c.owner ? { owner: c.owner } : {}),
+              ...(c.website ? { website: c.website, websiteCheck: "found" as const } : {}) };
+            lead = { ...l, ...patch };
+            setLeads((prev) => prev.map((x) => (x.id === l.id ? { ...x, ...patch } : x)));
+            crm.update(l.id, patch);
+          } catch { /* skip this business */ }
+        }
+        found.set(l.id, lead);
+        setMail((m) => m && { ...m, done: ++done });
+      }
+    };
+    await Promise.all(Array.from({ length: 3 }, worker));
+    const list = [...found.values()];
+    const count = list.filter((l) => !l.website).reduce((n, l) => n + (l.emails?.length ?? 0), 0);
+    setMail({ done, total: targets.length, blob: emailsCsv(list) });
+    toast.success(`${count} email trovate`);
+  };
+  const downloadMail = () => {
+    if (!mail?.blob) return;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(mail.blob);
+    a.download = `email-senza-sito-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
   };
 
   const toggleCat = (c: Category) => setCats((p) => (p.includes(c) ? p.filter((x) => x !== c) : [...p, c]));
@@ -172,6 +216,13 @@ function LeadFinder() {
             <span className="font-semibold text-foreground">{results.length}</span> attività{searched ? ` a ${city}` : ""}
           </p>
           <div className="flex items-center gap-2">
+            {mail?.blob ? (
+              <Button size="sm" onClick={downloadMail}><Download className="h-4 w-4" />Scarica CSV email</Button>
+            ) : (
+              <Button size="sm" variant="outline" disabled={!user || !results.length || !!mail} onClick={collectEmails}>
+                <Mail className="h-4 w-4" />{mail ? `Cerco email ${mail.done}/${mail.total}` : "CSV email senza sito"}
+              </Button>
+            )}
             {view === "list" && (
               <Select value={sort} onValueChange={(v) => setSort(v as "distance" | "reviews" | "score")}>
                 <SelectTrigger className="h-9 w-40 text-sm"><SelectValue /></SelectTrigger>
