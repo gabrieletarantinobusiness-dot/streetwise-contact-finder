@@ -92,7 +92,7 @@ function LeadFinder() {
         } catch { checking.current.delete(l.id); }
       }
     };
-    void Promise.all(Array.from({ length: 4 }, worker));
+    void Promise.all(Array.from({ length: 2 }, worker));
   }, [leads, user, city, checkSite]);
 
   const search = async (e: React.FormEvent) => {
@@ -138,7 +138,7 @@ function LeadFinder() {
         setMail((m) => m && { ...m, done: ++done });
       }
     };
-    await Promise.all(Array.from({ length: 3 }, worker));
+    await Promise.all(Array.from({ length: 1 }, worker));
     const list = [...found.values()];
     const count = list.filter((l) => !l.website).reduce((n, l) => n + (l.emails?.length ?? 0), 0);
     setMail({ done, total: targets.length, blob: emailsCsv(list) });
