@@ -37,6 +37,7 @@ export interface Lead {
   // Contacts found via web enrichment (not from Google Maps).
   emails?: string[];
   extraPhones?: string[];
+  ownerPhones?: string[];
   facebook?: string;
   instagram?: string;
   linkedin?: string;
@@ -99,14 +100,28 @@ export function leadScore(l: Lead): number {
 // prove the business is real and active.
 export const isHotLead = (l: Lead) => !l.website && !!l.phone && l.reviews >= 10;
 
+const digits = (p: string) => p.replace(/\D/g, "").replace(/^39(?=3\d{8,9}$)/, "");
+const isMobileNum = (p: string) => /^3\d{8,9}$/.test(digits(p));
+
+// Best WhatsApp number: owner mobile, then any business mobile, then the Google phone.
+export function bestWhatsappPhone(l: Lead): { phone: string; owner: boolean } | undefined {
+  const owner = (l.ownerPhones ?? []).find(isMobileNum);
+  if (owner) return { phone: digits(owner), owner: true };
+  const biz = [l.phone ?? "", ...(l.extraPhones ?? [])].find((p) => p && isMobileNum(p));
+  if (biz) return { phone: digits(biz), owner: false };
+  return l.phone ? { phone: digits(l.phone), owner: false } : undefined;
+}
+
+const waNumber = (p: string) => (/^[03]/.test(p) ? `39${p}` : p);
+
 export function whatsappUrl(l: Lead) {
-  const phone = (l.phone ?? "").replace(/\D/g, "");
+  const best = bestWhatsappPhone(l);
   const text = personalizedMessage(l);
-  return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+  return `https://wa.me/${best ? waNumber(best.phone) : ""}?text=${encodeURIComponent(text)}`;
 }
 
 export function whatsappFollowUpUrl(l: Lead) {
-  const phone = (l.phone ?? "").replace(/\D/g, "");
+  const best = bestWhatsappPhone(l);
   const text = `Buongiorno ${l.name}, sono il web designer che vi aveva scritto qualche giorno fa 🙂 L'anteprima gratuita del vostro sito è pronta: ve la mando qui su WhatsApp? Bastano 30 secondi per vederla, senza impegno.`;
-  return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+  return `https://wa.me/${best ? waNumber(best.phone) : ""}?text=${encodeURIComponent(text)}`;
 }

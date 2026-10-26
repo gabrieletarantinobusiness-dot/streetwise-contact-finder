@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { z } from 'zod';
-import { extractContacts, mergeContacts, normalizeWebResults } from './contact-extract';
+import { extractContacts, extractOwnerPhones, mergeContacts, normalizeWebResults } from './contact-extract';
 import { firecrawlFetch } from './firecrawl-fetch';
 
 const enrichSchema = z.object({
@@ -84,5 +84,16 @@ export const enrichLeadContacts = createServerFn({ method: 'POST' })
     );
 
     const contacts = mergeContacts(fromSearch, ...scraped);
+    // Once the owner is known, look specifically for their personal number.
+    if (contacts.owner) {
+      const res = await firecrawlFetch(`${gw}/search`, {
+        method: 'POST', headers,
+        body: JSON.stringify({ query: `"${contacts.owner.replace(/"/g, '')}" "${data.name.replace(/"/g, '')}" telefono OR cellulare`, limit: 5, lang: 'it', country: 'IT' }),
+      }).catch(() => null);
+      const found = res?.ok ? normalizeWebResults(await res.json().catch(() => null)) : [];
+      const text = found.map((r) => `${r.title ?? ''} ${r.description ?? ''}`).join('\n');
+      const merged = mergeContacts(contacts, { emails: [], phones: [], ownerPhones: extractOwnerPhones(text, contacts.owner) });
+      contacts.ownerPhones = merged.ownerPhones;
+    }
     return { ...contacts, sources: urls, partial: failedPages > 0, checkedAt: new Date().toISOString() };
   });
