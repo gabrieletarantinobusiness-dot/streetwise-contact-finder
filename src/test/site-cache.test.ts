@@ -10,14 +10,14 @@ beforeEach(() => localStorage.clear());
 describe("website check cache", () => {
   it("reuses a remembered 'no website' result without a new lookup", () => {
     rememberSiteCheck("p1", null);
-    const [out] = applySiteCache([lead("p1")]);
+    const out = applySiteCache([lead("p1")])[0]!;
     expect(out.websiteCheck).toBe("none");
     expect(pendingSiteChecks([out])).toHaveLength(0);
   });
 
   it("reuses a remembered website and marks the business as having one", () => {
     rememberSiteCheck("p2", "https://pizzeriarossi.it");
-    const [out] = applySiteCache([lead("p2")]);
+    const out = applySiteCache([lead("p2")])[0]!;
     expect(out.website).toBe("https://pizzeriarossi.it");
     expect(out.websiteCheck).toBe("found");
   });
