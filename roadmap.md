@@ -7,3 +7,5 @@
 - [x] Personalized WhatsApp outreach message per lead (name, city, review count).
 - [x] WhatsApp follow-up template in script page + follow-up button in CRM detail.
 - [x] Contact enrichment: linked Firecrawl, public phones/emails/social extraction, finder and CRM controls, sources and CSV; 14 tests pass and live pizzeria search/save/read-back verified.
+- [x] Re-link Firecrawl and Google Maps after the workspace move; both credential checks pass.
+- [ ] Stop automatic paid web lookups: website verification on-demand and capped, results cached forever, email CSV run capped.
