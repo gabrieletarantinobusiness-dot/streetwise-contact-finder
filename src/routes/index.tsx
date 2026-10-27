@@ -220,11 +220,18 @@ function LeadFinder() {
             <span className="font-semibold text-foreground">{results.length}</span> attività{searched ? ` a ${city}` : ""}
           </p>
           <div className="flex items-center gap-2">
+            {siteRun ? (
+              <Button size="sm" variant="outline" disabled>Verifico {siteRun.done}/{siteRun.total}</Button>
+            ) : pendingSites.length ? (
+              <Button size="sm" variant="outline" disabled={!user} onClick={verifySites} title="Ogni verifica è una ricerca web a pagamento">
+                <Globe className="h-4 w-4" />Verifica siti ({Math.min(pendingSites.length, SITE_CHECK_MAX)})
+              </Button>
+            ) : null}
             {mail?.blob ? (
               <Button size="sm" onClick={downloadMail}><Download className="h-4 w-4" />Scarica CSV email</Button>
             ) : (
               <Button size="sm" variant="outline" disabled={!user || !results.length || !!mail} onClick={collectEmails}>
-                <Mail className="h-4 w-4" />{mail ? `Cerco email ${mail.done}/${mail.total}` : "CSV email senza sito"}
+                <Mail className="h-4 w-4" />{mail ? `Cerco email ${mail.done}/${mail.total}` : `CSV email (max ${CONTACT_RUN_MAX})`}
               </Button>
             )}
             {view === "list" && (
