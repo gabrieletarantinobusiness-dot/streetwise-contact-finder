@@ -8,8 +8,10 @@ const KEY = "leadhunter-sitecheck-v1";
 type Entry = { w?: string; c: "found" | "none" };
 type Store = Record<string, Entry>;
 
-// One run never spends more lookups than this.
+// Lookup budgets: every entry below is a paid web search, so a run never
+// spends more than these.
 export const SITE_CHECK_MAX = 25;
+export const CONTACT_RUN_MAX = 25;
 
 function read(): Store {
   if (typeof window === "undefined") return {};
