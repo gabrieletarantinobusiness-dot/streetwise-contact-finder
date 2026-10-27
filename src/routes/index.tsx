@@ -14,6 +14,7 @@ import { enrichLeadContacts } from "@/lib/enrich.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { searchPlaces } from "@/lib/places.functions";
 import { verifyWebsite } from "@/lib/website.functions";
+import { applySiteCache, CONTACT_RUN_MAX, pendingSiteChecks, rememberSiteCheck, SITE_CHECK_MAX } from "@/lib/site-cache";
 import { SearchAccess } from "@/components/SearchAccess";
 import { useSearchAuth } from "@/components/AuthProvider";
 import { supabase } from "@/integrations/supabase/client";
@@ -72,28 +73,29 @@ function LeadFinder() {
       .sort((a, b) => (sort === "distance" ? a.distance - b.distance : sort === "reviews" ? b.reviews - a.reviews : b.score - a.score)),
     [leads, center, radius, searchRadius, cats, noSite, phoneOnly, minReviews, sort]);
 
-  // Before calling a lead "senza sito", confirm with a web search.
+  // A website check costs a paid web lookup, so it never runs by itself: you
+  // start it, it covers at most SITE_CHECK_MAX businesses, and every result is
+  // remembered so a business is looked up only once, ever.
   const checkSite = useServerFn(verifyWebsite);
-  const checking = useRef(new Set<string>());
-  useEffect(() => {
-    if (!user) return;
-    const queue = leads.filter((l) => !l.website && !l.websiteCheck && !checking.current.has(l.id));
-    if (!queue.length) return;
-    queue.forEach((l) => checking.current.add(l.id));
-    let i = 0;
-    const worker = async () => {
-      while (i < queue.length) {
-        const l = queue[i++]!;
-        try {
-          const { website } = await checkSite({ data: { name: l.name, city: l.city || city } });
-          const patch: Partial<Lead> = website ? { website, websiteCheck: "found" } : { websiteCheck: "none" };
-          setLeads((prev) => prev.map((x) => (x.id === l.id ? { ...x, ...patch } : x)));
-          crm.update(l.id, patch);
-        } catch { checking.current.delete(l.id); }
-      }
-    };
-    void Promise.all(Array.from({ length: 2 }, worker));
-  }, [leads, user, city, checkSite]);
+  const pendingSites = useMemo(() => pendingSiteChecks(leads), [leads]);
+  const [siteRun, setSiteRun] = useState<{ done: number; total: number } | null>(null);
+  const verifySites = async () => {
+    const queue = pendingSites.slice(0, SITE_CHECK_MAX);
+    if (!queue.length) { toast.info("Tutti i siti risultano già verificati."); return; }
+    setSiteRun({ done: 0, total: queue.length });
+    let done = 0;
+    for (const l of queue) {
+      try {
+        const { website } = await checkSite({ data: { name: l.name, city: l.city || city } });
+        const patch: Partial<Lead> = website ? { website, websiteCheck: "found" } : { websiteCheck: "none" };
+        rememberSiteCheck(l.id, website ?? null);
+        setLeads((prev) => prev.map((x) => (x.id === l.id ? { ...x, ...patch } : x)));
+        crm.update(l.id, patch);
+      } catch { /* leave it unchecked: it can be retried later */ }
+      setSiteRun((m) => m && { ...m, done: ++done });
+    }
+    setSiteRun(null);
+  };
 
   const search = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -103,7 +105,7 @@ function LeadFinder() {
     try {
       const result = await findPlaces({ data: { query, radius: Number(radius) as 5 | 10 | 15 | 30, categories: cats } });
       if (requestId.current !== id) return;
-      setLeads(result.leads); setCenter(result.center); setCity(result.city); setSearchRadius(Number(radius)); setSearched(true);
+      setLeads(applySiteCache(result.leads)); setCenter(result.center); setCity(result.city); setSearchRadius(Number(radius)); setSearched(true);
     } catch (err) {
       if (requestId.current !== id) return;
       setError(err instanceof Error ? err.message : "Ricerca non riuscita. Riprova.");
@@ -113,7 +115,9 @@ function LeadFinder() {
   const enrich = useServerFn(enrichLeadContacts);
   const [mail, setMail] = useState<{ done: number; total: number; blob?: Blob } | null>(null);
   const collectEmails = async () => {
-    const targets = results.filter((l) => !l.website);
+    const all = results.filter((l) => !l.website);
+    const targets = all.slice(0, CONTACT_RUN_MAX);
+    if (all.length > targets.length) toast.info(`Cerco email per i primi ${targets.length} su ${all.length}: così la ricerca resta economica.`);
     if (!targets.length) { toast.info("Nessuna attività senza sito nei risultati."); return; }
     setMail({ done: 0, total: targets.length });
     const found = new Map<string, Lead>();
@@ -216,11 +220,18 @@ function LeadFinder() {
             <span className="font-semibold text-foreground">{results.length}</span> attività{searched ? ` a ${city}` : ""}
           </p>
           <div className="flex items-center gap-2">
+            {siteRun ? (
+              <Button size="sm" variant="outline" disabled>Verifico {siteRun.done}/{siteRun.total}</Button>
+            ) : pendingSites.length ? (
+              <Button size="sm" variant="outline" disabled={!user} onClick={verifySites} title="Ogni verifica è una ricerca web a pagamento">
+                <Globe className="h-4 w-4" />Verifica siti ({Math.min(pendingSites.length, SITE_CHECK_MAX)})
+              </Button>
+            ) : null}
             {mail?.blob ? (
               <Button size="sm" onClick={downloadMail}><Download className="h-4 w-4" />Scarica CSV email</Button>
             ) : (
               <Button size="sm" variant="outline" disabled={!user || !results.length || !!mail} onClick={collectEmails}>
-                <Mail className="h-4 w-4" />{mail ? `Cerco email ${mail.done}/${mail.total}` : "CSV email senza sito"}
+                <Mail className="h-4 w-4" />{mail ? `Cerco email ${mail.done}/${mail.total}` : `CSV email (max ${CONTACT_RUN_MAX})`}
               </Button>
             )}
             {view === "list" && (
@@ -285,7 +296,7 @@ function LeadCard({ lead, distance, saved, onUpdate }: { lead: Lead; distance: n
         ) : (
           lead.websiteCheck === "none"
             ? <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">Nessun sito (verificato)</span>
-            : <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">Verifica sito…</span>
+            : <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">Sito non indicato</span>
         )}
       </div>
       <p className="mt-3 flex items-start gap-1.5 text-sm text-muted-foreground">
