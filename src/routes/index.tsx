@@ -15,6 +15,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { searchPlaces } from "@/lib/places.functions";
 import { verifyWebsite } from "@/lib/website.functions";
 import { applySiteCache, CONTACT_RUN_MAX, pendingSiteChecks, rememberSiteCheck, SITE_CHECK_MAX } from "@/lib/site-cache";
+import { clearSnapshot, loadSnapshot, saveSnapshot } from "@/lib/search-cache";
 import { SearchAccess } from "@/components/SearchAccess";
 import { useSearchAuth } from "@/components/AuthProvider";
 import { supabase } from "@/integrations/supabase/client";
@@ -61,6 +62,15 @@ function LeadFinder() {
   useEffect(() => {
     requestId.current += 1;
     setLeads([]); setSearched(false); setLoading(false); setError("");
+    // Restore the last search so leaving the app never loses the results.
+    // Reads localStorage, so it must run after hydration, not during render.
+    if (!user) return;
+    const s = loadSnapshot();
+    if (s && s.leads.length) {
+      setQuery(s.query); setRadius(s.radius); setCats(s.cats);
+      setLeads(applySiteCache(s.leads)); setCenter(s.center); setCity(s.city);
+      setSearchRadius(s.searchRadius); setSearched(true);
+    }
   }, [user?.id]);
 
   const results = useMemo(() => leads
@@ -105,7 +115,9 @@ function LeadFinder() {
     try {
       const result = await findPlaces({ data: { query, radius: Number(radius) as 5 | 10 | 15 | 30, categories: cats } });
       if (requestId.current !== id) return;
-      setLeads(applySiteCache(result.leads)); setCenter(result.center); setCity(result.city); setSearchRadius(Number(radius)); setSearched(true);
+      const withCache = applySiteCache(result.leads);
+      setLeads(withCache); setCenter(result.center); setCity(result.city); setSearchRadius(Number(radius)); setSearched(true);
+      saveSnapshot({ query, radius, cats, city: result.city, center: result.center, searchRadius: Number(radius), leads: withCache });
     } catch (err) {
       if (requestId.current !== id) return;
       setError(err instanceof Error ? err.message : "Ricerca non riuscita. Riprova.");
@@ -167,7 +179,7 @@ function LeadFinder() {
         </h1>
         <p className="mt-1 text-muted-foreground">Attività da Google Maps · sito web non indicato sulla scheda, quando assente.</p>
          {ready && !user && <SearchAccess />}
-         {user && <Button variant="link" className="mt-2" onClick={() => supabase.auth.signOut()}>Esci</Button>}
+         {user && <Button variant="link" className="mt-2" onClick={() => { clearSnapshot(); supabase.auth.signOut(); }}>Esci</Button>}
 
         <form onSubmit={search} className="mt-6 flex flex-col gap-2 rounded-2xl border bg-card p-2 shadow-card sm:flex-row">
           <div className="relative flex-1">
