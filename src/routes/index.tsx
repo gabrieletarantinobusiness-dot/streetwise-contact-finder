@@ -15,7 +15,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { searchPlaces } from "@/lib/places.functions";
 import { verifyWebsite } from "@/lib/website.functions";
 import { applySiteCache, CONTACT_RUN_MAX, pendingSiteChecks, rememberSiteCheck, SITE_CHECK_MAX } from "@/lib/site-cache";
-import { clearSnapshot, loadSnapshot, saveSnapshot } from "@/lib/search-cache";
+import { loadSnapshot, saveSnapshot, validSearchRadius } from "@/lib/search-cache";
 import { SearchAccess } from "@/components/SearchAccess";
 import { useSearchAuth } from "@/components/AuthProvider";
 import { supabase } from "@/integrations/supabase/client";
@@ -58,24 +58,37 @@ function LeadFinder() {
   const requestId = useRef(0);
   const saved = useCrm();
   const savedIds = useMemo(() => new Set(saved.map((s) => s.id)), [saved]);
+  const [restoredUserId, setRestoredUserId] = useState<string | null>(null);
 
   useEffect(() => {
     requestId.current += 1;
     setLeads([]); setSearched(false); setLoading(false); setError("");
+    setRestoredUserId(null);
     // Restore the last search so leaving the app never loses the results.
     // Reads localStorage, so it must run after hydration, not during render.
     if (!user) return;
-    const s = loadSnapshot();
-    if (s && s.leads.length) {
+    const s = loadSnapshot(user.id);
+    if (s) {
       setQuery(s.query); setRadius(s.radius); setCats(s.cats);
       setLeads(applySiteCache(s.leads)); setCenter(s.center); setCity(s.city);
       setSearchRadius(s.searchRadius); setSearched(true);
+      if (s.filters) {
+        setNoSite(s.filters.noSite); setPhoneOnly(s.filters.phoneOnly);
+        setMinReviews(s.filters.minReviews); setSort(s.filters.sort); setView(s.filters.view);
+      }
     }
+    setRestoredUserId(user.id);
   }, [user?.id]);
+
+  useEffect(() => {
+    if (!user || restoredUserId !== user.id || !searched || loading) return;
+    saveSnapshot({ query, radius, cats, city, center, searchRadius, leads, userId: user.id,
+      filters: { noSite, phoneOnly, minReviews, sort, view } });
+  }, [user?.id, restoredUserId, searched, loading, query, radius, cats, city, center, searchRadius, leads, noSite, phoneOnly, minReviews, sort, view]);
 
   const results = useMemo(() => leads
       .map((l) => ({ ...l, distance: distanceKm(center, l), score: leadScore(l) }))
-      .filter((l) => l.distance <= Math.min(Number(radius), searchRadius))
+       .filter((l) => l.distance <= Math.min(Number(validSearchRadius(radius)), searchRadius))
       .filter((l) => !cats.length || cats.includes(l.category))
       .filter((l) => !noSite || !l.website)
       .filter((l) => !phoneOnly || l.phone)
@@ -117,7 +130,6 @@ function LeadFinder() {
       if (requestId.current !== id) return;
       const withCache = applySiteCache(result.leads);
       setLeads(withCache); setCenter(result.center); setCity(result.city); setSearchRadius(Number(radius)); setSearched(true);
-      saveSnapshot({ query, radius, cats, city: result.city, center: result.center, searchRadius: Number(radius), leads: withCache });
     } catch (err) {
       if (requestId.current !== id) return;
       setError(err instanceof Error ? err.message : "Ricerca non riuscita. Riprova.");
@@ -136,7 +148,8 @@ function LeadFinder() {
     let i = 0, done = 0;
     const worker = async () => {
       while (i < targets.length) {
-        const l = targets[i++]!;
+        const l = targets[i++];
+        if (!l) break;
         let lead: Lead = l;
         if (!l.contactsCheckedAt) {
           try {
@@ -179,14 +192,14 @@ function LeadFinder() {
         </h1>
         <p className="mt-1 text-muted-foreground">Attività da Google Maps · sito web non indicato sulla scheda, quando assente.</p>
          {ready && !user && <SearchAccess />}
-         {user && <Button variant="link" className="mt-2" onClick={() => { clearSnapshot(); supabase.auth.signOut(); }}>Esci</Button>}
+         {user && <Button variant="link" className="mt-2" onClick={() => { void supabase.auth.signOut(); }}>Esci</Button>}
 
         <form onSubmit={search} className="mt-6 flex flex-col gap-2 rounded-2xl border bg-card p-2 shadow-card sm:flex-row">
           <div className="relative flex-1">
             <MapPin className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input aria-label="Città, provincia o CAP" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Città, provincia o CAP" className="h-11 border-0 pl-9 shadow-none focus-visible:ring-0" />
           </div>
-          <Select value={radius} onValueChange={setRadius}>
+          <Select value={radius} onValueChange={(value) => { if (value) setRadius(validSearchRadius(value, radius)); }}>
             <SelectTrigger className="h-11 sm:w-32"><SelectValue /></SelectTrigger>
             <SelectContent>
               {["5", "10", "15", "30"].map((r) => <SelectItem key={r} value={r}>{r} km</SelectItem>)}
