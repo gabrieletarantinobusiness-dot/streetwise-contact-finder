@@ -42,9 +42,9 @@ export function decodePreview(s: string): PreviewData | null {
 
 export type PreviewTheme = "food" | "craft" | "beauty" | "health";
 export function themeFor(category: string): PreviewTheme {
-  if (/Ristoranti|Bar/.test(category)) return "food";
-  if (/Parrucchieri|Estetici/.test(category)) return "beauty";
-  if (/Dentisti|Palestre/.test(category)) return "health";
+  if (/ristorant|pizzeri|bar\b|trattoria|osteria|pub\b|caff/i.test(category)) return "food";
+  if (/parrucchier|barbier|estetic|beauty|unghie|nail/i.test(category)) return "beauty";
+  if (/dentist|palestr|fisioterap|medic|clinic|studio/i.test(category)) return "health";
   return "craft";
 }
 
