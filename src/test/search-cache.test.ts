@@ -60,7 +60,7 @@ describe("search snapshot cache", () => {
   });
 
   const snapshot = {
-    query: "Roma", radius: "30", cats: [] as SearchSnapshotCategories,
+    query: "Roma", radius: "30", cats: [],
     city: "Roma", center: { lat: 41.9, lng: 12.5 }, searchRadius: 30, leads: [lead],
   };
 
