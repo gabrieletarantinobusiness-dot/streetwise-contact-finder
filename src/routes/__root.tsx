@@ -7,7 +7,7 @@ import {
   HeadContent,
   Scripts,
   type ErrorComponentProps,
-} from "@tanstack/react-router";
+} , useRouterState } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
@@ -123,7 +123,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-      <AppHeader />
+      <HeaderUnlessPreview />
       <main className="pb-20 md:pb-0">
         <Outlet />
       </main>
@@ -131,4 +131,9 @@ function RootComponent() {
       </AuthProvider>
     </QueryClientProvider>
   );
+}
+
+function HeaderUnlessPreview() {
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  return path.startsWith("/anteprima") ? null : <AppHeader />;
 }

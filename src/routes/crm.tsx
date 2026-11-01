@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { Bell, Download, ExternalLink, Pencil, MessageCircle, Phone, Trash2 } from "lucide-react";
+import { Bell, Download, Globe, Copy, ExternalLink, Pencil, MessageCircle, Phone, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +10,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { crm, exportCsv, STAGES, useCrm, type CrmLead, type Stage } from "@/lib/crm-store";
 import { mapsUrl, whatsappFollowUpUrl, whatsappUrl } from "@/lib/leads-data";
+import { encodePreview, previewFromLead } from '@/lib/site-preview';
 import { ContactDiscovery } from '@/components/ContactDiscovery';
 
 export const Route = createFileRoute("/crm")({
@@ -128,6 +129,10 @@ function LeadDetail({ lead, onClose }: { lead: CrmLead; onClose: () => void }) {
       </SheetHeader>
       <div className="mt-4 grid gap-5 px-4 pb-6">
         <Button asChild variant="outline"><a href={mapsUrl(lead)} target="_blank" rel="noreferrer"><ExternalLink />Scheda Google Maps</a></Button>
+        <div className="grid grid-cols-2 gap-2">
+          <Button asChild size="sm"><a href={`/anteprima?d=${encodePreview(previewFromLead(lead))}`} target="_blank" rel="noreferrer"><Globe className="h-4 w-4" />Crea anteprima sito</a></Button>
+          <Button variant="outline" size="sm" onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/anteprima?d=${encodePreview(previewFromLead(lead))}`); toast.success("Link anteprima copiato"); }}><Copy className="h-4 w-4" />Copia link</Button>
+        </div>
         <div className="grid grid-cols-2 gap-2">
           <Button asChild variant="outline" size="sm" disabled={!lead.phone}>
             <a href={lead.phone ? `tel:${lead.phone.replace(/\s/g, "")}` : undefined}><Phone className="h-4 w-4" />{lead.phone ?? "No tel."}</a>
