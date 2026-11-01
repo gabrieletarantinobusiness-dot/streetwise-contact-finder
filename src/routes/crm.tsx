@@ -98,7 +98,10 @@ function CrmPage() {
                         </p>
                       )}
                       <div onClick={(e) => e.stopPropagation()} className="mt-2">
-                        <Button variant="ghost" size="sm" aria-label={`Modifica ${l.name}`} onClick={() => setOpenId(l.id)}><Pencil />Modifica</Button>
+                        <div className="mb-2 flex flex-wrap gap-1">
+                          <Button asChild size="sm"><a href={`/anteprima?d=${encodePreview(previewFromLead(l))}`} target="_blank" rel="noreferrer"><Globe className="h-4 w-4" />Anteprima sito</a></Button>
+                          <Button variant="ghost" size="sm" aria-label={`Modifica ${l.name}`} onClick={() => setOpenId(l.id)}><Pencil />Modifica</Button>
+                        </div>
                         <Select value={l.stage} onValueChange={(v) => move(l.id, v as Stage)}>
                           <SelectTrigger className="h-7 text-xs"><SelectValue /></SelectTrigger>
                           <SelectContent>{STAGES.map((x) => <SelectItem key={x.id} value={x.id}>{x.label}</SelectItem>)}</SelectContent>
