@@ -11,5 +11,9 @@ describe("site preview link", () => {
   });
   it("picks a food template for restaurants", () => {
     expect(themeFor("Bar")).toBe("food");
+    expect(themeFor("Ristoranti & Pizzerie")).toBe("food");
+    expect(themeFor("Pizzeria")).toBe("food");
+    expect(themeFor("Parrucchieri & Barbieri")).toBe("beauty");
+    expect(themeFor("Idraulici")).toBe("craft");
   });
 });
