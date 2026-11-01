@@ -7,7 +7,8 @@ import {
   HeadContent,
   Scripts,
   type ErrorComponentProps,
-} , useRouterState } from "@tanstack/react-router";
+  useRouterState,
+} from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
