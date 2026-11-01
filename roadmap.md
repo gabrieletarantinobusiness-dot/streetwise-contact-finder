@@ -9,4 +9,4 @@
 - [x] Contact enrichment: linked Firecrawl, public phones/emails/social extraction, finder and CRM controls, sources and CSV; 14 tests pass and live pizzeria search/save/read-back verified.
 - [x] Re-link Firecrawl and Google Maps after the workspace move; both credential checks pass.
 - [x] Stop automatic paid web lookups: website verification on-demand and capped at 25, results cached forever, email CSV run capped at 25; 28 tests pass and live Roma search verified (0 background lookups, 25-lookup run, cache survives reload).
-- [ ] Complete search persistence: retain filters and enriched results, protect radius restoration, and preserve the search after signing out; verify reload and return with a real search.
+- [x] Complete search persistence: filters, radius and enriched results restored after reload and sign-in (37 tests pass; live reload verified — 447 results restored intact).
