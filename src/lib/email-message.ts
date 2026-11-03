@@ -79,7 +79,11 @@ export interface EmailDraft {
   to: string;
   subject: string;
   text: string;
-  html: string;
+}
+
+/** Turns the (possibly edited) plain-text message into the HTML email body. */
+export function htmlFromText(text: string, previewUrl: string, name: string) {
+  return toHtml(text.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean), previewUrl, name);
 }
 
 function toHtml(paragraphs: string[], previewUrl: string, name: string) {

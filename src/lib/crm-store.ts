@@ -17,6 +17,8 @@ export interface CrmLead extends Lead {
   followUp?: string | undefined;
   value?: number | undefined;
   savedAt: string;
+  // When an outreach email was sent from the CRM (browser-local, like the rest).
+  emailSentAt?: string | undefined;
 }
 
 const KEY = "leadhunter-crm-v1";
