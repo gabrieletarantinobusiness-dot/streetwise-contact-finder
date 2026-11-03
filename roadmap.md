@@ -1,4 +1,5 @@
 # Tasks
+- [x] Add green one-click Brevo email buttons to CRM cards with personalized site previews; 18 tests passed, authenticated click and failed-send retry verified without emailing customers.
 - [x] Replace fictional search results with authenticated Google Places searches.
 - [x] Open the exact Google Maps listing from each lead.
 - [x] Verify filters, links, and non-Maps app flows; report live Maps verification limitation.
