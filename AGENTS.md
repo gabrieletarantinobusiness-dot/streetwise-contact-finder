@@ -16,3 +16,4 @@
 - Search snapshots remain browser-local, are saved after results or filters change, and survive sign-out; restore only the matching user's snapshot and validate radius before filtering to avoid empty results.
 - Contact discovery uses an authenticated Firecrawl server function and a shared finder/CRM control; contact results and public sources are saved only in the existing browser-local CRM.
 - Paid web lookups (Firecrawl) never run on their own: they start only from an explicit user action, are bounded by the lookup budgets in `src/lib/site-cache.ts`, and every result is cached so a business is looked up at most once.
+- Outreach email is sent only from an explicit click, through the Brevo connector gateway inside an authenticated server function, and is bounded by the daily budget in `src/lib/email-quota.ts`.

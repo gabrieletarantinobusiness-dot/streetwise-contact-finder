@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { Bell, Download, Globe, Copy, ExternalLink, Pencil, MessageCircle, Phone, Trash2 } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { Bell, Download, Globe, Copy, ExternalLink, Pencil, MessageCircle, Phone, Trash2, Send, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,9 +10,13 @@ import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { crm, exportCsv, STAGES, useCrm, type CrmLead, type Stage } from "@/lib/crm-store";
-import { mapsUrl, whatsappFollowUpUrl, whatsappUrl } from "@/lib/leads-data";
+import { mapsUrl, whatsappFollowUpUrl, whatsappUrl, type Lead } from "@/lib/leads-data";
 import { encodePreview, previewFromLead } from '@/lib/site-preview';
 import { ContactDiscovery } from '@/components/ContactDiscovery';
+import { useSearchAuth } from '@/components/AuthProvider';
+import { sendOutreachEmail } from '@/lib/email.functions';
+import { EMAIL_DAILY_LIMIT, emailDraft, emailVariantIndex, htmlFromText, nextEmailVariant } from '@/lib/email-message';
+import { emailsSentToday, recordEmailsSent, remainingEmailsToday } from '@/lib/email-quota';
 
 export const Route = createFileRoute("/crm")({
   head: () => ({
@@ -33,13 +38,47 @@ function CrmPage() {
   const leads = useCrm();
   const [openId, setOpenId] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<Stage | null>(null);
+  const [bulk, setBulk] = useState<{ total: number; done: number } | null>(null);
+  const [left, setLeft] = useState(() => remainingEmailsToday());
+  const { user } = useSearchAuth();
+  const sendEmail = useServerFn(sendOutreachEmail);
   const open = leads.find((l) => l.id === openId) ?? null;
   const won = leads.filter((l) => l.stage === "won").reduce((s, l) => s + (l.value ?? 0), 0);
   const pipeline = leads.filter((l) => l.stage !== "lost" && l.stage !== "won").reduce((s, l) => s + (l.value ?? 0), 0);
+  const emailTargets = leads.filter((l) => !l.emailSentAt && !!l.emails?.[0]);
+  const bulkCount = Math.min(emailTargets.length, left);
 
   const move = (id: string, stage: Stage) => {
     crm.update(id, { stage });
     if (stage === "won") toast.success("Sito venduto! 🎉");
+  };
+
+  // Sends one email per lead, in order, stopping at the first failure so a
+  // rejected send never turns into a burst of errors.
+  const sendBulk = async () => {
+    const targets = emailTargets.slice(0, bulkCount);
+    if (!targets.length) return;
+    if (!window.confirm(`Sto per inviare ${targets.length} email di outreach oggi (limite ${EMAIL_DAILY_LIMIT}). Continuare?`)) return;
+    setBulk({ total: targets.length, done: 0 });
+    let ok = 0;
+    for (const l of targets) {
+      const url = previewUrl(l);
+      const d = emailDraft(l, url);
+      try {
+        await sendEmail({ data: { to: d.to, subject: d.subject, text: d.text, html: htmlFromText(d.text, url, l.name) } });
+        crm.update(l.id, { emailSentAt: new Date().toISOString() });
+        recordEmailsSent(1);
+        ok++;
+      } catch (e) {
+        toast.error(e instanceof Error ? e.message : "Invio interrotto");
+        break;
+      }
+      setLeft(remainingEmailsToday());
+      setBulk({ total: targets.length, done: ok });
+      await new Promise((r) => setTimeout(r, 350));
+    }
+    setBulk(null);
+    if (ok) toast.success(`${ok} email inviate · oggi ${emailsSentToday()}/${EMAIL_DAILY_LIMIT}`);
   };
 
   return (
@@ -51,9 +90,15 @@ function CrmPage() {
             {leads.length} lead · in trattativa {euro(pipeline)} · venduto <span className="font-semibold text-success">{euro(won)}</span>
           </p>
         </div>
-        <Button variant="outline" disabled={!leads.length} onClick={() => { exportCsv(leads); toast.success("CSV scaricato"); }}>
-          <Download className="h-4 w-4" />Esporta CSV
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-muted-foreground">email oggi {emailsSentToday()}/{EMAIL_DAILY_LIMIT}</span>
+          <Button variant="outline" disabled={!user || !bulkCount || !!bulk} title={user ? undefined : "Accedi per inviare email"} onClick={sendBulk}>
+            <Send className="h-4 w-4" />{bulk ? `Invio ${bulk.done}/${bulk.total}…` : `Invia email (${bulkCount})`}
+          </Button>
+          <Button variant="outline" disabled={!leads.length} onClick={() => { exportCsv(leads); toast.success("CSV scaricato"); }}>
+            <Download className="h-4 w-4" />Esporta CSV
+          </Button>
+        </div>
       </div>
 
       {leads.length === 0 ? (
@@ -95,6 +140,11 @@ function CrmPage() {
                       {l.followUp && (
                         <p className="mt-2 flex items-center gap-1 text-xs text-primary">
                           <Bell className="h-3 w-3" />{new Date(l.followUp).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" })}
+                        </p>
+                      )}
+                      {l.emailSentAt && (
+                        <p className="mt-1 flex items-center gap-1 text-xs text-success">
+                          <Send className="h-3 w-3" />Email inviata
                         </p>
                       )}
                       <div onClick={(e) => e.stopPropagation()} className="mt-2">
@@ -147,6 +197,7 @@ function LeadDetail({ lead, onClose }: { lead: CrmLead; onClose: () => void }) {
         <Button asChild variant="outline" size="sm" disabled={!lead.phone}>
           <a href={lead.phone ? whatsappFollowUpUrl(lead) : undefined} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" />Messaggio di follow-up</a>
         </Button>
+        <EmailPanel lead={lead} />
         <ContactDiscovery lead={lead} onUpdate={(patch) => crm.update(lead.id, patch)} />
         <div className="grid gap-1.5">
           <Label>Stato</Label>
@@ -177,5 +228,74 @@ function LeadDetail({ lead, onClose }: { lead: CrmLead; onClose: () => void }) {
         </Button>
       </div>
     </>
+  );
+}
+
+const previewUrl = (l: Lead) => `${window.location.origin}/anteprima?d=${encodePreview(previewFromLead(l))}`;
+
+function EmailPanel({ lead }: { lead: CrmLead }) {
+  const sendEmail = useServerFn(sendOutreachEmail);
+  const { user } = useSearchAuth();
+  const [variant, setVariant] = useState(() => emailVariantIndex(lead));
+  const [draft, setDraft] = useState(() => emailDraft(lead, previewUrl(lead)));
+  const [busy, setBusy] = useState(false);
+  const [left, setLeft] = useState(() => remainingEmailsToday());
+
+  if (!lead.emails?.length) {
+    return (
+      <div className="rounded-xl border border-dashed p-3 text-xs text-muted-foreground">
+        Nessuna email trovata per questo lead: usa «Cerca contatti» qui sotto per cercarla online.
+      </div>
+    );
+  }
+
+  const rewrite = () => {
+    const v = nextEmailVariant(lead, variant);
+    setVariant(v);
+    setDraft(emailDraft(lead, previewUrl(lead), v));
+  };
+
+  const send = async () => {
+    const to = draft.to.trim();
+    if (!to) { toast.error("Inserisci un indirizzo email"); return; }
+    if (!user) { toast.error("Accedi per inviare email"); return; }
+    if (left < 1) { toast.error(`Hai già inviato ${EMAIL_DAILY_LIMIT} email oggi: riprova domani.`); return; }
+    setBusy(true);
+    try {
+      await sendEmail({ data: { to, subject: draft.subject, text: draft.text, html: htmlFromText(draft.text, previewUrl(lead), lead.name) } });
+      recordEmailsSent(1);
+      setLeft(remainingEmailsToday());
+      crm.update(lead.id, { emailSentAt: new Date().toISOString() });
+      toast.success(`Email inviata a ${to}`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Invio non riuscito");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="grid gap-2 rounded-xl border bg-muted/40 p-3">
+      <div className="flex items-center justify-between gap-2">
+        <Label className="text-sm font-semibold">Email di outreach</Label>
+        <span className="text-xs text-muted-foreground">oggi {emailsSentToday()}/{EMAIL_DAILY_LIMIT}</span>
+      </div>
+      <Input value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} placeholder="email@attività.it" />
+      <Input value={draft.subject} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} />
+      <Textarea rows={7} value={draft.text} onChange={(e) => setDraft({ ...draft, text: e.target.value })} />
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" disabled={busy || !user || left < 1} onClick={send}>
+          <Send className="h-4 w-4" />{busy ? "Invio…" : "Invia email"}
+        </Button>
+        <Button size="sm" variant="ghost" disabled={busy} onClick={rewrite}>
+          <RefreshCw className="h-4 w-4" />Riscrivi
+        </Button>
+      </div>
+      {!user && <p className="text-xs text-warning">Accedi per poter inviare.</p>}
+      {left < 1 && <p className="text-xs text-warning">Limite di {EMAIL_DAILY_LIMIT} email al giorno raggiunto: riprova domani.</p>}
+      {lead.emailSentAt && (
+        <p className="text-xs text-success">Inviata il {new Date(lead.emailSentAt).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" })}</p>
+      )}
+    </div>
   );
 }
