@@ -6,7 +6,7 @@ export const EMAIL_SIGNATURE = "Gabriele\nSiti web per attività locali";
 
 export const EMAIL_DAILY_LIMIT = 300; // Brevo free plan: 300 emails per day.
 
-type Ctx = { n: string; c: string; cat: string; r: number; s: string; who: string; preview: string };
+type Ctx = { n: string; c: string; cat: string; r: number; s: string; who: string };
 
 const hash = (s: string) => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
 
@@ -117,12 +117,11 @@ export function emailDraft(l: Lead, previewUrl: string, variant = emailVariantIn
     r: l.reviews,
     s: l.rating.toLocaleString("it-IT"),
     who: owner ? ` ${owner}` : "",
-    preview: previewUrl,
   };
   const paragraphs = BODIES[v]!(x);
   const subject = SUBJECTS[v]!(x);
   const text = `${paragraphs.join("\n\n")}\n\nAnteprima del sito: ${previewUrl}\n\n${EMAIL_SIGNATURE}\n\nSe non ti interessa, ignora questa email: non ne riceverai altre.`;
-  return { to: l.emails?.[0] ?? "", subject, text, html: toHtml(paragraphs, previewUrl, l.name) };
+  return { to: l.emails?.[0] ?? "", subject, text };
 }
 
 /** Next variant in the rotation, so the user can ask for a different text. */
@@ -130,5 +129,3 @@ export function nextEmailVariant(l: Pick<Lead, "id" | "messageVariant">, current
   const base = emailVariantIndex(l);
   return (current === base ? base + 1 : current + 1) % EMAIL_VARIANT_COUNT;
 }
-
-export const emailHashFor = (id: string) => hash(id);
