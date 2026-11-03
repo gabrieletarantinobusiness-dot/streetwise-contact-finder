@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Bell, Download, Globe, Copy, ExternalLink, Pencil, MessageCircle, Phone, Trash2, Send, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
@@ -17,6 +17,7 @@ import { useSearchAuth } from '@/components/AuthProvider';
 import { sendOutreachEmail } from '@/lib/email.functions';
 import { EMAIL_DAILY_LIMIT, emailDraft, emailVariantIndex, htmlFromText, nextEmailVariant } from '@/lib/email-message';
 import { emailsSentToday, recordEmailsSent, remainingEmailsToday } from '@/lib/email-quota';
+import { outreachPayload } from '@/lib/outreach-payload';
 
 export const Route = createFileRoute("/crm")({
   head: () => ({
@@ -39,6 +40,8 @@ function CrmPage() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [dragOver, setDragOver] = useState<Stage | null>(null);
   const [bulk, setBulk] = useState<{ total: number; done: number } | null>(null);
+  const [sendingId, setSendingId] = useState<string | null>(null);
+  const sending = useRef(false);
   const [left, setLeft] = useState(() => remainingEmailsToday());
   const { user } = useSearchAuth();
   const sendEmail = useServerFn(sendOutreachEmail);
@@ -51,6 +54,29 @@ function CrmPage() {
   const move = (id: string, stage: Stage) => {
     crm.update(id, { stage });
     if (stage === "won") toast.success("Sito venduto! 🎉");
+  };
+
+  const sendLead = async (lead: CrmLead) => {
+    if (sending.current || bulk) return;
+    if (!user) { toast.error("Accedi per inviare email"); return; }
+    if (!lead.emails?.[0]) { toast.error("Nessuna email disponibile: cerca prima i contatti del lead."); return; }
+    if (lead.emailSentAt) { toast.info("L’email è già stata inviata a questo lead."); return; }
+    if (remainingEmailsToday() < 1) { toast.error(`Limite di ${EMAIL_DAILY_LIMIT} email raggiunto: riprova domani.`); return; }
+    sending.current = true;
+    setSendingId(lead.id);
+    try {
+      const data = outreachPayload(lead, window.location.origin);
+      await sendEmail({ data });
+      recordEmailsSent(1);
+      setLeft(remainingEmailsToday());
+      crm.update(lead.id, { emailSentAt: new Date().toISOString() });
+      toast.success(`Email con bozza del sito inviata a ${data.to}`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Invio non riuscito");
+    } finally {
+      sending.current = false;
+      setSendingId(null);
+    }
   };
 
   // Sends one email per lead, in order, stopping at the first failure so a
@@ -92,7 +118,7 @@ function CrmPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs text-muted-foreground">email oggi {emailsSentToday()}/{EMAIL_DAILY_LIMIT}</span>
-          <Button variant="outline" disabled={!user || !bulkCount || !!bulk} title={user ? undefined : "Accedi per inviare email"} onClick={sendBulk}>
+          <Button variant="outline" disabled={!user || !bulkCount || !!bulk || !!sendingId} title={user ? undefined : "Accedi per inviare email"} onClick={sendBulk}>
             <Send className="h-4 w-4" />{bulk ? `Invio ${bulk.done}/${bulk.total}…` : `Invia email (${bulkCount})`}
           </Button>
           <Button variant="outline" disabled={!leads.length} onClick={() => { exportCsv(leads); toast.success("CSV scaricato"); }}>
@@ -152,6 +178,18 @@ function CrmPage() {
                           <Button asChild size="sm"><a href={`/anteprima?d=${encodePreview(previewFromLead(l))}`} target="_blank" rel="noreferrer"><Globe className="h-4 w-4" />Anteprima sito</a></Button>
                           <Button variant="ghost" size="sm" aria-label={`Modifica ${l.name}`} onClick={() => setOpenId(l.id)}><Pencil />Modifica</Button>
                         </div>
+                        <Button
+                          variant="success"
+                          size="sm"
+                          className="mb-2 h-auto min-h-8 w-full whitespace-normal py-2"
+                          disabled={!user || !l.emails?.[0] || !!l.emailSentAt || !!sendingId || !!bulk || left < 1}
+                          title={!user ? "Accedi per inviare email" : !l.emails?.[0] ? "Cerca contatti per trovare l’email" : l.emailSentAt ? "Email già inviata" : left < 1 ? "Limite giornaliero raggiunto" : `Invia a ${l.emails[0]} con la bozza del sito`}
+                          onClick={() => sendLead(l)}
+                        >
+                          <Send className={sendingId === l.id ? "animate-pulse" : ""} />
+                          {sendingId === l.id ? "Invio in corso…" : "Manda email con Brevo"}
+                        </Button>
+                        {!l.emails?.[0] && <p className="mb-2 text-xs text-muted-foreground">Email non disponibile</p>}
                         <Select value={l.stage} onValueChange={(v) => move(l.id, v as Stage)}>
                           <SelectTrigger className="h-7 text-xs"><SelectValue /></SelectTrigger>
                           <SelectContent>{STAGES.map((x) => <SelectItem key={x.id} value={x.id}>{x.label}</SelectItem>)}</SelectContent>
