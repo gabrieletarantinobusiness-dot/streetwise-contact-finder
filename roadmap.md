@@ -11,3 +11,4 @@
 - [x] Stop automatic paid web lookups: website verification on-demand and capped at 25, results cached forever, email CSV run capped at 25; 28 tests pass and live Roma search verified (0 background lookups, 25-lookup run, cache survives reload).
 - [x] Complete search persistence: filters, radius and enriched results restored after reload and sign-in (37 tests pass; live reload verified — 447 results restored intact).
 - [x] One-click site preview: "Anteprima sito" button on CRM cards + "Copia link" in detail; /anteprima page renders themed landing from link data; category theme fixed (pizzeria was showing plumber copy); verified live.
+- [x] Email outreach via Brevo: linked connector, personalized draft per lead (20 variants), single send + capped bulk send from CRM, 300/day guard; 52 tests pass and a real send was delivered to the owner's mailbox.
