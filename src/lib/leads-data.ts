@@ -47,6 +47,16 @@ export interface Lead {
   contactsCheckedAt?: string;
   // Result of the web search done to confirm a missing website.
   websiteCheck?: "found" | "none";
+  // Real photos, hours and reviews from the Google Maps listing (loaded on click, cached).
+  place?: PlaceDetails;
+}
+
+export interface PlaceDetails {
+  photos: string[];
+  hours?: string[];
+  summary?: string;
+  reviews: { a: string; r: number; t: string }[];
+  fetchedAt: string;
 }
 
 export const CITIES: Record<string, { lat: number; lng: number; aliases: string[] }> = {
