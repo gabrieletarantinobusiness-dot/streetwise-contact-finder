@@ -18,6 +18,7 @@ import { sendOutreachEmail } from '@/lib/email.functions';
 import { EMAIL_DAILY_LIMIT, emailDraft, emailVariantIndex, htmlFromText, nextEmailVariant } from '@/lib/email-message';
 import { emailsSentToday, recordEmailsSent, remainingEmailsToday } from '@/lib/email-quota';
 import { outreachPayload } from '@/lib/outreach-payload';
+import { fetchPlaceDetails } from '@/lib/place-details.functions';
 
 export const Route = createFileRoute("/crm")({
   head: () => ({
@@ -175,7 +176,7 @@ function CrmPage() {
                       )}
                       <div onClick={(e) => e.stopPropagation()} className="mt-2">
                         <div className="mb-2 flex flex-wrap gap-1">
-                          <Button asChild size="sm"><a href={`/anteprima?d=${encodePreview(previewFromLead(l))}`} target="_blank" rel="noreferrer"><Globe className="h-4 w-4" />Anteprima sito</a></Button>
+                          <PreviewButton lead={l} />
                           <Button variant="ghost" size="sm" aria-label={`Modifica ${l.name}`} onClick={() => setOpenId(l.id)}><Pencil />Modifica</Button>
                         </div>
                         <Button
@@ -221,7 +222,7 @@ function LeadDetail({ lead, onClose }: { lead: CrmLead; onClose: () => void }) {
       <div className="mt-4 grid gap-5 px-4 pb-6">
         <Button asChild variant="outline"><a href={mapsUrl(lead)} target="_blank" rel="noreferrer"><ExternalLink />Scheda Google Maps</a></Button>
         <div className="grid grid-cols-2 gap-2">
-          <Button asChild size="sm"><a href={`/anteprima?d=${encodePreview(previewFromLead(lead))}`} target="_blank" rel="noreferrer"><Globe className="h-4 w-4" />Crea anteprima sito</a></Button>
+          <PreviewButton lead={lead} label="Crea anteprima sito" />
           <Button variant="outline" size="sm" onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/anteprima?d=${encodePreview(previewFromLead(lead))}`); toast.success("Link anteprima copiato"); }}><Copy className="h-4 w-4" />Copia link</Button>
         </div>
         <div className="grid grid-cols-2 gap-2">
@@ -335,5 +336,37 @@ function EmailPanel({ lead }: { lead: CrmLead }) {
         <p className="text-xs text-success">Inviata il {new Date(lead.emailSentAt).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" })}</p>
       )}
     </div>
+  );
+}
+
+/** Opens the site preview; the first time it loads the real photos, hours and reviews from Google Maps (one paid lookup per business, then cached on the lead). */
+function PreviewButton({ lead, label = "Anteprima sito" }: { lead: CrmLead; label?: string }) {
+  const { user } = useSearchAuth();
+  const load = useServerFn(fetchPlaceDetails);
+  const [busy, setBusy] = useState(false);
+  const href = `/anteprima?d=${encodePreview(previewFromLead(lead))}`;
+  const needsData = !lead.place && !!lead.placeId && !!user;
+  const onClick = async (e: React.MouseEvent) => {
+    if (!needsData || busy) return;
+    e.preventDefault();
+    const win = window.open("about:blank", "_blank");
+    setBusy(true);
+    try {
+      const place = await load({ data: { placeId: lead.placeId! } });
+      crm.update(lead.id, { place });
+      const url = `/anteprima?d=${encodePreview(previewFromLead({ ...lead, place }))}`;
+      if (win) win.location.href = url; else window.location.href = url;
+      toast.success(`Anteprima creata con ${place.photos.length} foto reali`);
+    } catch (err) {
+      if (win) win.location.href = href;
+      toast.error(err instanceof Error ? err.message : "Foto reali non disponibili");
+    } finally { setBusy(false); }
+  };
+  return (
+    <Button asChild size="sm">
+      <a href={href} target="_blank" rel="noreferrer" onClick={onClick}>
+        <Globe className={`h-4 w-4 ${busy ? "animate-spin" : ""}`} />{busy ? "Carico foto reali…" : label}
+      </a>
+    </Button>
   );
 }
