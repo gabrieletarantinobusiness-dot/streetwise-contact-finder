@@ -154,12 +154,42 @@
 .lead-pin.has-site { background: var(--muted-foreground); opacity: 0.7; }
 
 /* Anteprima sito: 3D */
-@keyframes pv-float { 0%,100% { transform: translateZ(60px) translateY(0) rotate(-3deg); } 50% { transform: translateZ(60px) translateY(-12px) rotate(2deg); } }
-@keyframes pv-zoom { from { transform: scale(1.18); } to { transform: scale(1); } }
+@keyframes pv-float { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-12px) rotate(2deg); } }
+@keyframes pv-kenburns { from { transform: scale(1.25) translate(2%, 2%); } to { transform: scale(1.05) translate(-2%, -1%); } }
+@keyframes pv-letter { from { opacity: 0; transform: translateY(0.8em) rotateX(-90deg) scale(.6); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes pv-drop { from { opacity: 0; transform: translateY(30px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes pv-orb { 0%,100% { transform: translate(0,0) scale(1); } 33% { transform: translate(60px,-40px) scale(1.2); } 66% { transform: translate(-40px,30px) scale(.9); } }
+@keyframes pv-marquee { to { transform: translateX(-50%); } }
+@keyframes pv-ring { from { transform: rotateX(-8deg) rotateY(0); } to { transform: rotateX(-8deg) rotateY(-360deg); } }
+@keyframes pv-flip { from { opacity: 0; transform: perspective(700px) rotateX(-70deg) translateY(20px); } to { opacity: 1; transform: none; } }
+@keyframes pv-shine { from { left: -60%; } to { left: 130%; } }
+@keyframes pv-pulse { 0%,100% { box-shadow: 0 0 0 0 color-mix(in oklab, currentColor 35%, transparent); } 50% { box-shadow: 0 0 0 10px transparent; } }
+@keyframes pv-spin { to { transform: rotate(360deg); } }
 .pv-float { animation: pv-float 6s ease-in-out infinite; }
-.pv-zoom { animation: pv-zoom 2.4s cubic-bezier(.2,.7,.2,1) both; }
-.pv-reveal { opacity: 0; transform: perspective(900px) rotateX(18deg) translateY(50px); transition: opacity .9s ease, transform .9s cubic-bezier(.2,.7,.2,1); }
-.pv-reveal.pv-in { opacity: 1; transform: none; }
+.pv-kenburns { animation: pv-kenburns 9s ease-out both; }
+.pv-letter { display: inline-block; opacity: 0; transform-origin: bottom; animation: pv-letter .8s cubic-bezier(.2,.8,.2,1.2) forwards; }
+.pv-drop { opacity: 0; animation: pv-drop 1s cubic-bezier(.2,.7,.2,1) forwards; }
+.pv-orb { animation: pv-orb 14s ease-in-out infinite; }
+.pv-marquee { animation: pv-marquee 22s linear infinite; }
+.pv-marquee-slow { animation: pv-marquee 45s linear infinite; }
+.pv-marquee-slow:hover { animation-play-state: paused; }
+.pv-ring { animation: pv-ring 24s linear infinite; }
+.pv-flip { opacity: 0; animation: pv-flip .7s cubic-bezier(.2,.7,.2,1) forwards; }
+.pv-shine { position: relative; overflow: hidden; }
+.pv-shine::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; background: linear-gradient(100deg, transparent, color-mix(in oklab, var(--background) 55%, transparent), transparent); animation: pv-shine 2.8s ease-in-out infinite; }
+.pv-pulse { animation: pv-pulse 2.2s ease-in-out infinite; }
+.pv-spin-slow { animation: pv-spin 8s linear infinite; }
+.pv-link { position: relative; opacity: .85; }
+.pv-link::after { content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 2px; background: currentColor; transform: scaleX(0); transition: transform .35s; transform-origin: left; }
+.pv-link:hover::after { transform: scaleX(1); }
+.pv-reveal { opacity: 0; transition: opacity .9s ease, transform 1s cubic-bezier(.2,.7,.2,1), filter .9s; filter: blur(6px); }
+.pv-from-up { transform: perspective(900px) rotateX(18deg) translateY(60px); }
+.pv-from-left { transform: perspective(900px) rotateY(18deg) translateX(-70px); }
+.pv-from-right { transform: perspective(900px) rotateY(-18deg) translateX(70px); }
+.pv-from-zoom { transform: scale(.8) rotate(-3deg); }
+.pv-reveal.pv-in { opacity: 1; transform: none; filter: none; }
 .pv-tilt { transform-style: preserve-3d; transition: transform .25s ease-out; will-change: transform; }
-.pv-tilt > * { transform: translateZ(30px); }
-@media (prefers-reduced-motion: reduce) { .pv-float, .pv-zoom { animation: none; } .pv-reveal { opacity: 1; transform: none; } }
+.pv-glare { position: relative; }
+.pv-glare::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2; opacity: 0; transition: opacity .3s; background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), color-mix(in oklab, var(--background) 35%, transparent), transparent 55%); }
+.pv-glare:hover::before { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .pv-float, .pv-kenburns, .pv-orb, .pv-marquee, .pv-marquee-slow, .pv-ring, .pv-shine::after, .pv-pulse, .pv-spin-slow { animation: none; } .pv-letter, .pv-drop, .pv-flip { opacity: 1; animation: none; } .pv-reveal { opacity: 1; transform: none; filter: none; } }

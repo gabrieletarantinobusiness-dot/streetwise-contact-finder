@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { MapPin, Phone, Star, Clock, MessageCircle, Navigation, Check, Quote, ChevronDown, Award, Heart, Sparkles } from "lucide-react";
+import { MapPin, Phone, Star, Clock, MessageCircle, Navigation, Check, Quote, ChevronDown, Award, Heart, Sparkles, Instagram, Facebook } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { decodePreview, THEME_COPY, themeFor, type PreviewTheme } from "@/lib/site-preview";
 import food from "@/assets/preview-food.jpg";
@@ -88,32 +88,71 @@ export const Route = createFileRoute("/anteprima")({
   component: PreviewPage,
 });
 
-function Reveal({ children, className = "", delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
+function Reveal({ children, className = "", delay = 0, from = "up" }: { children: ReactNode; className?: string; delay?: number; from?: "up" | "left" | "right" | "zoom" }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { el.classList.add("pv-in"); io.disconnect(); } }, { threshold: 0.15 });
+    const io = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { el.classList.add("pv-in"); io.disconnect(); } }, { threshold: 0.12 });
     io.observe(el);
     return () => io.disconnect();
   }, []);
-  return <div ref={ref} className={`pv-reveal ${className}`} style={{ transitionDelay: `${delay}ms` }}>{children}</div>;
+  return <div ref={ref} className={`pv-reveal pv-from-${from} ${className}`} style={{ transitionDelay: `${delay}ms` }}>{children}</div>;
 }
 
-function Tilt({ children, className = "" }: { children: ReactNode; className?: string }) {
+function Tilt({ children, className = "", max = 16 }: { children: ReactNode; className?: string; max?: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const move = (x: number, y: number) => {
     const el = ref.current; if (!el) return;
     const r = el.getBoundingClientRect();
     const px = (x - r.left) / r.width - 0.5, py = (y - r.top) / r.height - 0.5;
-    el.style.transform = `perspective(900px) rotateY(${px * 16}deg) rotateX(${-py * 16}deg) scale(1.03)`;
+    el.style.transform = `perspective(900px) rotateY(${px * max}deg) rotateX(${-py * max}deg) scale(1.03)`;
+    el.style.setProperty("--gx", `${(px + 0.5) * 100}%`);
+    el.style.setProperty("--gy", `${(py + 0.5) * 100}%`);
   };
   const reset = () => { if (ref.current) ref.current.style.transform = ""; };
   return (
-    <div ref={ref} className={`pv-tilt ${className}`}
+    <div ref={ref} className={`pv-tilt pv-glare ${className}`}
       onPointerMove={(e) => move(e.clientX, e.clientY)} onPointerLeave={reset} onPointerUp={reset}>
       {children}
     </div>
+  );
+}
+
+function Counter({ to, decimals = 0 }: { to: number; decimals?: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    const el = ref.current; if (!el) return;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e?.isIntersecting) return;
+      io.disconnect();
+      const start = performance.now();
+      const tick = (t: number) => {
+        const k = Math.min(1, (t - start) / 1600);
+        setV(to * (1 - Math.pow(1 - k, 3)));
+        if (k < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [to]);
+  return <span ref={ref}>{v.toFixed(decimals)}</span>;
+}
+
+function SplitTitle({ text }: { text: string }) {
+  return (
+    <span aria-label={text}>
+      {text.split(" ").map((w, wi) => (
+        <span key={wi} className="inline-block whitespace-nowrap">
+          {Array.from(w).map((ch, ci) => (
+            <span key={ci} aria-hidden className="pv-letter" style={{ animationDelay: `${300 + (wi * 6 + ci) * 45}ms` }}>{ch}</span>
+          ))}
+          <span>&nbsp;</span>
+        </span>
+      ))}
+    </span>
   );
 }
 
@@ -125,114 +164,187 @@ function Eyebrow({ children }: { children: ReactNode }) {
   return <p className="text-sm font-semibold uppercase tracking-[0.2em] text-primary">{children}</p>;
 }
 
+const DAYS = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"];
+
 function PreviewPage() {
   const { d } = Route.useSearch();
   const data = decodePreview(d);
   const [tab, setTab] = useState(0);
   const [faq, setFaq] = useState<number | null>(0);
   const [scrollY, setScrollY] = useState(0);
+  const [slide, setSlide] = useState(0);
+  const [today, setToday] = useState<string | null>(null);
+  const [mouse, setMouse] = useState({ x: 0.5, y: 0.5 });
   useEffect(() => {
     const on = () => setScrollY(window.scrollY);
     window.addEventListener("scroll", on, { passive: true });
+    setToday(DAYS[new Date().getDay()] ?? null);
     return () => window.removeEventListener("scroll", on);
   }, []);
+  const photos = data?.ph?.length ? data.ph : null;
+  useEffect(() => {
+    if (!photos || photos.length < 2) return;
+    const t = setInterval(() => setSlide((s) => (s + 1) % photos.length), 5000);
+    return () => clearInterval(t);
+  }, [photos]);
 
   if (!data) return <p className="p-10 text-center text-muted-foreground">Anteprima non valida.</p>;
   const theme = themeFor(data.c);
   const copy = THEME_COPY[theme];
   const extra = EXTRA[theme];
+  const gallery = photos ?? [IMAGES[theme]];
+  const reviews = data.rv?.length ? data.rv.map((r) => ({ name: r.a, text: r.t, r: r.r })) : extra.reviews.map((r) => ({ ...r, r: 5 }));
+  const realReviews = !!data.rv?.length;
   const tabs = Object.keys(extra.menu);
   const tel = data.p?.replace(/\s/g, "");
   const wa = tel ? `https://wa.me/${tel.replace(/^\+/, "").replace(/^(?!39)/, "39")}` : undefined;
   const directions = `https://www.google.com/maps/dir/?api=1&destination=${data.lat},${data.lng}`;
   const mapSrc = `https://maps.google.com/maps?q=${data.lat},${data.lng}&z=15&output=embed`;
   const hero = Math.min(scrollY, 700);
+  const progress = typeof document === "undefined" ? 0 : Math.min(1, scrollY / Math.max(1, document.documentElement.scrollHeight - window.innerHeight));
+  const todayLine = today ? data.h?.find((l) => l.toLowerCase().startsWith(today)) : undefined;
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-background pb-24 text-foreground md:pb-0">
-      <header className="fixed inset-x-0 top-0 z-20 border-b bg-background/80 backdrop-blur">
+    <div className="min-h-screen overflow-x-hidden bg-background pb-24 text-foreground md:pb-0"
+      onPointerMove={(e) => setMouse({ x: e.clientX / window.innerWidth, y: e.clientY / window.innerHeight })}>
+      <div className="fixed inset-x-0 top-0 z-30 h-1 origin-left bg-gradient-to-r from-primary to-accent" style={{ transform: `scaleX(${progress})` }} />
+      <header className={`fixed inset-x-0 top-0 z-20 transition-all duration-500 ${scrollY > 40 ? "border-b bg-background/80 backdrop-blur" : "bg-transparent text-background"}`}>
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-3">
           <span className="truncate font-display text-lg font-bold">{data.n}</span>
-          <nav className="hidden gap-6 text-sm text-muted-foreground md:flex">
-            <a href="#storia" className="hover:text-foreground">Chi siamo</a>
-            <a href="#menu" className="hover:text-foreground">{extra.menuTitle}</a>
-            <a href="#recensioni" className="hover:text-foreground">Recensioni</a>
-            <a href="#contatti" className="hover:text-foreground">Contatti</a>
+          <nav className="hidden gap-6 text-sm md:flex">
+            <a href="#storia" className="pv-link">Chi siamo</a>
+            <a href="#galleria" className="pv-link">Galleria</a>
+            <a href="#menu" className="pv-link">{extra.menuTitle}</a>
+            <a href="#recensioni" className="pv-link">Recensioni</a>
+            <a href="#contatti" className="pv-link">Contatti</a>
           </nav>
-          {tel && <Button asChild size="sm"><a href={`tel:${tel}`}><Phone />Chiama</a></Button>}
+          {tel && <Button asChild size="sm" className="pv-pulse"><a href={`tel:${tel}`}><Phone />Chiama</a></Button>}
         </div>
       </header>
 
-      {/* HERO 3D */}
+      {/* HERO */}
       <section className="relative isolate overflow-hidden" style={{ perspective: "1200px" }}>
         <div className="absolute inset-0 -z-10 overflow-hidden">
-          <img src={IMAGES[theme]} alt={data.n} width={1280} height={896} className="pv-zoom h-full w-full object-cover"
-            style={{ transform: `translateY(${hero * 0.35}px) scale(${1 + hero / 3000})` }} />
+          {gallery.map((src, i) => (
+            <img key={src} src={src} alt={i === 0 ? data.n : ""} referrerPolicy="no-referrer"
+              className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-[1500ms] ${i === slide ? "pv-kenburns opacity-100" : "opacity-0"}`}
+              style={{ translate: `${(mouse.x - 0.5) * -24}px ${hero * 0.35 + (mouse.y - 0.5) * -24}px` }} />
+          ))}
         </div>
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-foreground via-foreground/70 to-foreground/10" />
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-foreground via-foreground/60 to-foreground/20" />
+        <div className="pv-orb pointer-events-none absolute -left-20 top-1/4 -z-10 h-72 w-72 rounded-full bg-primary/40 blur-3xl" />
+        <div className="pv-orb pointer-events-none absolute -right-16 bottom-10 -z-10 h-80 w-80 rounded-full bg-accent/40 blur-3xl" style={{ animationDelay: "-4s" }} />
         <div className="mx-auto flex min-h-[100svh] max-w-6xl flex-col justify-end px-5 pb-16 pt-28 text-background"
           style={{ transform: `rotateX(${hero / 40}deg) translateZ(${-hero / 4}px)`, opacity: 1 - hero / 800, transformOrigin: "bottom" }}>
-          <span className="w-fit rounded-full border border-background/30 bg-background/10 px-3 py-1 text-xs font-medium uppercase tracking-[0.2em] backdrop-blur">
+          <span className="pv-drop w-fit rounded-full border border-background/30 bg-background/10 px-3 py-1 text-xs font-medium uppercase tracking-[0.2em] backdrop-blur">
             {data.c} · {data.t}
           </span>
-          <h1 className="mt-4 max-w-3xl font-display text-5xl font-bold leading-[0.95] md:text-8xl" style={{ textShadow: "0 12px 40px oklch(0 0 0 / 0.45)" }}>{data.n}</h1>
-          <p className="mt-4 max-w-xl text-lg text-background/85 md:text-xl">{copy.tagline}</p>
-          {data.v > 0 && (
-            <div className="pv-float mt-6 flex w-fit items-center gap-3 rounded-2xl border border-background/25 bg-background/15 px-4 py-3 text-sm shadow-glow backdrop-blur-md">
-              <Stars r={data.r} />
-              <span className="font-semibold">{data.r.toFixed(1)}</span>
-              <span className="text-background/80">· {data.v} recensioni Google</span>
-            </div>
-          )}
-          <div className="mt-8 hidden flex-wrap gap-3 md:flex">
-            {wa && <Button asChild size="lg" variant="whatsapp"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle />{copy.cta}</a></Button>}
+          <h1 className="mt-4 max-w-4xl font-display text-5xl font-bold leading-[0.95] md:text-8xl" style={{ textShadow: "0 12px 40px oklch(0 0 0 / 0.45)" }}>
+            <SplitTitle text={data.n} />
+          </h1>
+          <p className="pv-drop mt-4 max-w-xl text-lg text-background/85 md:text-xl" style={{ animationDelay: "900ms" }}>{data.s ?? copy.tagline}</p>
+          <div className="pv-drop mt-6 flex flex-wrap gap-3" style={{ animationDelay: "1100ms" }}>
+            {data.v > 0 && (
+              <div className="pv-float flex w-fit items-center gap-3 rounded-2xl border border-background/25 bg-background/15 px-4 py-3 text-sm shadow-glow backdrop-blur-md">
+                <Stars r={data.r} /><span className="font-semibold">{data.r.toFixed(1)}</span><span className="text-background/80">· {data.v} recensioni Google</span>
+              </div>
+            )}
+            {todayLine && (
+              <div className="flex w-fit items-center gap-2 rounded-2xl border border-background/25 bg-background/15 px-4 py-3 text-sm backdrop-blur-md">
+                <span className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-success" /></span>
+                Oggi: {todayLine.split(": ").slice(1).join(": ") || todayLine}
+              </div>
+            )}
+          </div>
+          <div className="pv-drop mt-8 hidden flex-wrap gap-3 md:flex" style={{ animationDelay: "1300ms" }}>
+            {wa && <Button asChild size="lg" variant="whatsapp" className="pv-shine"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle />{copy.cta}</a></Button>}
             <Button asChild size="lg" variant="secondary"><a href={directions} target="_blank" rel="noreferrer"><Navigation />Indicazioni</a></Button>
           </div>
+          {gallery.length > 1 && (
+            <div className="mt-8 flex gap-2">
+              {gallery.map((_, i) => <button key={i} aria-label={`Foto ${i + 1}`} onClick={() => setSlide(i)} className={`h-1.5 rounded-full bg-background transition-all duration-500 ${i === slide ? "w-10" : "w-3 opacity-40"}`} />)}
+            </div>
+          )}
           <a href="#storia" className="mx-auto mt-10 animate-bounce text-background/70" aria-label="Scorri"><ChevronDown className="h-7 w-7" /></a>
         </div>
       </section>
 
+      {/* MARQUEE */}
+      <div className="overflow-hidden border-y bg-primary py-4 text-primary-foreground">
+        <div className="pv-marquee flex w-max gap-10 whitespace-nowrap font-display text-2xl font-bold">
+          {Array.from({ length: 2 }, (_, k) => (
+            <div key={k} className="flex gap-10">{[data.n, ...copy.services, data.t.split(",")[0] ?? data.t].map((t, i) => <span key={i} className="flex items-center gap-10">{t}<Sparkles className="h-5 w-5" /></span>)}</div>
+          ))}
+        </div>
+      </div>
+
       {/* TRUST BAR */}
       <section className="border-b bg-card">
-        <div className="mx-auto grid max-w-6xl grid-cols-3 divide-x px-2 py-8 text-center">
-          <div><p className="font-display text-3xl font-bold">{data.v > 0 ? data.r.toFixed(1) : "★"}</p><p className="text-xs text-muted-foreground">Voto Google</p></div>
-          <div><p className="font-display text-3xl font-bold">{data.v || "—"}</p><p className="text-xs text-muted-foreground">Recensioni</p></div>
-          <div><p className="truncate px-2 font-display text-3xl font-bold">{data.t.split(" ")[0]}</p><p className="text-xs text-muted-foreground">Ti aspettiamo</p></div>
+        <div className="mx-auto grid max-w-6xl grid-cols-3 divide-x px-2 py-10 text-center">
+          <div><p className="font-display text-4xl font-bold">{data.v > 0 ? <Counter to={data.r} decimals={1} /> : "★"}</p><p className="text-xs text-muted-foreground">Voto Google</p></div>
+          <div><p className="font-display text-4xl font-bold">{data.v ? <Counter to={data.v} /> : "—"}</p><p className="text-xs text-muted-foreground">Recensioni</p></div>
+          <div><p className="font-display text-4xl font-bold">{photos ? <Counter to={photos.length} /> : "100%"}</p><p className="text-xs text-muted-foreground">{photos ? "Foto reali" : "Passione"}</p></div>
         </div>
       </section>
 
       {/* STORIA */}
-      <section id="storia" className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-20 md:grid-cols-2">
-        <Reveal>
+      <section id="storia" className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-24 md:grid-cols-2">
+        <Reveal from="left">
           <Eyebrow>Chi siamo</Eyebrow>
           <h2 className="mt-2 text-3xl font-bold md:text-5xl">La nostra passione, ogni giorno.</h2>
-          <p className="mt-5 text-lg text-muted-foreground">{extra.story}</p>
+          <p className="mt-5 text-lg text-muted-foreground">{data.s ? `${data.s} ${extra.story}` : extra.story}</p>
           <div className="mt-6 grid grid-cols-3 gap-3 text-sm">
-            {[[Award, "Qualità"], [Heart, "Passione"], [Sparkles, "Cura"]].map(([I, t]) => {
+            {[[Award, "Qualità"], [Heart, "Passione"], [Sparkles, "Cura"]].map(([I, t], i) => {
               const Icon = I as typeof Award;
-              return <div key={t as string} className="rounded-xl border bg-card p-3 text-center"><Icon className="mx-auto h-5 w-5 text-primary" /><p className="mt-1 font-medium">{t as string}</p></div>;
+              return <Reveal key={t as string} from="zoom" delay={200 + i * 120}><div className="rounded-xl border bg-card p-3 text-center transition hover:-translate-y-1 hover:shadow-glow"><Icon className="pv-spin-slow mx-auto h-5 w-5 text-primary" /><p className="mt-1 font-medium">{t as string}</p></div></Reveal>;
             })}
           </div>
         </Reveal>
-        <Reveal delay={150}>
+        <Reveal from="right" delay={150}>
           <Tilt className="relative">
-            <img src={IMAGES[theme]} alt="" loading="lazy" className="aspect-[4/5] w-full rounded-3xl object-cover shadow-glow" />
-            <div className="absolute -bottom-5 -left-3 rounded-2xl border bg-card px-5 py-4 shadow-card" style={{ transform: "translateZ(70px)" }}>
+            <img src={gallery[1] ?? gallery[0]} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-[4/5] w-full rounded-3xl object-cover shadow-glow" />
+            <div className="pv-float absolute -bottom-5 -left-3 rounded-2xl border bg-card px-5 py-4 shadow-card">
               <p className="font-display text-2xl font-bold">{data.n}</p><p className="text-xs text-muted-foreground">{data.c}</p>
             </div>
           </Tilt>
         </Reveal>
       </section>
 
-      {/* SERVIZI 3D */}
-      <section className="bg-muted/40 px-5 py-20">
+      {/* GALLERIA 3D */}
+      {gallery.length > 1 && (
+        <section id="galleria" className="overflow-hidden bg-foreground py-24 text-background">
+          <Reveal className="px-5 text-center"><Eyebrow>Galleria</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">Guarda dove ti aspettiamo</h2></Reveal>
+          <div className="mt-14 flex h-[340px] items-center justify-center" style={{ perspective: "1400px" }}>
+            <div className="pv-ring relative h-56 w-44 md:h-64 md:w-52" style={{ transformStyle: "preserve-3d" }}>
+              {gallery.map((src, i) => (
+                <img key={src} src={src} alt="" loading="lazy" referrerPolicy="no-referrer"
+                  className="absolute inset-0 h-full w-full rounded-2xl object-cover shadow-glow"
+                  style={{ transform: `rotateY(${(360 / gallery.length) * i}deg) translateZ(${gallery.length > 3 ? 260 : 200}px)`, backfaceVisibility: "hidden" }} />
+              ))}
+            </div>
+          </div>
+          <div className="mx-auto mt-10 grid max-w-6xl grid-cols-2 gap-3 px-5 md:grid-cols-3">
+            {gallery.map((src, i) => (
+              <Reveal key={src} from="zoom" delay={i * 90} className={i === 0 ? "col-span-2 row-span-2" : ""}>
+                <div className="group h-full overflow-hidden rounded-2xl">
+                  <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-square h-full w-full object-cover transition duration-700 group-hover:scale-110 group-hover:rotate-1" />
+                </div>
+              </Reveal>
+            ))}
+          </div>
+          {photos && <p className="mt-6 text-center text-xs text-background/50">Foto da Google Maps</p>}
+        </section>
+      )}
+
+      {/* SERVIZI */}
+      <section className="bg-muted/40 px-5 py-24">
         <div className="mx-auto max-w-6xl">
           <Reveal><Eyebrow>Perché sceglierci</Eyebrow><h2 className="mt-2 max-w-xl text-3xl font-bold md:text-4xl">Tutto quello che ti serve, a due passi da te.</h2></Reveal>
           <div className="mt-10 grid gap-5 md:grid-cols-3">
             {copy.services.map((s, i) => (
-              <Reveal key={s} delay={i * 120}>
+              <Reveal key={s} delay={i * 140} from="zoom">
                 <Tilt className="h-full rounded-3xl border bg-card p-7 shadow-card">
-                  <span className="font-display text-5xl font-bold text-primary/25">0{i + 1}</span>
+                  <span className="font-display text-6xl font-bold text-primary/25">0{i + 1}</span>
                   <h3 className="mt-6 flex items-center gap-2 text-xl font-semibold"><Check className="h-5 w-5 text-primary" />{s}</h3>
                 </Tilt>
               </Reveal>
@@ -242,115 +354,122 @@ function PreviewPage() {
       </section>
 
       {/* MENU */}
-      <section id="menu" className="mx-auto max-w-4xl px-5 py-20">
-        <Reveal className="text-center"><Eyebrow>{extra.menuTitle}</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">Scegli cosa ti va</h2></Reveal>
+      <section id="menu" className="mx-auto max-w-4xl px-5 py-24">
+        <Reveal className="text-center"><Eyebrow>{extra.menuTitle}</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">Scegli cosa ti va</h2><p className="mt-2 text-xs text-muted-foreground">Esempio: il listino definitivo lo inseriamo insieme.</p></Reveal>
         <div className="mt-8 flex justify-center gap-2 overflow-x-auto">
           {tabs.map((t, i) => (
             <button key={t} onClick={() => setTab(i)}
-              className={`rounded-full border px-5 py-2 text-sm font-medium transition ${tab === i ? "border-primary bg-primary text-primary-foreground shadow-glow" : "bg-card"}`}>{t}</button>
+              className={`rounded-full border px-5 py-2 text-sm font-medium transition duration-300 ${tab === i ? "scale-110 border-primary bg-primary text-primary-foreground shadow-glow" : "bg-card hover:scale-105"}`}>{t}</button>
           ))}
         </div>
-        <div key={tab} className="pv-reveal pv-in mt-8 grid gap-4" style={{ perspective: "900px" }}>
-          {(extra.menu[tabs[tab] ?? ""] ?? []).map((it) => (
-            <Tilt key={it.name} className="flex items-start justify-between gap-4 rounded-2xl border bg-card p-5 shadow-card">
-              <div><h3 className="font-semibold">{it.name}</h3><p className="text-sm text-muted-foreground">{it.desc}</p></div>
-              <span className="whitespace-nowrap font-display text-lg font-bold text-primary">{it.price}</span>
-            </Tilt>
+        <div key={tab} className="mt-8 grid gap-3">
+          {(extra.menu[tabs[tab] ?? ""] ?? []).map((it, i) => (
+            <div key={it.name} className="pv-flip flex items-center justify-between gap-4 rounded-2xl border bg-card p-5 transition hover:-translate-y-0.5 hover:shadow-card" style={{ animationDelay: `${i * 90}ms` }}>
+              <div><p className="font-semibold">{it.name}</p><p className="text-sm text-muted-foreground">{it.desc}</p></div>
+              <span className="shrink-0 font-display text-lg font-bold text-primary">{it.price}</span>
+            </div>
           ))}
         </div>
       </section>
 
-      {/* RATING */}
-      {data.v > 0 && (
-        <section className="relative overflow-hidden bg-primary px-5 py-20 text-primary-foreground">
-          <Reveal className="mx-auto flex max-w-6xl flex-col items-start gap-3 md:flex-row md:items-end md:justify-between">
-            <p className="font-display text-8xl font-bold leading-none md:text-9xl" style={{ textShadow: "0 20px 40px oklch(0 0 0 / 0.25)" }}>{data.r.toFixed(1)}<span className="text-3xl opacity-70">/5</span></p>
-            <p className="max-w-sm text-lg opacity-90">Il voto medio di {data.v} clienti che ci hanno recensito su Google.</p>
-          </Reveal>
-        </section>
-      )}
-
       {/* RECENSIONI */}
-      <section id="recensioni" className="mx-auto max-w-6xl px-5 py-20">
-        <Reveal><Eyebrow>Dicono di noi</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-4xl">Le parole dei clienti</h2></Reveal>
-        <div className="mt-10 grid gap-5 md:grid-cols-3">
-          {extra.reviews.map((r, i) => (
-            <Reveal key={r.name} delay={i * 120}>
-              <Tilt className="h-full rounded-3xl border bg-card p-6 shadow-card">
-                <Quote className="h-8 w-8 text-primary/40" />
-                <p className="mt-3">{r.text}</p>
-                <div className="mt-5 flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary font-bold text-primary-foreground">{r.name[0]}</span>
-                  <div><p className="text-sm font-semibold">{r.name}</p><Stars r={5} /></div>
-                </div>
-              </Tilt>
+      <section id="recensioni" className="overflow-hidden bg-muted/40 py-24">
+        <Reveal className="px-5 text-center">
+          <Eyebrow>Recensioni</Eyebrow>
+          <h2 className="mt-2 text-3xl font-bold md:text-5xl">Cosa dicono di noi</h2>
+          {data.v > 0 && <div className="mt-4 flex items-center justify-center gap-2"><Stars r={data.r} /><span className="font-semibold">{data.r.toFixed(1)}</span><span className="text-muted-foreground">su {data.v} recensioni Google</span></div>}
+        </Reveal>
+        <div className="mt-12 overflow-hidden">
+          <div className="pv-marquee-slow flex w-max gap-5 px-5">
+            {[...reviews, ...reviews].map((r, i) => (
+              <div key={i} className="w-80 shrink-0 rounded-3xl border bg-card p-6 shadow-card transition hover:-translate-y-2 hover:rotate-1">
+                <Quote className="h-6 w-6 text-primary/40" />
+                <p className="mt-3 line-clamp-5 text-sm">{r.text}</p>
+                <div className="mt-4 flex items-center justify-between"><p className="text-sm font-semibold">{r.name}</p><Stars r={r.r} /></div>
+              </div>
+            ))}
+          </div>
+        </div>
+        {!realReviews && <p className="mt-4 text-center text-xs text-muted-foreground">Recensioni di esempio.</p>}
+      </section>
+
+      {/* ORARI */}
+      {data.h?.length ? (
+        <section className="mx-auto max-w-3xl px-5 py-24">
+          <Reveal className="text-center"><Eyebrow>Orari</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">Quando trovarci</h2></Reveal>
+          <div className="mt-10 grid gap-2">
+            {data.h.map((line, i) => {
+              const isToday = !!today && line.toLowerCase().startsWith(today);
+              const [day, ...rest] = line.split(": ");
+              return (
+                <Reveal key={line} from={i % 2 ? "right" : "left"} delay={i * 70}>
+                  <div className={`flex items-center justify-between rounded-2xl border px-5 py-3 transition ${isToday ? "scale-[1.02] border-primary bg-primary text-primary-foreground shadow-glow" : "bg-card"}`}>
+                    <span className="font-semibold capitalize">{day}</span><span className="text-sm">{rest.join(": ")}</span>
+                  </div>
+                </Reveal>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
+      {/* FAQ */}
+      <section className="mx-auto max-w-3xl px-5 py-20">
+        <Reveal className="text-center"><Eyebrow>Domande frequenti</Eyebrow><h2 className="mt-2 text-3xl font-bold">Hai qualche dubbio?</h2></Reveal>
+        <div className="mt-8 grid gap-3">
+          {extra.faq.map(([q, a], i) => (
+            <Reveal key={q} delay={i * 90}>
+              <button onClick={() => setFaq(faq === i ? null : i)} className="w-full rounded-2xl border bg-card p-5 text-left transition hover:shadow-card">
+                <span className="flex items-center justify-between font-semibold">{q}<ChevronDown className={`h-5 w-5 transition-transform duration-500 ${faq === i ? "rotate-180" : ""}`} /></span>
+                <span className={`grid transition-all duration-500 ${faq === i ? "mt-2 grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}><span className="overflow-hidden text-sm text-muted-foreground">{a}</span></span>
+              </button>
             </Reveal>
           ))}
         </div>
       </section>
 
-      {/* FAQ */}
-      <section className="bg-muted/40 px-5 py-20">
-        <div className="mx-auto max-w-3xl">
-          <Reveal><Eyebrow>Domande frequenti</Eyebrow><h2 className="mt-2 text-3xl font-bold">Hai qualche dubbio?</h2></Reveal>
-          <div className="mt-8 space-y-3">
-            {extra.faq.map(([q, a], i) => (
-              <div key={q} className="rounded-2xl border bg-card">
-                <button className="flex w-full items-center justify-between p-5 text-left font-semibold" onClick={() => setFaq(faq === i ? null : i)}>
-                  {q}<ChevronDown className={`h-5 w-5 transition ${faq === i ? "rotate-180" : ""}`} />
-                </button>
-                {faq === i && <p className="px-5 pb-5 text-muted-foreground">{a}</p>}
+      {/* CONTATTI */}
+      <section id="contatti" className="bg-muted/40 px-5 py-24">
+        <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-2">
+          <Reveal from="left">
+            <Eyebrow>Contatti</Eyebrow>
+            <h2 className="mt-2 text-3xl font-bold md:text-5xl">Vieni a trovarci</h2>
+            <div className="mt-6 grid gap-4">
+              <p className="flex items-start gap-3"><MapPin className="mt-0.5 h-5 w-5 shrink-0 text-primary" />{data.a}</p>
+              {tel && <a href={`tel:${tel}`} className="flex items-center gap-3 hover:text-primary"><Phone className="h-5 w-5 text-primary" />{data.p}</a>}
+              {todayLine && <p className="flex items-center gap-3"><Clock className="h-5 w-5 text-primary" />{todayLine}</p>}
+              <div className="flex gap-3">
+                {data.ig && <a href={data.ig} target="_blank" rel="noreferrer" aria-label="Instagram" className="rounded-full border bg-card p-3 transition hover:-translate-y-1 hover:rotate-12 hover:text-primary"><Instagram className="h-5 w-5" /></a>}
+                {data.fb && <a href={data.fb} target="_blank" rel="noreferrer" aria-label="Facebook" className="rounded-full border bg-card p-3 transition hover:-translate-y-1 hover:-rotate-12 hover:text-primary"><Facebook className="h-5 w-5" /></a>}
               </div>
-            ))}
-          </div>
+            </div>
+          </Reveal>
+          <Reveal from="right" delay={150}>
+            <Tilt max={6} className="overflow-hidden rounded-3xl border shadow-card">
+              <iframe title="Mappa" src={mapSrc} className="h-80 w-full" loading="lazy" />
+            </Tilt>
+          </Reveal>
         </div>
       </section>
 
-      {/* CONTATTI */}
-      <section id="contatti" className="mx-auto grid max-w-6xl gap-8 px-5 py-20 md:grid-cols-2">
-        <Reveal>
-          <Eyebrow>Contatti</Eyebrow>
-          <h2 className="mt-2 text-3xl font-bold">Dove trovarci</h2>
-          <ul className="mt-6 space-y-4">
-            <li className="flex gap-3"><MapPin className="h-5 w-5 shrink-0 text-primary" />{data.a}</li>
-            {data.p && <li className="flex gap-3"><Phone className="h-5 w-5 shrink-0 text-primary" /><a href={`tel:${tel}`} className="underline-offset-4 hover:underline">{data.p}</a></li>}
-            <li className="flex gap-3"><Clock className="h-5 w-5 shrink-0 text-primary" />Orari aggiornati sulla scheda Google</li>
-          </ul>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Button asChild variant="outline"><a href={directions} target="_blank" rel="noreferrer"><Navigation />Come arrivare</a></Button>
-            {data.m && <Button asChild variant="ghost"><a href={data.m} target="_blank" rel="noreferrer">Vedi su Google Maps</a></Button>}
+      {/* CTA */}
+      <section className="relative isolate overflow-hidden px-5 py-28 text-center text-background">
+        <img src={gallery[gallery.length - 1]} alt="" loading="lazy" referrerPolicy="no-referrer" className="pv-kenburns absolute inset-0 -z-10 h-full w-full object-cover" />
+        <div className="absolute inset-0 -z-10 bg-foreground/75" />
+        <Reveal from="zoom">
+          <h2 className="mx-auto max-w-2xl font-display text-4xl font-bold md:text-6xl">{copy.cta}</h2>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            {wa && <Button asChild size="lg" variant="whatsapp" className="pv-shine pv-pulse"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle />Scrivici su WhatsApp</a></Button>}
+            {tel && <Button asChild size="lg" variant="secondary"><a href={`tel:${tel}`}><Phone />Chiama ora</a></Button>}
           </div>
         </Reveal>
-        <Reveal delay={150}>
-          <Tilt><iframe title="Mappa" src={mapSrc} className="h-80 w-full rounded-3xl border shadow-card" loading="lazy" /></Tilt>
-        </Reveal>
       </section>
+      <footer className="py-8 text-center text-xs text-muted-foreground">© {data.n} · {data.t}</footer>
 
-      {/* CTA */}
-      <section className="px-5 pb-20">
-        <Reveal>
-          <Tilt className="mx-auto max-w-5xl rounded-3xl bg-foreground p-10 text-center text-background shadow-glow md:p-16">
-            <h2 className="font-display text-3xl font-bold md:text-5xl">Ti aspettiamo da {data.n}</h2>
-            <p className="mx-auto mt-3 max-w-md text-background/75">{copy.tagline}</p>
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
-              {wa && <Button asChild size="lg" variant="whatsapp"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle />{copy.cta}</a></Button>}
-              {tel && <Button asChild size="lg" variant="secondary"><a href={`tel:${tel}`}><Phone />Chiama ora</a></Button>}
-            </div>
-          </Tilt>
-        </Reveal>
-      </section>
-
-      <footer className="border-t px-5 py-8 text-center text-sm text-muted-foreground">
-        Bozza realizzata per {data.n}. Vuoi metterla online con il tuo dominio? Rispondi al messaggio su WhatsApp.
-      </footer>
-
-      <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2 border-t bg-background/95 p-3 backdrop-blur md:hidden">
-        {tel && <Button asChild className="flex-1" variant="secondary"><a href={`tel:${tel}`}><Phone />Chiama</a></Button>}
-        {wa ? (
-          <Button asChild className="flex-1" variant="whatsapp"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle />WhatsApp</a></Button>
-        ) : (
-          <Button asChild className="flex-1"><a href={directions} target="_blank" rel="noreferrer"><Navigation />Indicazioni</a></Button>
-        )}
+      {/* STICKY MOBILE */}
+      <div className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-2 gap-2 border-t bg-background/90 p-3 backdrop-blur md:hidden">
+        {tel ? <Button asChild><a href={`tel:${tel}`}><Phone />Chiama</a></Button> : <Button asChild variant="outline"><a href={directions}><Navigation />Indicazioni</a></Button>}
+        {wa ? <Button asChild variant="whatsapp" className="pv-shine"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle />WhatsApp</a></Button> : <Button asChild variant="secondary"><a href={directions} target="_blank" rel="noreferrer"><Navigation />Mappa</a></Button>}
       </div>
     </div>
   );
