@@ -43,19 +43,61 @@ function set(next: CrmLead[]) {
   listeners.forEach((l) => l());
 }
 
+// Cloud sync: the browser copy is a cache; when signed in every change is
+// mirrored to the user's own rows so the CRM survives browser/device changes.
+let cloudUser: string | null = null;
+const timers = new Map<string, ReturnType<typeof setTimeout>>();
+
+async function cloud() {
+  return (await import("@/integrations/supabase/client")).supabase;
+}
+
+function pushLead(id: string) {
+  if (!cloudUser) return;
+  const uid = cloudUser;
+  clearTimeout(timers.get(id));
+  timers.set(id, setTimeout(async () => {
+    timers.delete(id);
+    const lead = state.find((l) => l.id === id);
+    const sb = await cloud();
+    const { error } = lead
+      ? await sb.from("crm_leads").upsert({ user_id: uid, lead_id: id, data: lead as never, updated_at: new Date().toISOString() })
+      : await sb.from("crm_leads").delete().eq("user_id", uid).eq("lead_id", id);
+    if (error) console.error("CRM cloud sync failed", error);
+  }, 600));
+}
+
+export async function syncCrmUser(userId: string | null) {
+  load();
+  if (userId === cloudUser) return;
+  cloudUser = userId;
+  if (!userId) return;
+  const sb = await cloud();
+  const { data, error } = await sb.from("crm_leads").select("lead_id, data").eq("user_id", userId);
+  if (error || cloudUser !== userId) { if (error) console.error(error); return; }
+  const remote = (data ?? []).map((r) => r.data as unknown as CrmLead);
+  const remoteIds = new Set(remote.map((l) => l.id));
+  const localOnly = state.filter((l) => !remoteIds.has(l.id));
+  set([...localOnly, ...remote].sort((a, b) => b.savedAt.localeCompare(a.savedAt)));
+  localOnly.forEach((l) => pushLead(l.id));
+}
+
 export const crm = {
   isSaved: (id: string) => state.some((l) => l.id === id),
   add(lead: Lead) {
     load();
     if (state.some((l) => l.id === lead.id)) return false;
     set([{ ...lead, stage: "new", notes: "", savedAt: new Date().toISOString() }, ...state]);
+    pushLead(lead.id);
     return true;
   },
   update(id: string, patch: Partial<CrmLead>) {
     set(state.map((l) => (l.id === id ? { ...l, ...patch } : l)));
+    pushLead(id);
   },
   remove(id: string) {
     set(state.filter((l) => l.id !== id));
+    pushLead(id);
   },
 };
 
