@@ -12,13 +12,26 @@ export interface PreviewData {
   m?: string; // google maps url
   lat: number;
   lng: number;
+  ph?: string[]; // real Google Maps photos
+  h?: string[]; // opening hours lines
+  s?: string; // google description
+  rv?: { a: string; r: number; t: string }[]; // real reviews
+  ig?: string;
+  fb?: string;
 }
 
 export function previewFromLead(l: Lead): PreviewData {
+  const pl = l.place;
   return {
     n: l.name, c: l.category, a: l.address, t: l.city, r: l.rating, v: l.reviews, lat: l.lat, lng: l.lng,
     ...(l.phone ? { p: l.phone } : {}),
     ...(l.googleMapsUri ? { m: l.googleMapsUri } : {}),
+    ...(pl?.photos.length ? { ph: pl.photos } : {}),
+    ...(pl?.hours?.length ? { h: pl.hours } : {}),
+    ...(pl?.summary ? { s: pl.summary } : {}),
+    ...(pl?.reviews.length ? { rv: pl.reviews } : {}),
+    ...(l.instagram ? { ig: l.instagram } : {}),
+    ...(l.facebook ? { fb: l.facebook } : {}),
   };
 }
 
