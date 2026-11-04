@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { Lead } from "./leads-data";
+import { supabase } from "@/integrations/supabase/client";
 
 export type Stage = "new" | "contacted" | "negotiation" | "won" | "lost";
 
@@ -49,7 +50,7 @@ let cloudUser: string | null = null;
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
 
 async function cloud() {
-  return (await import("@/integrations/supabase/client")).supabase;
+  return supabase;
 }
 
 function pushLead(id: string) {
