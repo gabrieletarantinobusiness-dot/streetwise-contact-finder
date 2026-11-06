@@ -185,7 +185,7 @@ function PreviewPage() {
     if (to === page && !hash) return;
     setCurtain(true);
     setTimeout(() => {
-      navigate({ to: "/anteprima", search: { d, ...(to === "home" ? {} : { pg: to }) } }).then(() => {
+      navigate({ to: "/anteprima", search: { d, pg: to === "home" ? undefined : to } }).then(() => {
         if (hash) document.getElementById(hash)?.scrollIntoView(); else window.scrollTo(0, 0);
         setTimeout(() => setCurtain(false), 80);
       });
