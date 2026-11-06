@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MapPin, Phone, Star, Clock, MessageCircle, Navigation, Check, Quote, ChevronDown, Award, Heart, Sparkles, Instagram, Facebook } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { decodePreview, THEME_COPY, themeFor, type PreviewTheme } from "@/lib/site-preview";
+import { decodePreview, estimateLostRevenue, THEME_COPY, themeFor, type PreviewTheme } from "@/lib/site-preview";
 import food from "@/assets/preview-food.jpg";
 import beauty from "@/assets/preview-beauty.jpg";
 import health from "@/assets/preview-health.jpg";
@@ -196,6 +196,7 @@ function PreviewPage() {
   const reviews = data.rv?.length ? data.rv.map((r) => ({ name: r.a, text: r.t, r: r.r })) : extra.reviews.map((r) => ({ ...r, r: 5 }));
   const realReviews = !!data.rv?.length;
   const tabs = Object.keys(extra.menu);
+  const loss = estimateLostRevenue(theme, data.v);
   const tel = data.p?.replace(/\s/g, "");
   const wa = tel ? `https://wa.me/${tel.replace(/^\+/, "").replace(/^(?!39)/, "39")}` : undefined;
   const directions = `https://www.google.com/maps/dir/?api=1&destination=${data.lat},${data.lng}`;
@@ -284,6 +285,24 @@ function PreviewPage() {
           <div><p className="font-display text-4xl font-bold">{data.v > 0 ? <Counter to={data.r} decimals={1} /> : "★"}</p><p className="text-xs text-muted-foreground">Voto Google</p></div>
           <div><p className="font-display text-4xl font-bold">{data.v ? <Counter to={data.v} /> : "—"}</p><p className="text-xs text-muted-foreground">Recensioni</p></div>
           <div><p className="font-display text-4xl font-bold">{photos ? <Counter to={photos.length} /> : "100%"}</p><p className="text-xs text-muted-foreground">{photos ? "Foto reali" : "Passione"}</p></div>
+        </div>
+      </section>
+
+      {/* FATTURATO PERSO */}
+      <section className="relative overflow-hidden bg-foreground px-5 py-20 text-background">
+        <div className="mx-auto max-w-5xl text-center">
+          <Reveal><Eyebrow>Quanto ti costa non avere un sito</Eyebrow>
+            <h2 className="mt-2 text-3xl font-bold md:text-5xl">Ogni mese potresti perdere circa <span className="text-primary">€<Counter to={loss.monthly} /></span></h2>
+            <p className="mx-auto mt-3 max-w-2xl opacity-80">A {data.t || "nella tua zona"} circa <b>{loss.searches.toLocaleString("it-IT")}</b> persone al mese cercano su Google un'attività come {data.n}. Senza sito, circa il 40% sceglie un concorrente che ce l'ha.</p>
+          </Reveal>
+          <div className="mt-10 grid gap-4 md:grid-cols-3">
+            {[["Ricerche al mese", loss.searches.toLocaleString("it-IT")], ["Clienti persi al mese", `~${loss.lostCustomers}`], ["Fatturato perso in un anno", `€${loss.yearly.toLocaleString("it-IT")}`]].map(([k, v], i) => (
+              <Reveal key={k} from="zoom" delay={i * 140}>
+                <Tilt><div className="rounded-2xl border border-background/20 bg-background/10 p-6 backdrop-blur"><p className="font-display text-4xl font-bold">{v}</p><p className="mt-1 text-sm opacity-80">{k}</p></div></Tilt>
+              </Reveal>
+            ))}
+          </div>
+          <p className="mt-6 text-xs opacity-60">Stima indicativa basata su medie di settore (spesa media €{loss.ticket} per cliente). Non sono dati reali dell'attività.</p>
         </div>
       </section>
 
