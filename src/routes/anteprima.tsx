@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MapPin, Phone, Star, Clock, MessageCircle, Navigation, Check, Quote, ChevronDown, Award, Heart, Sparkles, Instagram, Facebook } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -73,8 +73,18 @@ const EXTRA: Record<PreviewTheme, {
   },
 };
 
+const STORY: Record<PreviewTheme, [string, string][]> = {
+  food: [["Dove tutto è cominciato", "Una cucina piccola, una ricetta di famiglia e la voglia di portare a {city} il gusto di casa."], ["Le mani in pasta", "Impasti a lunga lievitazione, ingredienti scelti ogni mattina dai fornitori del territorio."], ["Oggi", "Un punto di ritrovo per famiglie, amici e chi cerca un piatto fatto come si deve."]],
+  beauty: [["L'inizio", "Una passione nata presto e un sogno: un salone dove sentirsi a casa a {city}."], ["La formazione", "Corsi continui e prodotti professionali per restare sempre aggiornati."], ["Oggi", "Un team affiatato che si prende cura di ogni cliente come se fosse l'unico."]],
+  health: [["La vocazione", "Il desiderio di prendersi cura delle persone di {city} con competenza e ascolto."], ["La crescita", "Strumenti moderni e aggiornamento costante per offrire il meglio."], ["Oggi", "Un punto di riferimento per chi cerca professionalità e attenzione."]],
+  craft: [["Il primo intervento", "Una cassetta degli attrezzi e la voglia di fare un lavoro fatto bene a {city}."], ["L'esperienza", "Anni sul campo, migliaia di interventi e clienti che tornano."], ["Oggi", "Rapidità, preventivi chiari e lavori garantiti, ogni giorno."]],
+};
+
 export const Route = createFileRoute("/anteprima")({
-  validateSearch: (s: Record<string, unknown>) => ({ d: typeof s["d"] === "string" ? s["d"] : "" }),
+  validateSearch: (s: Record<string, unknown>) => ({
+    d: typeof s["d"] === "string" ? s["d"] : "",
+    pg: s["pg"] === "storia" || s["pg"] === "menu" ? (s["pg"] as "storia" | "menu") : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Anteprima sito — LeadHunter" },
@@ -167,7 +177,20 @@ function Eyebrow({ children }: { children: ReactNode }) {
 const DAYS = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"];
 
 function PreviewPage() {
-  const { d } = Route.useSearch();
+  const { d, pg } = Route.useSearch();
+  const navigate = useNavigate();
+  const [curtain, setCurtain] = useState(false);
+  const page = pg ?? "home";
+  const go = (to: "home" | "storia" | "menu", hash?: string) => {
+    if (to === page && !hash) return;
+    setCurtain(true);
+    setTimeout(() => {
+      navigate({ to: "/anteprima", search: { d, ...(to === "home" ? {} : { pg: to }) } }).then(() => {
+        if (hash) document.getElementById(hash)?.scrollIntoView(); else window.scrollTo(0, 0);
+        setTimeout(() => setCurtain(false), 80);
+      });
+    }, 550);
+  };
   const data = decodePreview(d);
   const [tab, setTab] = useState(0);
   const [faq, setFaq] = useState<number | null>(0);
@@ -213,16 +236,80 @@ function PreviewPage() {
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-3">
           <span className="truncate font-display text-lg font-bold">{data.n}</span>
           <nav className="hidden gap-6 text-sm md:flex">
-            <a href="#storia" className="pv-link">Chi siamo</a>
-            <a href="#galleria" className="pv-link">Galleria</a>
-            <a href="#menu" className="pv-link">{extra.menuTitle}</a>
-            <a href="#recensioni" className="pv-link">Recensioni</a>
-            <a href="#contatti" className="pv-link">Contatti</a>
+            {([["home", "Home"], ["storia", "La nostra storia"], ["menu", extra.menuTitle]] as const).map(([k, l]) => (
+              <button key={k} onClick={() => go(k)} className={`pv-link ${page === k ? "font-bold text-primary" : ""}`}>{l}</button>
+            ))}
+            <button onClick={() => go("home", "contatti")} className="pv-link">Contatti</button>
           </nav>
           {tel && <Button asChild size="sm" className="pv-pulse"><a href={`tel:${tel}`}><Phone />Chiama</a></Button>}
         </div>
       </header>
 
+      {/* TRANSIZIONE TRA PAGINE */}
+      <div aria-hidden className={`pointer-events-none fixed inset-0 z-50 grid place-items-center bg-primary text-primary-foreground transition-transform duration-500 ease-[cubic-bezier(.77,0,.18,1)] ${curtain ? "translate-y-0" : "-translate-y-full"}`}>
+        <span className={`font-display text-3xl font-bold transition-all duration-500 ${curtain ? "scale-100 opacity-100" : "scale-75 opacity-0"}`}>{data.n}</span>
+      </div>
+
+      {/* MENU MOBILE TRA PAGINE */}
+      <div className="fixed inset-x-3 top-14 z-20 flex justify-center gap-1 md:hidden">
+        <div className="flex gap-1 rounded-full border bg-background/85 p-1 text-xs shadow-card backdrop-blur">
+          {([["home", "Home"], ["storia", "Storia"], ["menu", extra.menuTitle]] as const).map(([k, l]) => (
+            <button key={k} onClick={() => go(k)} className={`rounded-full px-3 py-1.5 font-medium transition ${page === k ? "bg-primary text-primary-foreground" : ""}`}>{l}</button>
+          ))}
+        </div>
+      </div>
+
+      {page === "storia" ? (
+        <div key="storia" className="pv-page-in">
+          <section className="relative isolate flex min-h-[70vh] items-end overflow-hidden px-5 pb-16 pt-32 text-background">
+            <img src={gallery[1 % gallery.length]} alt="" referrerPolicy="no-referrer" className="pv-kenburns absolute inset-0 -z-10 h-full w-full object-cover" />
+            <div className="absolute inset-0 -z-10 bg-gradient-to-t from-foreground via-foreground/60 to-foreground/10" />
+            <div className="mx-auto w-full max-w-5xl"><Eyebrow>La nostra storia</Eyebrow><h1 className="mt-3 font-display text-5xl font-bold md:text-7xl"><SplitTitle text={data.n} /></h1><p className="mt-4 max-w-xl text-lg opacity-90">{data.s ?? extra.story}</p></div>
+          </section>
+          <section className="mx-auto max-w-4xl px-5 py-24">
+            <div className="relative border-l-2 border-primary/30 pl-8">
+              {STORY[theme].map(([title, text], i) => (
+                <Reveal key={title} from={i % 2 ? "right" : "left"} delay={i * 100} className="relative mb-14">
+                  <span className="absolute -left-[41px] top-1 grid h-5 w-5 place-items-center rounded-full bg-primary shadow-glow"><span className="h-2 w-2 rounded-full bg-primary-foreground" /></span>
+                  <p className="text-xs font-semibold uppercase tracking-widest text-primary">Capitolo {i + 1}</p>
+                  <h3 className="mt-1 font-display text-2xl font-bold md:text-3xl">{title}</h3>
+                  <p className="mt-2 text-muted-foreground">{text.replace("{city}", data.t || "città")}</p>
+                  {gallery[i + 2] && <Tilt max={8} className="mt-5 overflow-hidden rounded-2xl shadow-card"><img src={gallery[i + 2]} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-56 w-full object-cover" /></Tilt>}
+                </Reveal>
+              ))}
+            </div>
+            <p className="text-center text-xs text-muted-foreground">Testo di esempio: la storia vera la scriviamo insieme a te.</p>
+            <div className="mt-10 text-center"><Button size="lg" onClick={() => go("menu")}>Scopri il nostro {extra.menuTitle.toLowerCase()} →</Button></div>
+          </section>
+        </div>
+      ) : page === "menu" ? (
+        <div key="menu" className="pv-page-in">
+          <section className="relative isolate overflow-hidden px-5 pb-16 pt-32 text-center text-background">
+            <img src={gallery[2 % gallery.length]} alt="" referrerPolicy="no-referrer" className="pv-kenburns absolute inset-0 -z-10 h-full w-full object-cover" />
+            <div className="absolute inset-0 -z-10 bg-foreground/70" />
+            <Eyebrow>{extra.menuTitle}</Eyebrow><h1 className="mt-3 font-display text-5xl font-bold md:text-7xl"><SplitTitle text={extra.menuTitle} /></h1>
+            <div className="mt-8 flex flex-wrap justify-center gap-2">{tabs.map((t) => <a key={t} href={`#m-${t}`} className="rounded-full border border-background/40 px-4 py-1.5 text-sm transition hover:bg-background hover:text-foreground">{t}</a>)}</div>
+          </section>
+          <div className="mx-auto max-w-4xl px-5 py-20">
+            {tabs.map((t, ti) => (
+              <section key={t} id={`m-${t}`} className="mb-16 scroll-mt-24">
+                <Reveal from="left"><h2 className="flex items-center gap-4 font-display text-3xl font-bold">{t}<span className="h-px flex-1 bg-gradient-to-r from-primary to-transparent" /></h2></Reveal>
+                <div className="mt-6 grid gap-4 md:grid-cols-2">
+                  {(extra.menu[t] ?? []).map((it, i) => (
+                    <Reveal key={it.name} from="zoom" delay={i * 110}>
+                      <Tilt max={10}><div className="group flex h-full gap-4 overflow-hidden rounded-2xl border bg-card p-3 shadow-card">
+                        <img src={gallery[(ti + i) % gallery.length]} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-24 w-24 shrink-0 rounded-xl object-cover transition duration-700 group-hover:scale-110 group-hover:rotate-3" />
+                        <div className="flex flex-1 flex-col"><div className="flex items-start justify-between gap-2"><p className="font-semibold">{it.name}</p><span className="font-display font-bold text-primary">{it.price}</span></div><p className="mt-1 text-sm text-muted-foreground">{it.desc}</p></div>
+                      </div></Tilt>
+                    </Reveal>
+                  ))}
+                </div>
+              </section>
+            ))}
+            <p className="text-center text-xs text-muted-foreground">Voci e prezzi di esempio: il listino vero lo inseriamo insieme.</p>
+          </div>
+        </div>
+      ) : (<div key="home" className="pv-page-in">
       {/* HERO */}
       <section className="relative isolate overflow-hidden" style={{ perspective: "1200px" }}>
         <div className="absolute inset-0 -z-10 overflow-hidden">
@@ -470,6 +557,8 @@ function PreviewPage() {
           </Reveal>
         </div>
       </section>
+
+      </div>)}
 
       {/* CTA */}
       <section className="relative isolate overflow-hidden px-5 py-28 text-center text-background">
