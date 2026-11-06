@@ -67,3 +67,19 @@ export const THEME_COPY: Record<PreviewTheme, { tagline: string; services: strin
   health: { tagline: "Professionalità e cura per te.", services: ["Consulenza personalizzata", "Staff qualificato", "Orari flessibili"], cta: "Richiedi una visita" },
   craft: { tagline: "Interventi rapidi, lavoro garantito.", services: ["Preventivi gratuiti", "Interventi in zona", "Assistenza affidabile"], cta: "Richiedi un preventivo" },
 };
+
+/** Stima prudente del fatturato perso ogni mese senza sito (valori indicativi, dichiarati come stima). */
+export const LOSS_ASSUMPTIONS: Record<PreviewTheme, { searches: number; ticket: number; conversion: number }> = {
+  food: { searches: 900, ticket: 25, conversion: 0.08 },
+  beauty: { searches: 400, ticket: 45, conversion: 0.06 },
+  health: { searches: 300, ticket: 70, conversion: 0.05 },
+  craft: { searches: 250, ticket: 150, conversion: 0.04 },
+};
+export const LOST_SHARE = 0.4;
+export function estimateLostRevenue(theme: PreviewTheme, reviews: number) {
+  const a = LOSS_ASSUMPTIONS[theme];
+  const boost = 1 + Math.min(1, Math.max(0, reviews) / 500);
+  const searches = Math.round(a.searches * boost);
+  const lostCustomers = Math.round(searches * LOST_SHARE * a.conversion);
+  return { searches, lostCustomers, ticket: a.ticket, monthly: lostCustomers * a.ticket, yearly: lostCustomers * a.ticket * 12 };
+}
