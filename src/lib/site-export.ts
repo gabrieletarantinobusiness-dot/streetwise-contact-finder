@@ -1,0 +1,57 @@
+import JSZip from "jszip";
+import pageSrc from "@/routes/anteprima.tsx?raw";
+import previewSrc from "@/lib/site-preview.ts?raw";
+import buttonSrc from "@/components/ui/button.tsx?raw";
+import utilsSrc from "@/lib/utils.ts?raw";
+import stylesSrc from "@/styles.css?raw";
+import food from "@/assets/preview-food.jpg?url";
+import beauty from "@/assets/preview-beauty.jpg?url";
+import health from "@/assets/preview-health.jpg?url";
+import craft from "@/assets/preview-craft.jpg?url";
+
+/** Turns the in-app preview route into a standalone page component (no TanStack Router). */
+export function standalonePage(src: string): string {
+  return src
+    .replace(/import \{ createFileRoute, useNavigate \} from "@tanstack\/react-router";/, 'import { usePreviewRoute, useNavigate } from "./router";')
+    .replace(/export const Route = createFileRoute\("\/anteprima"\)\(\{[\s\S]*?\n\}\);\n/, "")
+    .replace("Route.useSearch()", "usePreviewRoute()")
+    .concat("\nexport default PreviewPage;\n");
+}
+
+const slug = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "sito";
+
+/** Builds a self-contained Vite + React project for one lead's preview, ready to import into Lovable. */
+export async function buildSiteZip(name: string, encoded: string): Promise<{ blob: Blob; filename: string }> {
+  const zip = new JSZip();
+  const s = slug(name);
+  zip.file("package.json", JSON.stringify({
+    name: s, private: true, version: "1.0.0", type: "module",
+    scripts: { dev: "vite", build: "vite build", preview: "vite preview" },
+    dependencies: { "@radix-ui/react-slot": "^1.2.4", "class-variance-authority": "^0.7.1", clsx: "^2.1.1", "lucide-react": "^0.575.0", react: "^19.2.0", "react-dom": "^19.2.0", "tailwind-merge": "^3.5.0" },
+    devDependencies: { "@tailwindcss/vite": "^4.2.1", "@vitejs/plugin-react": "^5.2.0", tailwindcss: "^4.2.1", "tw-animate-css": "^1.3.4", typescript: "^5.8.3", vite: "^7.1.0", "@types/react": "^19.2.0", "@types/react-dom": "^19.2.0" },
+  }, null, 2));
+  zip.file("vite.config.ts", `import { defineConfig } from "vite";\nimport react from "@vitejs/plugin-react";\nimport tailwindcss from "@tailwindcss/vite";\nimport path from "node:path";\n\nexport default defineConfig({\n  plugins: [react(), tailwindcss()],\n  resolve: { alias: { "@": path.resolve(__dirname, "src") } },\n  server: { host: "::", port: 8080 },\n});\n`);
+  zip.file("tsconfig.json", JSON.stringify({ compilerOptions: { target: "ES2022", module: "ESNext", moduleResolution: "bundler", jsx: "react-jsx", strict: false, skipLibCheck: true, baseUrl: ".", paths: { "@/*": ["src/*"] }, types: ["vite/client"] }, include: ["src"] }, null, 2));
+  zip.file("index.html", `<!doctype html>\n<html lang="it">\n  <head>\n    <meta charset="UTF-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n    <title>${name.replace(/</g, "")}</title>\n    <link rel="preconnect" href="https://fonts.googleapis.com" />\n    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" />\n  </head>\n  <body>\n    <div id="root"></div>\n    <script type="module" src="/src/main.tsx"></script>\n  </body>\n</html>\n`);
+  zip.file("README.md", `# ${name}\n\nSito vetrina esportato da LeadHunter.\n\nI dati dell'attività sono in \`src/data.ts\`. Menu, prezzi, storia e FAQ sono contenuti di esempio da sostituire con quelli reali.\n\n\`\`\`\nnpm install\nnpm run dev\n\`\`\`\n`);
+  zip.file("src/main.tsx", `import { StrictMode } from "react";\nimport { createRoot } from "react-dom/client";\nimport "./styles.css";\nimport PreviewPage from "./PreviewPage";\n\ncreateRoot(document.getElementById("root")!).render(<StrictMode><PreviewPage /></StrictMode>);\n`);
+  zip.file("src/data.ts", `/** Dati codificati dell'attività (decodificati da decodePreview). */\nexport const PREVIEW_DATA = ${JSON.stringify(encoded)};\n`);
+  zip.file("src/router.tsx", `import { useEffect, useState } from "react";\nimport { PREVIEW_DATA } from "./data";\n\ntype Pg = "storia" | "menu" | undefined;\nconst read = (): Pg => { const h = window.location.hash.replace("#/", ""); return h === "storia" || h === "menu" ? h : undefined; };\n\n/** Pagine via hash (#/storia, #/menu): funziona su qualsiasi hosting statico. */\nexport function usePreviewRoute() {\n  const [pg, setPg] = useState<Pg>(read);\n  useEffect(() => { const on = () => setPg(read()); window.addEventListener("hashchange", on); return () => window.removeEventListener("hashchange", on); }, []);\n  return { d: PREVIEW_DATA, pg };\n}\n\nexport function useNavigate() {\n  return (o: { search: { pg?: Pg } }) => { window.location.hash = o.search.pg ? "/" + o.search.pg : "/"; return new Promise<void>((r) => setTimeout(r, 30)); };\n}\n`);
+  zip.file("src/PreviewPage.tsx", standalonePage(pageSrc));
+  zip.file("src/lib/site-preview.ts", previewSrc.replace('import type { Lead } from "./leads-data";', "// eslint-disable-next-line @typescript-eslint/no-explicit-any\ntype Lead = any;"));
+  zip.file("src/lib/utils.ts", utilsSrc);
+  zip.file("src/components/ui/button.tsx", buttonSrc);
+  zip.file("src/styles.css", stylesSrc);
+  const imgs: [string, string][] = [["preview-food.jpg", food], ["preview-beauty.jpg", beauty], ["preview-health.jpg", health], ["preview-craft.jpg", craft]];
+  await Promise.all(imgs.map(async ([f, url]) => zip.file(`src/assets/${f}`, await (await fetch(url)).blob())));
+  const blob = await zip.generateAsync({ type: "blob" });
+  return { blob, filename: `${s}-sito.zip` };
+}
+
+export function downloadBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
