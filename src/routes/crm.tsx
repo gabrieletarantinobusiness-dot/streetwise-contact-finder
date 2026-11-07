@@ -224,6 +224,14 @@ function LeadDetail({ lead, onClose }: { lead: CrmLead; onClose: () => void }) {
         <div className="grid grid-cols-2 gap-2">
           <PreviewButton lead={lead} label="Crea anteprima sito" />
           <Button variant="outline" size="sm" onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/anteprima?d=${encodePreview(previewFromLead(lead))}`); toast.success("Link anteprima copiato"); }}><Copy className="h-4 w-4" />Copia link</Button>
+          <Button variant="outline" size="sm" className="col-span-2" onClick={async () => {
+            try {
+              const { buildSiteZip, downloadBlob } = await import("@/lib/site-export");
+              const { blob, filename } = await buildSiteZip(lead.name, encodePreview(previewFromLead(lead)));
+              downloadBlob(blob, filename);
+              toast.success("Progetto scaricato: caricalo su Lovable con + → Import project");
+            } catch (e) { toast.error(e instanceof Error ? e.message : "Esportazione non riuscita"); }
+          }}><Download className="h-4 w-4" />Esporta come progetto Lovable (ZIP)</Button>
         </div>
         <div className="grid grid-cols-2 gap-2">
           <Button asChild variant="outline" size="sm" disabled={!lead.phone}>
