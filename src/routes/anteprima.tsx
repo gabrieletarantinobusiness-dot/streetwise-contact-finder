@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MapPin, Phone, Star, Clock, MessageCircle, Navigation, Check, Quote, ChevronDown, Award, Heart, Sparkles, Instagram, Facebook } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ExportZipButton } from "@/components/ExportZipButton";
 import { decodePreview, estimateLostRevenue, THEME_COPY, themeFor, type PreviewTheme } from "@/lib/site-preview";
 import food from "@/assets/preview-food.jpg";
 import beauty from "@/assets/preview-beauty.jpg";
@@ -573,6 +574,12 @@ function PreviewPage() {
         </Reveal>
       </section>
       <footer className="py-8 text-center text-xs text-muted-foreground">© {data.n} · {data.t}</footer>
+
+      {/* APP EXPORT CONTROL */}
+      <div className="fixed bottom-24 right-3 z-40 max-w-[calc(100vw-1.5rem)] md:bottom-6 md:right-6">
+        <ExportZipButton name={data.n} encoded={d} className="h-auto min-h-9 whitespace-normal bg-background py-2 shadow-card" />
+      </div>
+      {/* END APP EXPORT CONTROL */}
 
       {/* STICKY MOBILE */}
       <div className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-2 gap-2 border-t bg-background/90 p-3 backdrop-blur md:hidden">
