@@ -3,15 +3,14 @@ import { Download } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 
-/** Downloads the lead's preview as a standalone Vite project ZIP, ready to import into Lovable (+ → Import project). */
+/** Downloads the lead's preview as a standalone Vite project ZIP. */
 export function ExportZipButton({ name, encoded, className, size = "sm" }: { name: string; encoded: string; className?: string; size?: "sm" | "default" | "lg" }) {
   const [busy, setBusy] = useState(false);
-  const [ready, setReady] = useState<{ blob: Blob; filename: string; encoded: string } | null>(null);
+  const [ready, setReady] = useState<{ download: () => void; encoded: string } | null>(null);
   const onClick = async () => {
     if (busy) return;
     if (ready?.encoded === encoded) {
-      const { downloadBlob } = await import("@/lib/site-export");
-      downloadBlob(ready.blob, ready.filename);
+      ready.download();
       toast.success("ZIP scaricato");
       return;
     }
@@ -19,7 +18,7 @@ export function ExportZipButton({ name, encoded, className, size = "sm" }: { nam
     try {
       const { buildSiteZip, downloadBlob } = await import("@/lib/site-export");
       const { blob, filename } = await buildSiteZip(name, encoded);
-      setReady({ blob, filename, encoded });
+      setReady({ download: () => downloadBlob(blob, filename), encoded });
       if (matchMedia("(pointer: coarse)").matches) {
         toast.success("ZIP pronto: premi Scarica ZIP");
         return;
