@@ -1,6 +1,6 @@
 # Tasks
 - [ ] Refine Brevo sends: persistent status, server quota 300/day, live test (authorized owner test recipient supplied).
-- [ ] Add authenticated Vercel publication, persist ready URL and use it in outreach (awaiting Vercel connection).
+- [ ] Vercel publication deferred by user; do not implement in this request.
 - [x] Finish ZIP export on CRM cards, lead details and previews; authenticated CRM and preview downloads verified, ZIP contents checked, mobile placement confirmed, 4 tests passed.
 - [x] Add green one-click Brevo email buttons to CRM cards with personalized site previews; 18 tests passed, authenticated click and failed-send retry verified without emailing customers.
 - [x] Replace fictional search results with authenticated Google Places searches.
