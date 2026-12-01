@@ -43,9 +43,11 @@ export function personalizedMessage(l: Lead, variant = variantIndex(l)) {
   const x: Ctx = {
     n: l.name, c: l.city, cat: l.category.toLowerCase(), r: l.reviews,
     s: l.rating.toLocaleString("it-IT"),
-    hi: GREETINGS[h % GREETINGS.length]!,
+    hi: GREETINGS[h % GREETINGS.length] ?? "Buongiorno",
     who: owner ? ` ${owner}` : "",
   };
   const v = ((variant % VARIANTS.length) + VARIANTS.length) % VARIANTS.length;
-  return `${VARIANTS[v]!(x)} ${CLOSINGS[(h >> 3) % CLOSINGS.length]}`;
+  const neutral = [2, 3, 4, 7, 11, 13, 15, 17, 19];
+  const template = VARIANTS[l.source === "osm" ? (neutral[v % neutral.length] ?? 3) : v];
+  return `${template?.(x) ?? `${x.hi} ${x.n}, posso mostrarvi una bozza gratuita del vostro sito?`} ${CLOSINGS[(h >>> 3) % CLOSINGS.length] ?? "Un saluto!"}`;
 }

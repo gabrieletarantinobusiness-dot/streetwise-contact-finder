@@ -11,8 +11,8 @@ export default function LeadMap({ leads, center }: { leads: Lead[]; center: { la
   useEffect(() => {
     if (!el.current || map.current) return;
     map.current = L.map(el.current).setView([center.lat, center.lng], 12);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "© OpenStreetMap",
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "© OpenStreetMap contributors",
     }).addTo(map.current);
     layer.current = L.layerGroup().addTo(map.current);
     return () => {
@@ -34,8 +34,8 @@ export default function LeadMap({ leads, center }: { leads: Lead[]; center: { la
       const esc = (s: string) => s.replace(/[<>&"]/g, "");
       L.marker([l.lat, l.lng], { icon })
         .bindPopup(
-          `<strong>${esc(l.name)}</strong><br/>${esc(l.category)}<br/>${esc(l.address)}<br/>⭐ ${l.rating} (${l.reviews})<br/>${
-            l.website ? "Ha già un sito" : "<b>Nessun sito web</b>"
+          `<strong>${esc(l.name)}</strong><br/>${esc(l.category)}<br/>${esc(l.address)}<br/>${l.source === "osm" ? "OpenStreetMap" : "Dati salvati"}<br/>${
+            l.website ? "Ha già un sito" : "<b>Sito non indicato</b>"
           }${l.phone ? `<br/><a href="tel:${l.phone.replace(/\s/g, "")}">${esc(l.phone)}</a>` : ""}`,
         )
         .on("click", () => window.open(mapsUrl(l), "_blank", "noopener,noreferrer"))

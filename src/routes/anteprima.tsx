@@ -223,8 +223,8 @@ function PreviewPage() {
   const loss = estimateLostRevenue(theme, data.v);
   const tel = data.p?.replace(/\s/g, "");
   const wa = tel ? `https://wa.me/${tel.replace(/^\+/, "").replace(/^(?!39)/, "39")}` : undefined;
-  const directions = `https://www.google.com/maps/dir/?api=1&destination=${data.lat},${data.lng}`;
-  const mapSrc = `https://maps.google.com/maps?q=${data.lat},${data.lng}&z=15&output=embed`;
+  const directions = `https://www.openstreetmap.org/?mlat=${data.lat}&mlon=${data.lng}#map=16/${data.lat}/${data.lng}`;
+  const mapSrc = `https://www.openstreetmap.org/export/embed.html?bbox=${data.lng-0.01},${data.lat-0.006},${data.lng+0.01},${data.lat+0.006}&layer=mapnik&marker=${data.lat},${data.lng}`;
   const hero = Math.min(scrollY, 700);
   const progress = typeof document === "undefined" ? 0 : Math.min(1, scrollY / Math.max(1, document.documentElement.scrollHeight - window.innerHeight));
   const todayLine = today ? data.h?.find((l) => l.toLowerCase().startsWith(today)) : undefined;
@@ -370,7 +370,7 @@ function PreviewPage() {
       {/* TRUST BAR */}
       <section className="border-b bg-card">
         <div className="mx-auto grid max-w-6xl grid-cols-3 divide-x px-2 py-10 text-center">
-          <div><p className="font-display text-4xl font-bold">{data.v > 0 ? <Counter to={data.r} decimals={1} /> : "★"}</p><p className="text-xs text-muted-foreground">Voto Google</p></div>
+          <div><p className="font-display text-4xl font-bold">{data.v > 0 ? <Counter to={data.r} decimals={1} /> : "—"}</p><p className="text-xs text-muted-foreground">{data.src === "osm" ? "Voto non disponibile" : "Voto salvato"}</p></div>
           <div><p className="font-display text-4xl font-bold">{data.v ? <Counter to={data.v} /> : "—"}</p><p className="text-xs text-muted-foreground">Recensioni</p></div>
           <div><p className="font-display text-4xl font-bold">{photos ? <Counter to={photos.length} /> : "100%"}</p><p className="text-xs text-muted-foreground">{photos ? "Foto reali" : "Passione"}</p></div>
         </div>
@@ -439,7 +439,7 @@ function PreviewPage() {
               </Reveal>
             ))}
           </div>
-          {photos && <p className="mt-6 text-center text-xs text-background/50">Foto da Google Maps</p>}
+          {photos && <p className="mt-6 text-center text-xs text-background/50">Foto salvate dell’attività</p>}
         </section>
       )}
 

@@ -222,7 +222,7 @@ function LeadDetail({ lead, onClose }: { lead: CrmLead; onClose: () => void }) {
         <SheetDescription>{lead.category} · {lead.address}</SheetDescription>
       </SheetHeader>
       <div className="mt-4 grid gap-5 px-4 pb-6">
-        <Button asChild variant="outline"><a href={mapsUrl(lead)} target="_blank" rel="noreferrer"><ExternalLink />Scheda Google Maps</a></Button>
+        <Button asChild variant="outline"><a href={mapsUrl(lead)} target="_blank" rel="noreferrer"><ExternalLink />{lead.source === "osm" ? "Scheda OpenStreetMap" : "Scheda salvata"}</a></Button>
         <div className="grid grid-cols-2 gap-2">
           <PreviewButton lead={lead} label="Crea anteprima sito" />
           <Button variant="outline" size="sm" onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/anteprima?d=${encodePreview(previewFromLead(lead))}`); toast.success("Link anteprima copiato"); }}><Copy className="h-4 w-4" />Copia link</Button>
@@ -348,27 +348,27 @@ function PreviewButton({ lead, label = "Anteprima sito" }: { lead: CrmLead; labe
   const load = useServerFn(fetchPlaceDetails);
   const [busy, setBusy] = useState(false);
   const href = `/anteprima?d=${encodePreview(previewFromLead(lead))}`;
-  const needsData = !lead.place && !!lead.placeId && !!user;
+  const needsData = !lead.place && !!lead.osmId && !!user;
   const onClick = async (e: React.MouseEvent) => {
-    if (!needsData || busy) return;
+    if (!needsData || busy || !lead.osmId) return;
     e.preventDefault();
     const win = window.open("about:blank", "_blank");
     setBusy(true);
     try {
-      const place = await load({ data: { placeId: lead.placeId! } });
+      const place = await load({ data: { placeId: lead.osmId } });
       crm.update(lead.id, { place });
       const url = `/anteprima?d=${encodePreview(previewFromLead({ ...lead, place }))}`;
       if (win) win.location.href = url; else window.location.href = url;
-      toast.success(`Anteprima creata con ${place.photos.length} foto reali`);
+      toast.success("Anteprima aggiornata con i dati OpenStreetMap disponibili");
     } catch (err) {
       if (win) win.location.href = href;
-      toast.error(err instanceof Error ? err.message : "Foto reali non disponibili");
+      toast.error(err instanceof Error ? err.message : "Dettagli OpenStreetMap non disponibili");
     } finally { setBusy(false); }
   };
   return (
     <Button asChild size="sm">
       <a href={href} target="_blank" rel="noreferrer" onClick={onClick}>
-        <Globe className={`h-4 w-4 ${busy ? "animate-spin" : ""}`} />{busy ? "Carico foto reali…" : label}
+        <Globe className={`h-4 w-4 ${busy ? "animate-spin" : ""}`} />{busy ? "Carico dettagli…" : label}
       </a>
     </Button>
   );

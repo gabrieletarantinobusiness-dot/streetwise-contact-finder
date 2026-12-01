@@ -92,7 +92,7 @@ function LeadFinder() {
       .filter((l) => !cats.length || cats.includes(l.category))
       .filter((l) => !noSite || !l.website)
       .filter((l) => !phoneOnly || l.phone)
-      .filter((l) => l.reviews >= Number(minReviews))
+      .filter((l) => l.source === "osm" || l.reviews >= Number(minReviews))
       .sort((a, b) => (sort === "distance" ? a.distance - b.distance : sort === "reviews" ? b.reviews - a.reviews : b.score - a.score)),
     [leads, center, radius, searchRadius, cats, noSite, phoneOnly, minReviews, sort]);
 
@@ -129,6 +129,7 @@ function LeadFinder() {
       const result = await findPlaces({ data: { query, radius: Number(radius) as 5 | 10 | 15 | 30, categories: cats } });
       if (requestId.current !== id) return;
       const withCache = applySiteCache(result.leads);
+      setMinReviews("0"); if (result.truncated) toast.info("Mostrati i primi 1500 risultati: riduci il raggio per una zona più precisa.");
       setLeads(withCache); setCenter(result.center); setCity(result.city); setSearchRadius(Number(radius)); setSearched(true);
     } catch (err) {
       if (requestId.current !== id) return;
@@ -151,7 +152,7 @@ function LeadFinder() {
         const l = targets[i++];
         if (!l) break;
         let lead: Lead = l;
-        if (!l.contactsCheckedAt) {
+        if (l.source !== "osm" && !l.contactsCheckedAt) {
           try {
             const c = await enrich({ data: { name: l.name, city: l.city || city, category: l.category, address: l.address } });
             const patch: Partial<Lead> = { emails: c.emails, extraPhones: c.phones, contactSources: c.sources, contactsCheckedAt: c.checkedAt,
@@ -190,7 +191,7 @@ function LeadFinder() {
         <h1 className="text-3xl font-bold md:text-4xl">
           Trova clienti <span className="text-primary">senza sito web</span>
         </h1>
-        <p className="mt-1 text-muted-foreground">Attività da Google Maps · sito web non indicato sulla scheda, quando assente.</p>
+        <p className="mt-1 text-muted-foreground">Dati © OpenStreetMap contributors · ODbL · sito non indicato ≠ sito inesistente.</p>
          {ready && !user && <SearchAccess />}
          {user && <Button variant="link" className="mt-2" onClick={() => { void supabase.auth.signOut(); }}>Esci</Button>}
 
@@ -229,10 +230,10 @@ function LeadFinder() {
             <Switch checked={phoneOnly} onCheckedChange={setPhoneOnly} />
             Solo con telefono
           </label>
-          <Select value={minReviews} onValueChange={setMinReviews}>
+          <Select value={minReviews} onValueChange={setMinReviews} disabled={leads.some(l => l.source === "osm")}>
             <SelectTrigger className="h-8 w-40 text-sm"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="0">Tutte le recensioni</SelectItem>
+              <SelectItem value="0">{leads.some(l => l.source === "osm") ? "Recensioni non disponibili" : "Tutte le recensioni"}</SelectItem>
               <SelectItem value="10">10+ recensioni</SelectItem>
               <SelectItem value="25">25+ recensioni</SelectItem>
               <SelectItem value="50">50+ recensioni</SelectItem>
@@ -265,7 +266,7 @@ function LeadFinder() {
                 <SelectContent>
                   <SelectItem value="score">Più promettenti</SelectItem>
                   <SelectItem value="distance">Più vicine</SelectItem>
-                  <SelectItem value="reviews">Più recensioni</SelectItem>
+                  {!leads.some(l => l.source === "osm") && <SelectItem value="reviews">Più recensioni</SelectItem>}
                 </SelectContent>
               </Select>
             )}
@@ -277,6 +278,7 @@ function LeadFinder() {
         </div>
 
         <div className="mt-4">
+          {error && <p role="alert" className="mb-4 text-destructive">{error}</p>}
           {view === "map" ? (
             <ClientOnly fallback={<Skeleton className="h-[60vh] w-full rounded-xl" />}>
               <Suspense fallback={<Skeleton className="h-[60vh] w-full rounded-xl" />}>
@@ -328,9 +330,10 @@ function LeadCard({ lead, distance, saved, onUpdate }: { lead: Lead; distance: n
         <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />{lead.address} · {distance.toFixed(1)} km
       </p>
       <a href={mapsUrl(lead)} target="_blank" rel="noreferrer" className="mt-1 flex items-center gap-1 text-sm hover:underline">
-        <Star className="h-3.5 w-3.5 fill-warning text-warning" />
-        <span className="font-semibold">{lead.rating}</span>
-        <span className="text-muted-foreground">({lead.reviews} recensioni · Google Maps)</span>
+        {lead.source === "osm" ? <span className="text-muted-foreground">Scheda OpenStreetMap · recensioni non disponibili</span> : <>
+          <Star className="h-3.5 w-3.5 fill-warning text-warning" />
+          <span className="font-semibold">{lead.rating}</span>
+          <span className="text-muted-foreground">({lead.reviews} recensioni · dati salvati)</span></>}
       </a>
       <div className="mt-auto grid grid-cols-3 gap-2 pt-4">
         <Button asChild variant="outline" size="sm" disabled={!lead.phone}>

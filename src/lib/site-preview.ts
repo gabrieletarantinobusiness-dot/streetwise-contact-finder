@@ -2,6 +2,7 @@ import type { Lead } from "./leads-data";
 
 /** Minimal business data embedded in the shareable preview link (no server storage, zero cost). */
 export interface PreviewData {
+  src?: "osm";
   n: string; // name
   c: string; // category
   a: string; // address
@@ -25,7 +26,7 @@ export function previewFromLead(l: Lead): PreviewData {
   return {
     n: l.name, c: l.category, a: l.address, t: l.city, r: l.rating, v: l.reviews, lat: l.lat, lng: l.lng,
     ...(l.phone ? { p: l.phone } : {}),
-    ...(l.googleMapsUri ? { m: l.googleMapsUri } : {}),
+    ...(l.source === "osm" ? { src: "osm" as const, m: `https://www.openstreetmap.org/${(l.osmId ?? l.id).split(":").slice(1).join("/")}` } : l.googleMapsUri ? { m: l.googleMapsUri } : {}),
     ...(pl?.photos.length ? { ph: pl.photos } : {}),
     ...(pl?.hours?.length ? { h: pl.hours } : {}),
     ...(pl?.summary ? { s: pl.summary } : {}),

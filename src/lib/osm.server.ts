@@ -1,0 +1,76 @@
+import { osmSearchLeads, osmSearchQuery, osmDetails, type OsmElement } from './osm-data';
+import type { Category } from './leads-data';
+
+const USER_AGENT = 'LeadHunter/1.0 (+https://streetwise-contact-finder.lovable.app)';
+// This public instance explicitly permits free commercial use; no provider fallback.
+const OVERPASS = 'https://overpass.private.coffee/api/interpreter';
+const memory = new Map<string, { expires: number; value: unknown }>();
+const pending = new Map<string, Promise<unknown>>();
+let geoQueue: Promise<unknown> = Promise.resolve();
+let lastGeo = 0;
+
+async function cached<T>(key: string, run: () => Promise<T>): Promise<T> {
+  const hit = memory.get(key);
+  if (hit && hit.expires > Date.now()) return hit.value as T;
+  const running = pending.get(key); if (running) return running as Promise<T>;
+  const promise = run().then(value => {
+    if (memory.size >= 100) { const first = memory.keys().next().value; if (first) memory.delete(first); }
+    memory.set(key, { value, expires: Date.now() + 86400000 }); return value;
+  }).finally(() => pending.delete(key));
+  pending.set(key, promise); return promise;
+}
+
+async function read<T>(url: string, init?: RequestInit): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(url, { ...init, headers: { 'User-Agent': USER_AGENT, ...init?.headers }, signal: AbortSignal.timeout(35000) });
+  } catch {
+    throw new Error('Il servizio gratuito OpenStreetMap non risponde. Riprova più tardi: nessuna ricerca a pagamento verrà avviata.');
+  }
+  if (!response.ok) {
+    console.error(`OpenStreetMap [${response.status}]: ${(await response.text()).slice(0, 500)}`);
+    throw new Error(`OpenStreetMap non disponibile (${response.status}). Riprova più tardi; non verrà usato Google.`);
+  }
+  return response.json() as Promise<T>;
+}
+
+export async function searchOsm(data: { query: string; radius: number; categories: Category[] }) {
+  const geo = await cached(`geo:${data.query.toLowerCase()}`, () => {
+    const task = geoQueue.then(async () => {
+      const wait = 1100 - (Date.now() - lastGeo);
+      if (wait > 0) await new Promise(r => setTimeout(r, wait));
+      lastGeo = Date.now();
+      const url = new URL('https://nominatim.openstreetmap.org/search');
+      url.search = new URLSearchParams({ q: data.query, format: 'jsonv2', countrycodes: 'it', limit: '1', 'accept-language': 'it' }).toString();
+      const rows = await read<{ lat: string; lon: string; display_name: string }[]>(url.href);
+      const first = rows[0]; if (!first) throw new Error('Località non trovata in OpenStreetMap. Prova con città e provincia.');
+      const center = { lat: Number(first.lat), lng: Number(first.lon) };
+      if (!Number.isFinite(center.lat) || !Number.isFinite(center.lng)) throw new Error('Coordinate OpenStreetMap non valide.');
+      return { center, city: first.display_name };
+    });
+    geoQueue = task.catch(() => {}); return task;
+  });
+  return cached(`search:${JSON.stringify([geo.center,data.radius,[...data.categories].sort()])}`, async () => {
+    const result = await read<{ elements: OsmElement[]; remark?: string }>(OVERPASS, {
+      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ data: osmSearchQuery(geo.center, data.radius, data.categories) }).toString(),
+    });
+    if (result.remark || !Array.isArray(result.elements)) throw new Error('OpenStreetMap non ha completato la ricerca. Riduci il raggio o seleziona meno categorie.');
+    const leads = osmSearchLeads(result.elements, geo.city, geo.center, data.radius, data.categories);
+    return { ...geo, leads: leads.slice(0,1500), truncated: leads.length > 1500 };
+  });
+}
+
+export async function getOsmDetails(id: string) {
+  return cached(`details:${id}`, async () => {
+    const match = /^osm:(node|way|relation):(\d+)$/.exec(id);
+    if (!match?.[1] || !match[2]) throw new Error('Scheda non OpenStreetMap: nessuna richiesta a Google verrà eseguita.');
+    const result = await read<{ elements: OsmElement[]; remark?: string }>(OVERPASS, {
+      method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'},
+      body: new URLSearchParams({data:`[out:json][timeout:20];${match[1]}(${match[2]});out center tags;`}).toString(),
+    });
+    const element = result.elements?.[0];
+    if (result.remark || !element) throw new Error('Scheda OpenStreetMap non disponibile.');
+    return osmDetails(element);
+  });
+}

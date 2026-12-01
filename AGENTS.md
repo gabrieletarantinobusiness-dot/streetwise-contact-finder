@@ -9,8 +9,8 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- Real business discovery uses authenticated TanStack server functions and the Google Maps connector gateway; never expose connector secrets or fall back to fictional results.
-- Shared business DTOs retain Google Place IDs and listing URLs so finder, map, and CRM resolve the same business.
+- New business discovery and details use authenticated TanStack functions with Nominatim and Overpass in osm.server.ts; bounded cached reads never fall back to Google or fictional results.
+- Shared DTOs preserve legacy Google IDs and add namespaced OSM IDs; source-aware listing URLs retain CRM compatibility without new Google calls.
 - A root auth provider owns session transitions; public search pages invoke protected searches only from signed-in actions.
 - CRM leads are stored per user in the cloud `crm_leads` table (jsonb per lead, RLS own-rows) with localStorage as a cache; `src/lib/crm-store.ts` merges local-only leads up on sign-in so nothing is lost.
 - Search snapshots remain browser-local, are saved after results or filters change, and survive sign-out; restore only the matching user's snapshot and validate radius before filtering to avoid empty results.
@@ -19,3 +19,5 @@
 - Outreach email is sent only from an explicit click, through the Brevo connector gateway inside an authenticated server function, and is bounded by the daily budget in `src/lib/email-quota.ts`.
 - CRM one-click outreach payloads embed the selected lead’s self-contained site preview through a browser-safe shared helper so recipient and preview always refer to the same business.
 - CRM cards, lead details and previews share ExportZipButton; standalone exports strip app-only export controls to avoid recursive app dependencies.
+
+- OpenStreetMap tags map to shared leads in osm-data.ts; absent reviews stay unavailable, OSM outreach never invents Google reputation, and Nominatim reads are cached and serialized per worker for low-volume personal use.

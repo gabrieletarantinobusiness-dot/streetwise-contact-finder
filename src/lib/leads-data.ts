@@ -31,6 +31,8 @@ export interface Lead {
   phone?: string | undefined;
   website?: string | undefined;
   placeId?: string;
+  source?: 'osm';
+  osmId?: string;
   googleMapsUri?: string;
   rating: number;
   reviews: number;
@@ -87,6 +89,7 @@ export function resolveCity(q: string): string | null {
 }
 
 export function mapsUrl(l: Lead) {
+  if (l.osmId && /^osm:(node|way|relation):\d+$/.test(l.osmId)) return `https://www.openstreetmap.org/${l.osmId.split(':').slice(1).join('/')}`;
   if (l.googleMapsUri?.startsWith("https://") && ["www.google.com", "maps.google.com", "maps.app.goo.gl"].includes(new URL(l.googleMapsUri).hostname)) return l.googleMapsUri;
   // With a Place ID, Google resolves the exact business; the query text is only a
   // display hint, so use the precise business name — including the street address

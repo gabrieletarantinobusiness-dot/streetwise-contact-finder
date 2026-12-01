@@ -1,4 +1,6 @@
 # Tasks
+- [x] Replace Google search/details with OpenStreetMap; source-aware IDs/links, contacts/hours, missing reviews and neutral outreach, OSM preview map, 65 tests passed, desktop/mobile UI verified with no Google API calls.
+- [ ] Verify signed-in OSM search and CRM save/read-back: blocked by paused Lovable Cloud; Nominatim lookup succeeded but public Overpass timed out from sandbox, so live business results remain unverified.
 - [x] Send authorized owner test email directly via Brevo; provider confirmed delivered. Preview payload validated, local preview rendered, 15 email tests passed. Public preview URL is unavailable until app publication.
 - [ ] Verify CRM green-button real send and add persistent delivery status / server quota: blocked by paused Lovable Cloud database and auth; migration was not applied.
 - Vercel publication deferred by user; excluded from the current request.
