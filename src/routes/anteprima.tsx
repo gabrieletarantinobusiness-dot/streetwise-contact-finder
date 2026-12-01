@@ -1,8 +1,9 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { MapPin, Phone, Star, Clock, MessageCircle, Navigation, Check, Quote, ChevronDown, Award, Heart, Sparkles, Instagram, Facebook } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from "react";
+import { MapPin, Phone, Star, Clock, MessageCircle, Navigation, Check, Quote, ChevronDown, Award, Heart, Sparkles, Instagram, Facebook, CalendarDays, Bot, X, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ExportZipButton } from "@/components/ExportZipButton";
+import { ENGINE, PALETTES, calUrl, typebotUrl, socialProof, assistantReply } from "@/lib/site-engine";
 import { decodePreview, estimateLostRevenue, THEME_COPY, themeFor, type PreviewTheme } from "@/lib/site-preview";
 import food from "@/assets/preview-food.jpg";
 import beauty from "@/assets/preview-beauty.jpg";
@@ -14,7 +15,7 @@ const IMAGES: Record<PreviewTheme, string> = { food, beauty, health, craft };
 type Item = { name: string; desc: string; price: string };
 const EXTRA: Record<PreviewTheme, {
   story: string; menuTitle: string; menu: Record<string, Item[]>;
-  reviews: { name: string; text: string }[]; faq: [string, string][];
+  faq: [string, string][];
 }> = {
   food: {
     story: "Ingredienti freschi, ricette di casa e un'accoglienza che fa sentire come in famiglia. Ogni piatto nasce dalla passione per la buona cucina italiana.",
@@ -34,11 +35,6 @@ const EXTRA: Record<PreviewTheme, {
         { name: "Cannolo siciliano", desc: "Ricotta fresca e pistacchio", price: "4€" },
       ],
     },
-    reviews: [
-      { name: "Giulia R.", text: "Pizza buonissima e personale gentilissimo. Torneremo sicuramente!" },
-      { name: "Marco T.", text: "Ingredienti di qualità e prezzi onesti. Il posto giusto per una cena tra amici." },
-      { name: "Sara L.", text: "Atmosfera accogliente, servizio veloce. Consigliatissimo." },
-    ],
     faq: [["Posso prenotare un tavolo?", "Sì, chiamaci o scrivici su WhatsApp e ti confermiamo subito."], ["Fate asporto?", "Certo, puoi ordinare e ritirare quando vuoi."], ["Ci sono opzioni vegetariane?", "Sì, molti piatti sono vegetariani o adattabili."]],
   },
   beauty: {
@@ -49,7 +45,6 @@ const EXTRA: Record<PreviewTheme, {
       Viso: [{ name: "Pulizia viso", desc: "Trattamento completo e idratante", price: "da 40€" }],
       Corpo: [{ name: "Massaggio relax", desc: "50 minuti di puro benessere", price: "da 50€" }],
     },
-    reviews: [{ name: "Elena M.", text: "Professionali e attente. Esco sempre felice!" }, { name: "Chiara B.", text: "Ambiente pulito e rilassante, risultato perfetto." }, { name: "Laura P.", text: "Le consiglio a tutte le mie amiche." }],
     faq: [["Serve prenotare?", "Consigliamo di prenotare per garantirti l'orario che preferisci."], ["Che prodotti usate?", "Solo linee professionali."], ["Fate pacchetti regalo?", "Sì, chiedici le gift card."]],
   },
   health: {
@@ -59,7 +54,6 @@ const EXTRA: Record<PreviewTheme, {
       Visite: [{ name: "Prima visita", desc: "Valutazione completa", price: "su richiesta" }, { name: "Controllo", desc: "Follow-up periodico", price: "su richiesta" }],
       Percorsi: [{ name: "Percorso personalizzato", desc: "Piano su misura per i tuoi obiettivi", price: "su richiesta" }],
     },
-    reviews: [{ name: "Paolo G.", text: "Grande professionalità e disponibilità." }, { name: "Anna V.", text: "Mi sono sentita ascoltata e seguita." }, { name: "Luca D.", text: "Puntuali e chiari in tutto." }],
     faq: [["Come prenoto?", "Chiamaci o scrivici su WhatsApp."], ["Avete orari flessibili?", "Sì, anche in fascia serale su richiesta."], ["Dove vi trovo?", "Trovi indirizzo e mappa qui sotto."]],
   },
   craft: {
@@ -69,7 +63,6 @@ const EXTRA: Record<PreviewTheme, {
       Interventi: [{ name: "Riparazioni", desc: "Rapide e garantite", price: "su preventivo" }, { name: "Installazioni", desc: "Lavoro a regola d'arte", price: "su preventivo" }],
       Assistenza: [{ name: "Urgenze", desc: "Interventi in giornata in zona", price: "su preventivo" }],
     },
-    reviews: [{ name: "Roberto F.", text: "Puntuali, precisi e prezzo onesto." }, { name: "Silvia C.", text: "Problema risolto in un'ora. Bravissimi." }, { name: "Davide N.", text: "Seri e affidabili, li richiamerò." }],
     faq: [["Il preventivo è gratuito?", "Sì, sempre."], ["Venite in zona?", "Copriamo la città e i dintorni."], ["Lavori garantiti?", "Tutti i nostri interventi sono garantiti."]],
   },
 };
@@ -199,6 +192,10 @@ function PreviewPage() {
   const [slide, setSlide] = useState(0);
   const [today, setToday] = useState<string | null>(null);
   const [mouse, setMouse] = useState({ x: 0.5, y: 0.5 });
+  const [bookOpen, setBookOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chat, setChat] = useState<{ me: boolean; t: string }[]>([]);
+  const [ask, setAsk] = useState("");
   useEffect(() => {
     const on = () => setScrollY(window.scrollY);
     window.addEventListener("scroll", on, { passive: true });
@@ -217,8 +214,10 @@ function PreviewPage() {
   const copy = THEME_COPY[theme];
   const extra = EXTRA[theme];
   const gallery = photos ?? [IMAGES[theme]];
-  const reviews = data.rv?.length ? data.rv.map((r) => ({ name: r.a, text: r.t, r: r.r })) : extra.reviews.map((r) => ({ ...r, r: 5 }));
-  const realReviews = !!data.rv?.length;
+  const proof = socialProof(data);
+  const cal = calUrl(ENGINE.calLink);
+  const bot = typebotUrl(ENGINE.typebotId);
+  const send = () => { const q = ask.trim(); if (!q) return; setChat((c) => [...c, { me: true, t: q }, { me: false, t: assistantReply(data, q) }]); setAsk(""); };
   const tabs = Object.keys(extra.menu);
   const loss = estimateLostRevenue(theme, data.v);
   const tel = data.p?.replace(/\s/g, "");
@@ -230,7 +229,7 @@ function PreviewPage() {
   const todayLine = today ? data.h?.find((l) => l.toLowerCase().startsWith(today)) : undefined;
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-background pb-24 text-foreground md:pb-0"
+    <div className="pv-glass-bg min-h-screen overflow-x-hidden bg-background pb-24 text-foreground md:pb-0" style={PALETTES[theme] as CSSProperties}
       onPointerMove={(e) => setMouse({ x: e.clientX / window.innerWidth, y: e.clientY / window.innerHeight })}>
       <div className="fixed inset-x-0 top-0 z-30 h-1 origin-left bg-gradient-to-r from-primary to-accent" style={{ transform: `scaleX(${progress})` }} />
       <header className={`fixed inset-x-0 top-0 z-20 transition-all duration-500 ${scrollY > 40 ? "border-b bg-background/80 backdrop-blur" : "bg-transparent text-background"}`}>
@@ -242,7 +241,10 @@ function PreviewPage() {
             ))}
             <button onClick={() => go("home", "contatti")} className="pv-link">Contatti</button>
           </nav>
-          {tel && <Button asChild size="sm" className="pv-pulse"><a href={`tel:${tel}`}><Phone />Chiama</a></Button>}
+          <div className="flex shrink-0 gap-2">
+            <Button size="sm" className="pv-pulse" onClick={() => setBookOpen(true)}><CalendarDays />Prenota</Button>
+            {tel && <Button asChild size="sm" variant="secondary" className="hidden sm:inline-flex"><a href={`tel:${tel}`}><Phone />Chiama</a></Button>}
+          </div>
         </div>
       </header>
 
@@ -345,9 +347,10 @@ function PreviewPage() {
               </div>
             )}
           </div>
-          <div className="pv-drop mt-8 hidden flex-wrap gap-3 md:flex" style={{ animationDelay: "1300ms" }}>
-            {wa && <Button asChild size="lg" variant="whatsapp" className="pv-shine"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle />{copy.cta}</a></Button>}
-            <Button asChild size="lg" variant="secondary"><a href={directions} target="_blank" rel="noreferrer"><Navigation />Indicazioni</a></Button>
+          <div className="pv-drop mt-8 flex flex-wrap gap-3" style={{ animationDelay: "1300ms" }}>
+            <Button size="lg" className="pv-shine shadow-glow" onClick={() => setBookOpen(true)}><CalendarDays />{copy.cta}</Button>
+            {wa && <Button asChild size="lg" variant="whatsapp" className="pv-shine"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle />WhatsApp</a></Button>}
+            <Button asChild size="lg" variant="secondary" className="hidden md:inline-flex"><a href={directions} target="_blank" rel="noreferrer"><Navigation />Indicazioni</a></Button>
           </div>
           {gallery.length > 1 && (
             <div className="mt-8 flex gap-2">
@@ -447,10 +450,10 @@ function PreviewPage() {
       <section className="bg-muted/40 px-5 py-24">
         <div className="mx-auto max-w-6xl">
           <Reveal><Eyebrow>Perché sceglierci</Eyebrow><h2 className="mt-2 max-w-xl text-3xl font-bold md:text-4xl">Tutto quello che ti serve, a due passi da te.</h2></Reveal>
-          <div className="mt-10 grid gap-5 md:grid-cols-3">
+          <div className="mt-10 grid auto-rows-[minmax(11rem,auto)] gap-5 md:grid-cols-4">
             {copy.services.map((s, i) => (
-              <Reveal key={s} delay={i * 140} from="zoom">
-                <Tilt className="h-full rounded-3xl border bg-card p-7 shadow-card">
+              <Reveal key={s} delay={i * 140} from="zoom" className={i === 0 ? "md:col-span-2 md:row-span-2" : i === 1 ? "md:col-span-2" : "md:col-span-2"}>
+                <Tilt className="pv-glass h-full rounded-3xl p-7">
                   <span className="font-display text-6xl font-bold text-primary/25">0{i + 1}</span>
                   <h3 className="mt-6 flex items-center gap-2 text-xl font-semibold"><Check className="h-5 w-5 text-primary" />{s}</h3>
                 </Tilt>
@@ -483,21 +486,20 @@ function PreviewPage() {
       <section id="recensioni" className="overflow-hidden bg-muted/40 py-24">
         <Reveal className="px-5 text-center">
           <Eyebrow>Recensioni</Eyebrow>
-          <h2 className="mt-2 text-3xl font-bold md:text-5xl">Cosa dicono di noi</h2>
-          {data.v > 0 && <div className="mt-4 flex items-center justify-center gap-2"><Stars r={data.r} /><span className="font-semibold">{data.r.toFixed(1)}</span><span className="text-muted-foreground">su {data.v} recensioni Google</span></div>}
+          <h2 className="mt-2 text-3xl font-bold md:text-5xl">Perché fidarsi di noi</h2>
         </Reveal>
-        <div className="mt-12 overflow-hidden">
-          <div className="pv-marquee-slow flex w-max gap-5 px-5">
-            {[...reviews, ...reviews].map((r, i) => (
-              <div key={i} className="w-80 shrink-0 rounded-3xl border bg-card p-6 shadow-card transition hover:-translate-y-2 hover:rotate-1">
-                <Quote className="h-6 w-6 text-primary/40" />
-                <p className="mt-3 line-clamp-5 text-sm">{r.text}</p>
-                <div className="mt-4 flex items-center justify-between"><p className="text-sm font-semibold">{r.name}</p><Stars r={r.r} /></div>
+        <div className="mx-auto mt-12 grid max-w-6xl gap-5 px-5 md:grid-cols-3">
+          {proof.map((r, i) => (
+            <Reveal key={i} delay={i * 120} from="zoom" className={i === 0 ? "md:col-span-2" : ""}>
+              <div className="pv-glass h-full rounded-3xl p-6 transition hover:-translate-y-1">
+                <Quote className="h-6 w-6 text-primary/50" />
+                <p className="mt-3 font-display text-lg font-semibold">{r.title}</p>
+                <p className="mt-1 line-clamp-5 whitespace-pre-line text-sm text-muted-foreground">{r.text}</p>
+                {r.r ? <div className="mt-3"><Stars r={r.r} /></div> : null}
               </div>
-            ))}
-          </div>
+            </Reveal>
+          ))}
         </div>
-        {!realReviews && <p className="mt-4 text-center text-xs text-muted-foreground">Recensioni di esempio.</p>}
       </section>
 
       {/* ORARI */}
@@ -576,10 +578,52 @@ function PreviewPage() {
       <footer className="py-8 text-center text-xs text-muted-foreground">© {data.n} · {data.t}</footer>
 
       {/* APP EXPORT CONTROL */}
-      <div className="fixed bottom-24 right-3 z-40 max-w-[calc(100vw-1.5rem)] md:bottom-6 md:right-6">
+      <div className="fixed bottom-24 left-3 z-40 max-w-[calc(100vw-6rem)] md:bottom-6 md:left-6">
         <ExportZipButton name={data.n} encoded={d} className="h-auto min-h-9 whitespace-normal bg-background py-2 shadow-card" />
       </div>
       {/* END APP EXPORT CONTROL */}
+
+      {/* PRENOTAZIONE (Cal.com) */}
+      {bookOpen && (
+        <div role="dialog" aria-label="Prenota" className="fixed inset-0 z-[60] grid place-items-center bg-foreground/50 p-4 backdrop-blur-sm" onClick={() => setBookOpen(false)}>
+          <div className="pv-glass relative w-full max-w-3xl overflow-hidden rounded-3xl" onClick={(e) => e.stopPropagation()}>
+            <button aria-label="Chiudi" onClick={() => setBookOpen(false)} className="absolute right-3 top-3 z-10 rounded-full bg-background/80 p-2"><X className="h-4 w-4" /></button>
+            {cal ? <iframe title="Prenotazione" src={cal} className="h-[75vh] w-full border-0 bg-background" /> : (
+              <div className="p-8 text-center">
+                <CalendarDays className="mx-auto h-10 w-10 text-primary" />
+                <h3 className="mt-3 font-display text-2xl font-bold">{copy.cta}</h3>
+                <p className="mt-2 text-sm text-muted-foreground">Scegli il modo più comodo: ti confermiamo subito giorno e ora.</p>
+                <div className="mt-6 flex flex-wrap justify-center gap-3">
+                  {wa && <Button asChild variant="whatsapp"><a href={`${wa}?text=${encodeURIComponent(`Ciao, vorrei prenotare da ${data.n}.`)}`} target="_blank" rel="noreferrer"><MessageCircle />WhatsApp</a></Button>}
+                  {tel && <Button asChild variant="secondary"><a href={`tel:${tel}`}><Phone />Chiama</a></Button>}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* CHAT IA (Typebot) */}
+      <div className="fixed bottom-24 right-3 z-40 flex flex-col items-end gap-3 md:bottom-6 md:right-6">
+        {chatOpen && (
+          <div role="dialog" aria-label="Assistente" className="pv-glass flex h-[28rem] w-[min(22rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-3xl">
+            <div className="flex items-center justify-between bg-primary px-4 py-3 text-primary-foreground"><span className="flex items-center gap-2 text-sm font-semibold"><Bot className="h-4 w-4" />Assistente di {data.n}</span><button aria-label="Chiudi chat" onClick={() => setChatOpen(false)}><X className="h-4 w-4" /></button></div>
+            {bot ? <iframe title="Chat" src={bot} className="flex-1 border-0 bg-background" /> : (<>
+              <div className="flex-1 space-y-2 overflow-y-auto p-3 text-sm">
+                <p className="w-fit max-w-[85%] rounded-2xl bg-muted px-3 py-2">Ciao! Chiedimi orari, indirizzo o come prenotare.</p>
+                {chat.map((m, i) => <p key={i} className={`w-fit max-w-[85%] whitespace-pre-line rounded-2xl px-3 py-2 ${m.me ? "ml-auto bg-primary text-primary-foreground" : "bg-muted"}`}>{m.t}</p>)}
+              </div>
+              <form className="flex gap-2 border-t p-2" onSubmit={(e) => { e.preventDefault(); send(); }}>
+                <input aria-label="Messaggio" value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="Scrivi una domanda…" className="min-w-0 flex-1 rounded-full border bg-background px-3 text-sm" />
+                <Button type="submit" size="icon" aria-label="Invia"><Send /></Button>
+              </form>
+            </>)}
+          </div>
+        )}
+        <button aria-label="Apri chat" onClick={() => setChatOpen((o) => !o)} className="pv-pulse grid h-14 w-14 place-items-center rounded-full bg-primary text-primary-foreground shadow-glow transition hover:scale-110">
+          {chatOpen ? <X className="h-6 w-6" /> : <Bot className="h-6 w-6" />}
+        </button>
+      </div>
 
       {/* STICKY MOBILE */}
       <div className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-2 gap-2 border-t bg-background/90 p-3 backdrop-blur md:hidden">

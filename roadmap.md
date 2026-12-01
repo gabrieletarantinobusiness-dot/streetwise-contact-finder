@@ -1,6 +1,7 @@
 # Tasks
 - [x] Replace Google search/details with OpenStreetMap; source-aware IDs/links, contacts/hours, missing reviews and neutral outreach, OSM preview map, 65 tests passed, desktop/mobile UI verified with no Google API calls.
 - [x] Verify signed-in OSM search and CRM save/read-back: Palermo returned 1189 results (backup free Overpass server added), lead saved to cloud and read back in a fresh browser.
+- [x] Super Pro Engine site preview: sector palettes, glass bento layout, real-data social proof, Cal.com booking in navbar+hero, floating chat (Typebot or rule-based), ZIP includes engine settings; 69 tests pass, booking and chat verified in browser.
 - [x] Send authorized owner test email directly via Brevo; provider confirmed delivered. Preview payload validated, local preview rendered, 15 email tests passed. Public preview URL is unavailable until app publication.
 - [ ] Verify CRM green-button real send and add persistent delivery status / server quota: blocked by paused Lovable Cloud database and auth; migration was not applied.
 - Vercel publication deferred by user; excluded from the current request.
