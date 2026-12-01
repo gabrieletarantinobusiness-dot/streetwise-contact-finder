@@ -21,3 +21,4 @@
 - CRM cards, lead details and previews share ExportZipButton; standalone exports strip app-only export controls to avoid recursive app dependencies.
 
 - OpenStreetMap tags map to shared leads in osm-data.ts; absent reviews stay unavailable, OSM outreach never invents Google reputation, and Nominatim reads are cached and serialized per worker for low-volume personal use.
+- Overpass reads try a list of free public instances in order (osm.server.ts); single instances time out often, and a paid provider is never a fallback.

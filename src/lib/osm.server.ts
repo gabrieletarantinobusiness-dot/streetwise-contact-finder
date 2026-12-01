@@ -3,7 +3,7 @@ import type { Category } from './leads-data';
 
 const USER_AGENT = 'LeadHunter/1.0 (+https://streetwise-contact-finder.lovable.app)';
 // This public instance explicitly permits free commercial use; no provider fallback.
-const OVERPASS = 'https://overpass.private.coffee/api/interpreter';
+const OVERPASS = ['https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 const memory = new Map<string, { expires: number; value: unknown }>();
 const pending = new Map<string, Promise<unknown>>();
 let geoQueue: Promise<unknown> = Promise.resolve();
@@ -23,7 +23,7 @@ async function cached<T>(key: string, run: () => Promise<T>): Promise<T> {
 async function read<T>(url: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(url, { ...init, headers: { 'User-Agent': USER_AGENT, ...init?.headers }, signal: AbortSignal.timeout(35000) });
+    response = await fetch(url, { ...init, headers: { 'User-Agent': USER_AGENT, ...init?.headers }, signal: AbortSignal.timeout(25000) });
   } catch {
     throw new Error('Il servizio gratuito OpenStreetMap non risponde. Riprova più tardi: nessuna ricerca a pagamento verrà avviata.');
   }
@@ -32,6 +32,15 @@ async function read<T>(url: string, init?: RequestInit): Promise<T> {
     throw new Error(`OpenStreetMap non disponibile (${response.status}). Riprova più tardi; non verrà usato Google.`);
   }
   return response.json() as Promise<T>;
+}
+
+async function overpass<T>(body: string): Promise<T> {
+  let last: unknown;
+  for (const url of OVERPASS) {
+    try { return await read<T>(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body }); }
+    catch (e) { last = e; console.error(`Overpass failed at ${url}`); }
+  }
+  throw last;
 }
 
 export async function searchOsm(data: { query: string; radius: number; categories: Category[] }) {
@@ -51,10 +60,8 @@ export async function searchOsm(data: { query: string; radius: number; categorie
     geoQueue = task.catch(() => {}); return task;
   });
   return cached(`search:${JSON.stringify([geo.center,data.radius,[...data.categories].sort()])}`, async () => {
-    const result = await read<{ elements: OsmElement[]; remark?: string }>(OVERPASS, {
-      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ data: osmSearchQuery(geo.center, data.radius, data.categories) }).toString(),
-    });
+    const result = await overpass<{ elements: OsmElement[]; remark?: string }>(
+      new URLSearchParams({ data: osmSearchQuery(geo.center, data.radius, data.categories) }).toString());
     if (result.remark || !Array.isArray(result.elements)) throw new Error('OpenStreetMap non ha completato la ricerca. Riduci il raggio o seleziona meno categorie.');
     const leads = osmSearchLeads(result.elements, geo.city, geo.center, data.radius, data.categories);
     return { ...geo, leads: leads.slice(0,1500), truncated: leads.length > 1500 };
@@ -65,10 +72,8 @@ export async function getOsmDetails(id: string) {
   return cached(`details:${id}`, async () => {
     const match = /^osm:(node|way|relation):(\d+)$/.exec(id);
     if (!match?.[1] || !match[2]) throw new Error('Scheda non OpenStreetMap: nessuna richiesta a Google verrà eseguita.');
-    const result = await read<{ elements: OsmElement[]; remark?: string }>(OVERPASS, {
-      method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'},
-      body: new URLSearchParams({data:`[out:json][timeout:20];${match[1]}(${match[2]});out center tags;`}).toString(),
-    });
+    const result = await overpass<{ elements: OsmElement[]; remark?: string }>(
+      new URLSearchParams({data:`[out:json][timeout:20];${match[1]}(${match[2]});out center tags;`}).toString());
     const element = result.elements?.[0];
     if (result.remark || !element) throw new Error('Scheda OpenStreetMap non disponibile.');
     return osmDetails(element);
