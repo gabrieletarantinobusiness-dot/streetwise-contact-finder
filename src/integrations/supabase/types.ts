@@ -16,19 +16,20 @@ export type Database = {
     Tables: {
       crm_leads: {
         Row: {
-          data: Json
+          data: NonNullable<Json>
           lead_id: string
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          data: Json
+          data: NonNullable<Json>
           lead_id: string
           updated_at?: string
           user_id: string
         }
         Update: {
-          data?: Json
+          data?: NonNullable<Json>
           lead_id?: string
           updated_at?: string
           user_id?: string
