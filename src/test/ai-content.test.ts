@@ -18,3 +18,10 @@ describe('Tailored preview content', () => {
     expect(decodePreview(encodePreview(previewFromLead(lead)))?.ai?.menu[0]?.items[0]?.name).toBe('Norma');
   });
 });
+
+describe('Broken AI texts', () => {
+  it('are dropped from the preview link instead of crashing the page', () => {
+    const bad = encodePreview({ n: 'X', c: 'Bar', a: '', t: 'Roma', r: 0, v: 0, lat: 0, lng: 0, ai: { tagline: 'x' } as never });
+    expect(decodePreview(bad)?.ai).toBeUndefined();
+  });
+});

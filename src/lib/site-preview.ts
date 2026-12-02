@@ -1,5 +1,5 @@
 import type { Lead } from "./leads-data";
-import type { AiContent } from "./ai-content";
+import { aiContentSchema, type AiContent } from "./ai-content";
 
 /** Minimal business data embedded in the shareable preview link (no server storage, zero cost). */
 export interface PreviewData {
@@ -35,7 +35,7 @@ export function previewFromLead(l: Lead): PreviewData {
     ...(pl?.reviews.length ? { rv: pl.reviews } : {}),
     ...(l.instagram ? { ig: l.instagram } : {}),
     ...(l.facebook ? { fb: l.facebook } : {}),
-    ...(l.aiContent ? { ai: l.aiContent } : {}),
+    ...(aiContentSchema.safeParse(l.aiContent).success ? { ai: l.aiContent } : {}),
   };
 }
 
@@ -51,6 +51,8 @@ export function decodePreview(s: string): PreviewData | null {
     const bin = atob(s.replace(/-/g, "+").replace(/_/g, "/"));
     const d = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (ch) => ch.charCodeAt(0))));
     if (typeof d?.n !== "string" || typeof d?.c !== "string") return null;
+    // Drop incomplete or old-format AI texts so the page falls back to the sector texts.
+    if (d.ai !== undefined && !aiContentSchema.safeParse(d.ai).success) delete d.ai;
     return d as PreviewData;
   } catch {
     return null;
