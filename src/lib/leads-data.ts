@@ -1,4 +1,5 @@
 import { personalizedMessage } from "./messages";
+import type { AiContent } from "./ai-content";
 export type Category =
   | "Ristoranti & Pizzerie"
   | "Bar"
@@ -53,6 +54,8 @@ export interface Lead {
   websiteCheck?: "found" | "none";
   // Real photos, hours and reviews from the Google Maps listing (loaded on click, cached).
   place?: PlaceDetails;
+  // AI-written menu, services, story and FAQ for the site preview (generated once, cached).
+  aiContent?: AiContent;
 }
 
 export interface PlaceDetails {

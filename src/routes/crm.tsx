@@ -19,6 +19,7 @@ import { EMAIL_DAILY_LIMIT, emailDraft, emailVariantIndex, htmlFromText, nextEma
 import { emailsSentToday, recordEmailsSent, remainingEmailsToday } from '@/lib/email-quota';
 import { outreachPayload } from '@/lib/outreach-payload';
 import { fetchPlaceDetails } from '@/lib/place-details.functions';
+import { generateSiteContent } from '@/lib/ai-content.functions';
 import { ExportZipButton } from '@/components/ExportZipButton';
 
 export const Route = createFileRoute("/crm")({
@@ -342,33 +343,39 @@ function EmailPanel({ lead }: { lead: CrmLead }) {
   );
 }
 
-/** Opens the site preview; the first time it loads the real photos, hours and reviews from Google Maps (one paid lookup per business, then cached on the lead). */
+/** Opens the site preview; the first time it loads the free OpenStreetMap details and writes tailored texts with AI, then caches both on the lead. */
 function PreviewButton({ lead, label = "Anteprima sito" }: { lead: CrmLead; label?: string }) {
   const { user } = useSearchAuth();
   const load = useServerFn(fetchPlaceDetails);
+  const write = useServerFn(generateSiteContent);
   const [busy, setBusy] = useState(false);
   const href = `/anteprima?d=${encodePreview(previewFromLead(lead))}`;
-  const needsData = !lead.place && !!lead.osmId && !!user;
+  const needsPlace = !lead.place && !!lead.osmId;
+  const needsData = !!user && (needsPlace || !lead.aiContent);
   const onClick = async (e: React.MouseEvent) => {
-    if (!needsData || busy || !lead.osmId) return;
+    if (!needsData || busy) return;
     e.preventDefault();
     const win = window.open("about:blank", "_blank");
     setBusy(true);
-    try {
-      const place = await load({ data: { placeId: lead.osmId } });
-      crm.update(lead.id, { place });
-      const url = `/anteprima?d=${encodePreview(previewFromLead({ ...lead, place }))}`;
-      if (win) win.location.href = url; else window.location.href = url;
-      toast.success("Anteprima aggiornata con i dati OpenStreetMap disponibili");
-    } catch (err) {
-      if (win) win.location.href = href;
-      toast.error(err instanceof Error ? err.message : "Dettagli OpenStreetMap non disponibili");
-    } finally { setBusy(false); }
+    const patch: Partial<Lead> = {};
+    const [place, ai] = await Promise.allSettled([
+      needsPlace && lead.osmId ? load({ data: { placeId: lead.osmId } }) : Promise.resolve(null),
+      lead.aiContent ? Promise.resolve(null) : write({ data: { name: lead.name, category: lead.category, city: (lead.city || "").split(",")[0] || lead.city, ...(lead.address ? { address: lead.address } : {}) } }),
+    ]);
+    if (place.status === "fulfilled" && place.value) patch.place = place.value;
+    else if (place.status === "rejected") toast.error("Dettagli OpenStreetMap non disponibili");
+    if (ai.status === "fulfilled" && ai.value?.content) patch.aiContent = ai.value.content;
+    else if (ai.status === "fulfilled" && ai.value?.error) toast.error(ai.value.error);
+    else if (ai.status === "rejected") toast.error("Testi su misura non disponibili ora: uso i testi standard.");
+    if (Object.keys(patch).length) { crm.update(lead.id, patch); toast.success("Anteprima personalizzata pronta"); }
+    const url = `/anteprima?d=${encodePreview(previewFromLead({ ...lead, ...patch }))}`;
+    if (win) win.location.href = url; else window.location.href = url;
+    setBusy(false);
   };
   return (
     <Button asChild size="sm">
       <a href={href} target="_blank" rel="noreferrer" onClick={onClick}>
-        <Globe className={`h-4 w-4 ${busy ? "animate-spin" : ""}`} />{busy ? "Carico dettagli…" : label}
+        <Globe className={`h-4 w-4 ${busy ? "animate-spin" : ""}`} />{busy ? "Scrivo i testi…" : label}
       </a>
     </Button>
   );

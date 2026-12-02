@@ -24,3 +24,4 @@
 - Overpass reads try a list of free public instances in order (osm.server.ts); single instances time out often, and a paid provider is never a fallback.
 - Site previews never show invented testimonials: social proof comes from real reviews or verifiable facts (site-engine.ts socialProof). Cal.com/Typebot are configured per client in ENGINE; empty means fall back to real contacts / rule-based answers, so nothing paid or fake runs by default.
 - Free directory search reads PagineGialle result pages server-side (pg.server.ts, parser in pg-data.ts), a few pages per category, cached 24h; listings have no coordinates so leads sit at the geocoded town centre, and reviews are never invented.
+- Site previews get AI-written services, menu/prices, story and FAQ (ai-content.server.ts, Lovable AI Gateway) generated once on the first explicit preview open from the CRM and cached on the lead (aiContent); without it the generic sector texts remain.

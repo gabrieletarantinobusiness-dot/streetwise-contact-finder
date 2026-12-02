@@ -1,4 +1,5 @@
 import type { Lead } from "./leads-data";
+import type { AiContent } from "./ai-content";
 
 /** Minimal business data embedded in the shareable preview link (no server storage, zero cost). */
 export interface PreviewData {
@@ -19,6 +20,7 @@ export interface PreviewData {
   rv?: { a: string; r: number; t: string }[]; // real reviews
   ig?: string;
   fb?: string;
+  ai?: AiContent; // tailored texts
 }
 
 export function previewFromLead(l: Lead): PreviewData {
@@ -33,6 +35,7 @@ export function previewFromLead(l: Lead): PreviewData {
     ...(pl?.reviews.length ? { rv: pl.reviews } : {}),
     ...(l.instagram ? { ig: l.instagram } : {}),
     ...(l.facebook ? { fb: l.facebook } : {}),
+    ...(l.aiContent ? { ai: l.aiContent } : {}),
   };
 }
 

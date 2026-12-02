@@ -211,8 +211,10 @@ function PreviewPage() {
 
   if (!data) return <p className="p-10 text-center text-muted-foreground">Anteprima non valida.</p>;
   const theme = themeFor(data.c);
-  const copy = THEME_COPY[theme];
-  const extra = EXTRA[theme];
+  const ai = data.ai;
+  const copy = ai ? { ...THEME_COPY[theme], tagline: ai.tagline, services: ai.services } : THEME_COPY[theme];
+  const extra = ai ? { story: ai.story, menuTitle: ai.menuTitle, menu: Object.fromEntries(ai.menu.map((s) => [s.title, s.items])), faq: ai.faq.map((f) => [f.q, f.a] as [string, string]) } : EXTRA[theme];
+  const story: [string, string][] = ai ? ai.timeline.map((s) => [s.title, s.text]) : STORY[theme];
   const gallery = photos ?? [IMAGES[theme]];
   const proof = socialProof(data);
   const cal = calUrl(ENGINE.calLink);
@@ -271,7 +273,7 @@ function PreviewPage() {
           </section>
           <section className="mx-auto max-w-4xl px-5 py-24">
             <div className="relative border-l-2 border-primary/30 pl-8">
-              {STORY[theme].map(([title, text], i) => (
+              {story.map(([title, text], i) => (
                 <Reveal key={title} from={i % 2 ? "right" : "left"} delay={i * 100} className="relative mb-14">
                   <span className="absolute -left-[41px] top-1 grid h-5 w-5 place-items-center rounded-full bg-primary shadow-glow"><span className="h-2 w-2 rounded-full bg-primary-foreground" /></span>
                   <p className="text-xs font-semibold uppercase tracking-widest text-primary">Capitolo {i + 1}</p>
@@ -465,7 +467,7 @@ function PreviewPage() {
 
       {/* MENU */}
       <section id="menu" className="mx-auto max-w-4xl px-5 py-24">
-        <Reveal className="text-center"><Eyebrow>{extra.menuTitle}</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">Scegli cosa ti va</h2><p className="mt-2 text-xs text-muted-foreground">Esempio: il listino definitivo lo inseriamo insieme.</p></Reveal>
+        <Reveal className="text-center"><Eyebrow>{extra.menuTitle}</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">Scegli cosa ti va</h2><p className="mt-2 text-xs text-muted-foreground">{ai ? "Prezzi indicativi: li confermiamo insieme." : "Esempio: il listino definitivo lo inseriamo insieme."}</p></Reveal>
         <div className="mt-8 flex justify-center gap-2 overflow-x-auto">
           {tabs.map((t, i) => (
             <button key={t} onClick={() => setTab(i)}
