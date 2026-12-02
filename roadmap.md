@@ -23,3 +23,4 @@
 - [x] Email outreach via Brevo: linked connector, personalized draft per lead (20 variants), single send + capped bulk send from CRM, 300/day guard; 52 tests pass and a real send was delivered to the owner's mailbox.
 - [x] Filtro «Solo Cellulari / WhatsApp sicuro» in ricerca e CRM, badge e pulsante WhatsApp diretto; 77 test, CRM verificato nel browser.
 - [x] Mockup WhatsApp: immagine 1080×1350 (telefono con il sito, nome e badge) da CRM e anteprima, con Scarica/Copia/Condividi; creata nel browser, gratis.
+- [x] Box «Clienti persi senza sito» in cima all'anteprima: ricerche per città (abitanti) e categoria, clienti/coperti e fatturato persi; escluso dallo ZIP del cliente.

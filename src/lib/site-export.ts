@@ -15,6 +15,7 @@ export function standalonePage(src: string): string {
   return src
     .replace(/import \{ ExportZipButton \} from "@\/components\/ExportZipButton";\n/, "")
     .replace(/import \{ MockupButton \} from "@\/components\/MockupButton";\n/, "")
+    .replace(/\s*\{\/\* LOST REVENUE PITCH \*\/\}[\s\S]*?\{\/\* END LOST REVENUE PITCH \*\/\}/, "")
     .replace(/\s*\{\/\* APP EXPORT CONTROL \*\/\}[\s\S]*?\{\/\* END APP EXPORT CONTROL \*\/\}/, "")
     .replace(/import \{ createFileRoute, useNavigate \} from "@tanstack\/react-router";/, 'import { usePreviewRoute, useNavigate } from "./router";')
     .replace(/export const Route = createFileRoute\("\/anteprima"\)\(\{[\s\S]*?\n\}\);\n/, "")

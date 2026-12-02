@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ExportZipButton } from "@/components/ExportZipButton";
 import { MockupButton } from "@/components/MockupButton";
 import { ENGINE, PALETTES, calUrl, typebotUrl, socialProof, assistantReply } from "@/lib/site-engine";
-import { decodePreview, estimateLostRevenue, THEME_COPY, themeFor, type PreviewTheme } from "@/lib/site-preview";
+import { decodePreview, estimateLocalDemand, THEME_COPY, themeFor, type PreviewTheme } from "@/lib/site-preview";
 import food from "@/assets/preview-food.jpg";
 import beauty from "@/assets/preview-beauty.jpg";
 import health from "@/assets/preview-health.jpg";
@@ -222,7 +222,8 @@ function PreviewPage() {
   const bot = typebotUrl(ENGINE.typebotId);
   const send = () => { const q = ask.trim(); if (!q) return; setChat((c) => [...c, { me: true, t: q }, { me: false, t: assistantReply(data, q) }]); setAsk(""); };
   const tabs = Object.keys(extra.menu);
-  const loss = estimateLostRevenue(theme, data.v);
+  const loss = estimateLocalDemand(data.c, data.t);
+  const town = (data.t.split(",")[0] ?? data.t).trim() || "zona";
   const tel = data.p?.replace(/\s/g, "");
   const wa = tel ? `https://wa.me/${tel.replace(/^\+/, "").replace(/^(?!39)/, "39")}` : undefined;
   const directions = `https://www.openstreetmap.org/?mlat=${data.lat}&mlon=${data.lng}#map=16/${data.lat}/${data.lng}`;
@@ -316,6 +317,29 @@ function PreviewPage() {
           </div>
         </div>
       ) : (<div key="home" className="pv-page-in">
+      {/* LOST REVENUE PITCH */}
+      <section aria-label="Clienti persi senza sito" className="relative z-30 bg-foreground px-3 pb-6 pt-32 md:px-6 md:pt-24">
+        <div className="mx-auto max-w-6xl overflow-hidden rounded-3xl border border-destructive/40 bg-foreground text-background shadow-glow">
+          <div className="grid gap-0 md:grid-cols-[1.2fr_1fr]">
+            <div className="p-6 md:p-8">
+              <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-destructive"><span className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-destructive opacity-75" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-destructive" /></span>Senza un sito web, in questo momento</p>
+              <h2 className="mt-3 text-2xl font-bold leading-tight md:text-4xl">Ogni mese circa <span className="text-destructive">~{loss.lostCustomers} {loss.unit}</span> scelgono un concorrente al posto di {data.n}.</h2>
+              <p className="mt-3 text-sm opacity-80 md:text-base">A {town} si fanno circa <b>{loss.searches.toLocaleString("it-IT")}</b> ricerche Google al mese per «{data.c.toLowerCase()}». Chi cerca guarda i risultati vicini, prova i siti che trova e prenota lì: chi non ha un sito semplicemente non viene scelto.</p>
+            </div>
+            <div className="grid grid-cols-2 gap-px bg-background/15">
+              {[["Ricerche al mese a " + town, loss.searches.toLocaleString("it-IT")], ["Ricerche nella tua zona", `~${loss.reach.toLocaleString("it-IT")}`], [`${loss.unit[0]?.toUpperCase()}${loss.unit.slice(1)} persi al mese`, `~${loss.lostCustomers}`], ["Fatturato perso all'anno", `€${loss.yearly.toLocaleString("it-IT")}`]].map(([k, v], i) => (
+                <div key={k} className={`bg-foreground p-5 ${i === 3 ? "bg-destructive/20" : ""}`}><p className={`font-display text-2xl font-bold md:text-3xl ${i === 3 ? "text-destructive" : ""}`}>{v}</p><p className="mt-1 text-xs opacity-75">{k}</p></div>
+              ))}
+            </div>
+          </div>
+          <div className="flex flex-col gap-3 border-t border-background/15 px-6 py-4 sm:flex-row sm:items-center sm:justify-between md:px-8">
+            <p className="text-xs opacity-60">Stima indicativa: domanda media di settore per abitante a {town}, ~{Math.min(loss.competitors, 20)} concorrenti vicini, 40% delle ricerche va a chi ha un sito, spesa media €{loss.ticket}. Non sono dati reali dell'attività.</p>
+            <Button size="sm" className="shrink-0 bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => document.getElementById("contatti")?.scrollIntoView({ behavior: "smooth" })}>Voglio recuperarli →</Button>
+          </div>
+        </div>
+      </section>
+      {/* END LOST REVENUE PITCH */}
+
       {/* HERO */}
       <section className="relative isolate overflow-hidden" style={{ perspective: "1200px" }}>
         <div className="absolute inset-0 -z-10 overflow-hidden">
@@ -387,7 +411,7 @@ function PreviewPage() {
         <div className="mx-auto max-w-5xl text-center">
           <Reveal><Eyebrow>Quanto ti costa non avere un sito</Eyebrow>
             <h2 className="mt-2 text-3xl font-bold md:text-5xl">Ogni mese potresti perdere circa <span className="text-primary">€<Counter to={loss.monthly} /></span></h2>
-            <p className="mx-auto mt-3 max-w-2xl opacity-80">A {data.t || "nella tua zona"} circa <b>{loss.searches.toLocaleString("it-IT")}</b> persone al mese cercano su Google un'attività come {data.n}. Senza sito, circa il 40% sceglie un concorrente che ce l'ha.</p>
+            <p className="mx-auto mt-3 max-w-2xl opacity-80">A {town} si fanno circa <b>{loss.searches.toLocaleString("it-IT")}</b> ricerche Google al mese per attività come {data.n}. Senza sito, circa il 40% sceglie un concorrente che ce l'ha.</p>
           </Reveal>
           <div className="mt-10 grid gap-4 md:grid-cols-3">
             {[["Ricerche al mese", loss.searches.toLocaleString("it-IT")], ["Clienti persi al mese", `~${loss.lostCustomers}`], ["Fatturato perso in un anno", `€${loss.yearly.toLocaleString("it-IT")}`]].map(([k, v], i) => (

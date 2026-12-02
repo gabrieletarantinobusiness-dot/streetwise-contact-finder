@@ -87,3 +87,46 @@ export function estimateLostRevenue(theme: PreviewTheme, reviews: number) {
   const lostCustomers = Math.round(searches * LOST_SHARE * a.conversion);
   return { searches, lostCustomers, ticket: a.ticket, monthly: lostCustomers * a.ticket, yearly: lostCustomers * a.ticket * 12 };
 }
+
+/** Approximate residents of the main Italian towns (ISTAT, rounded); unknown towns use a small-town default. */
+const CITY_POP: Record<string, number> = {
+  roma: 2750000, milano: 1370000, napoli: 910000, torino: 850000, palermo: 630000, genova: 560000, bologna: 390000,
+  firenze: 360000, bari: 315000, catania: 300000, verona: 255000, venezia: 250000, messina: 220000, padova: 205000,
+  trieste: 200000, brescia: 196000, parma: 196000, prato: 195000, taranto: 190000, modena: 184000, "reggio calabria": 170000,
+  "reggio emilia": 170000, perugia: 162000, livorno: 155000, ravenna: 155000, cagliari: 150000, rimini: 150000,
+  foggia: 148000, salerno: 127000, ferrara: 130000, sassari: 125000, latina: 127000, monza: 123000, pescara: 120000,
+  bergamo: 120000, siracusa: 117000, trento: 118000, vicenza: 110000, novara: 102000, ancona: 99000, lecce: 95000,
+};
+export const DEFAULT_TOWN_POP = 25000;
+export const townPopulation = (city: string) => CITY_POP[(city.split(",")[0] ?? city).trim().toLowerCase()] ?? DEFAULT_TOWN_POP;
+
+/** Per category: Google searches per month per 1,000 residents, businesses per 1,000 residents, average spend, customer word. */
+const DEMAND: Record<string, { per1k: number; density: number; ticket: number; unit: string }> = {
+  "Ristoranti & Pizzerie": { per1k: 60, density: 3.5, ticket: 25, unit: "coperti" },
+  Bar: { per1k: 15, density: 2.5, ticket: 8, unit: "clienti" },
+  Idraulici: { per1k: 6, density: 0.8, ticket: 150, unit: "interventi" },
+  "Meccanici & Carrozzerie": { per1k: 8, density: 1, ticket: 220, unit: "clienti" },
+  "Parrucchieri & Barbieri": { per1k: 12, density: 1.6, ticket: 30, unit: "clienti" },
+  "Centri Estetici": { per1k: 10, density: 1, ticket: 50, unit: "clienti" },
+  Dentisti: { per1k: 7, density: 0.7, ticket: 120, unit: "pazienti" },
+  Palestre: { per1k: 8, density: 0.25, ticket: 45, unit: "iscritti" },
+};
+export const NEARBY_COMPETITORS = 20;
+export const VISIT_CONVERSION = 0.15;
+const DEFAULT_DEMAND = { per1k: 8, density: 1, ticket: 60, unit: "clienti" };
+
+/**
+ * Local demand estimate: category searches in town, the share a single business would get,
+ * and the customers lost to competitors with a website (LOST_SHARE; VISIT_CONVERSION of those visits become customers).
+ */
+export function estimateLocalDemand(category: string, city: string) {
+  const d = DEMAND[category] ?? DEFAULT_DEMAND;
+  const pop = townPopulation(city);
+  const searches = Math.round((pop / 1000) * d.per1k / 10) * 10;
+  const competitors = Math.max(3, Math.round((pop / 1000) * d.density));
+  // People pick among the ~20 closest results, so a business competes with its neighbourhood, not the whole town.
+  const reach = Math.max(20, Math.round(searches / Math.min(competitors, NEARBY_COMPETITORS)));
+  const lostCustomers = Math.max(1, Math.round(reach * LOST_SHARE * VISIT_CONVERSION));
+  const monthly = lostCustomers * d.ticket;
+  return { searches, competitors, reach, lostCustomers, unit: d.unit, ticket: d.ticket, monthly, yearly: monthly * 12 };
+}
