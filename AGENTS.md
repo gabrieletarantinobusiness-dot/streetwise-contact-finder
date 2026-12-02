@@ -28,3 +28,4 @@
 - WhatsApp-safe = number listed as WhatsApp by the directory (Lead.whatsapp, 'verificato') or an Italian mobile starting with 3; landlines never qualify (whatsappSafe in leads-data.ts, shared by search and CRM filters).
 - Phone mockups are drawn client-side on a canvas (src/lib/mockup.ts) with bundled theme photos, so they cost nothing and avoid cross-origin image tainting.
 - Lost-customer estimates come from estimateLocalDemand (site-preview.ts): town population table × per-category search rate, ~20 nearby competitors, 40% lost, 15% conversion; the top pitch box is stripped from client ZIP exports.
+- Instagram DM uses ig.me/m/<handle> parsed from Lead.instagram (src/lib/instagram.ts); the pitch is copied to the clipboard on click since Instagram links cannot prefill text.

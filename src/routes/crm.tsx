@@ -13,6 +13,7 @@ import { crm, exportCsv, STAGES, useCrm, type CrmLead, type Stage } from "@/lib/
 import { mapsUrl, whatsappFollowUpUrl, whatsappSafe, whatsappUrl, type Lead } from "@/lib/leads-data";
 import { WhatsappSafeBadge } from "@/components/WhatsappSafeBadge";
 import { MockupButton } from "@/components/MockupButton";
+import { InstagramDmButton } from "@/components/InstagramDmButton";
 import { Switch } from "@/components/ui/switch";
 import { encodePreview, previewFromLead } from '@/lib/site-preview';
 import { ContactDiscovery } from '@/components/ContactDiscovery';
@@ -194,6 +195,7 @@ function CrmPage() {
                         <div className="mb-2 flex flex-wrap gap-1">
                           <PreviewButton lead={l} />
                           <MockupButton data={previewFromLead(l)} />
+                          <InstagramDmButton lead={l} previewUrl={previewUrl(l)} />
                           <Button variant="ghost" size="sm" aria-label={`Modifica ${l.name}`} onClick={() => setOpenId(l.id)}><Pencil />Modifica</Button>
                           <ExportZipButton name={l.name} encoded={encodePreview(previewFromLead(l))} className="h-auto min-h-8 w-full whitespace-normal py-2" />
                         </div>
@@ -240,6 +242,7 @@ function LeadDetail({ lead, onClose }: { lead: CrmLead; onClose: () => void }) {
       <div className="mt-4 grid gap-5 px-4 pb-6">
         <Button asChild variant="outline"><a href={mapsUrl(lead)} target="_blank" rel="noreferrer"><ExternalLink />{lead.source === "osm" ? "Scheda OpenStreetMap" : lead.source === "pg" ? "Scheda PagineGialle" : "Scheda salvata"}</a></Button>
         <div className="grid grid-cols-2 gap-2">
+          <InstagramDmButton lead={lead} previewUrl={previewUrl(lead)} full />
           <PreviewButton lead={lead} label="Crea anteprima sito" />
           <Button variant="outline" size="sm" onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/anteprima?d=${encodePreview(previewFromLead(lead))}`); toast.success("Link anteprima copiato"); }}><Copy className="h-4 w-4" />Copia link</Button>
           <ExportZipButton name={lead.name} encoded={encodePreview(previewFromLead(lead))} className="col-span-2 h-auto whitespace-normal py-2" />
