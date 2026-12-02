@@ -26,3 +26,4 @@
 - Free directory search reads PagineGialle result pages server-side (pg.server.ts, parser in pg-data.ts), a few pages per category, cached 24h; listings have no coordinates so leads sit at the geocoded town centre, and reviews are never invented.
 - Site previews get AI-written services, menu/prices, story and FAQ (ai-content.server.ts, Lovable AI Gateway) generated once on the first explicit preview open from the CRM and cached on the lead (aiContent); without it the generic sector texts remain.
 - WhatsApp-safe = number listed as WhatsApp by the directory (Lead.whatsapp, 'verificato') or an Italian mobile starting with 3; landlines never qualify (whatsappSafe in leads-data.ts, shared by search and CRM filters).
+- Phone mockups are drawn client-side on a canvas (src/lib/mockup.ts) with bundled theme photos, so they cost nothing and avoid cross-origin image tainting.

@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { crm, exportCsv, STAGES, useCrm, type CrmLead, type Stage } from "@/lib/crm-store";
 import { mapsUrl, whatsappFollowUpUrl, whatsappSafe, whatsappUrl, type Lead } from "@/lib/leads-data";
 import { WhatsappSafeBadge } from "@/components/WhatsappSafeBadge";
+import { MockupButton } from "@/components/MockupButton";
 import { Switch } from "@/components/ui/switch";
 import { encodePreview, previewFromLead } from '@/lib/site-preview';
 import { ContactDiscovery } from '@/components/ContactDiscovery';
@@ -192,6 +193,7 @@ function CrmPage() {
                       <div onClick={(e) => e.stopPropagation()} className="mt-2">
                         <div className="mb-2 flex flex-wrap gap-1">
                           <PreviewButton lead={l} />
+                          <MockupButton data={previewFromLead(l)} />
                           <Button variant="ghost" size="sm" aria-label={`Modifica ${l.name}`} onClick={() => setOpenId(l.id)}><Pencil />Modifica</Button>
                           <ExportZipButton name={l.name} encoded={encodePreview(previewFromLead(l))} className="h-auto min-h-8 w-full whitespace-normal py-2" />
                         </div>

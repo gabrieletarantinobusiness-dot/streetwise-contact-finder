@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from 
 import { MapPin, Phone, Star, Clock, MessageCircle, Navigation, Check, Quote, ChevronDown, Award, Heart, Sparkles, Instagram, Facebook, CalendarDays, Bot, X, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ExportZipButton } from "@/components/ExportZipButton";
+import { MockupButton } from "@/components/MockupButton";
 import { ENGINE, PALETTES, calUrl, typebotUrl, socialProof, assistantReply } from "@/lib/site-engine";
 import { decodePreview, estimateLostRevenue, THEME_COPY, themeFor, type PreviewTheme } from "@/lib/site-preview";
 import food from "@/assets/preview-food.jpg";
@@ -580,7 +581,8 @@ function PreviewPage() {
       <footer className="py-8 text-center text-xs text-muted-foreground">© {data.n} · {data.t}</footer>
 
       {/* APP EXPORT CONTROL */}
-      <div className="fixed bottom-24 left-3 z-40 max-w-[calc(100vw-6rem)] md:bottom-6 md:left-6">
+      <div className="fixed bottom-24 left-3 z-40 flex max-w-[calc(100vw-6rem)] flex-col items-start gap-2 md:bottom-6 md:left-6">
+        <MockupButton data={data} className="h-auto min-h-9 bg-background py-2 shadow-card" />
         <ExportZipButton name={data.n} encoded={d} className="h-auto min-h-9 whitespace-normal bg-background py-2 shadow-card" />
       </div>
       {/* END APP EXPORT CONTROL */}

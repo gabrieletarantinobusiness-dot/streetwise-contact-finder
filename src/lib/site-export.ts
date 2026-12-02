@@ -14,6 +14,7 @@ import craft from "@/assets/preview-craft.jpg?url";
 export function standalonePage(src: string): string {
   return src
     .replace(/import \{ ExportZipButton \} from "@\/components\/ExportZipButton";\n/, "")
+    .replace(/import \{ MockupButton \} from "@\/components\/MockupButton";\n/, "")
     .replace(/\s*\{\/\* APP EXPORT CONTROL \*\/\}[\s\S]*?\{\/\* END APP EXPORT CONTROL \*\/\}/, "")
     .replace(/import \{ createFileRoute, useNavigate \} from "@tanstack\/react-router";/, 'import { usePreviewRoute, useNavigate } from "./router";')
     .replace(/export const Route = createFileRoute\("\/anteprima"\)\(\{[\s\S]*?\n\}\);\n/, "")

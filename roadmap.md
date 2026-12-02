@@ -22,3 +22,4 @@
 - [x] One-click site preview: "Anteprima sito" button on CRM cards + "Copia link" in detail; /anteprima page renders themed landing from link data; category theme fixed (pizzeria was showing plumber copy); verified live.
 - [x] Email outreach via Brevo: linked connector, personalized draft per lead (20 variants), single send + capped bulk send from CRM, 300/day guard; 52 tests pass and a real send was delivered to the owner's mailbox.
 - [x] Filtro «Solo Cellulari / WhatsApp sicuro» in ricerca e CRM, badge e pulsante WhatsApp diretto; 77 test, CRM verificato nel browser.
+- [x] Mockup WhatsApp: immagine 1080×1350 (telefono con il sito, nome e badge) da CRM e anteprima, con Scarica/Copia/Condividi; creata nel browser, gratis.
