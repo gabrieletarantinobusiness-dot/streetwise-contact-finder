@@ -43,6 +43,8 @@ export interface Lead {
   emails?: string[];
   extraPhones?: string[];
   ownerPhones?: string[];
+  // Number the directory listing publishes as a WhatsApp contact (verified by the listing itself).
+  whatsapp?: string;
   facebook?: string;
   instagram?: string;
   linkedin?: string;
@@ -127,11 +129,19 @@ const isMobileNum = (p: string) => /^3\d{8,9}$/.test(digits(p));
 
 // Best WhatsApp number: owner mobile, then any business mobile, then the Google phone.
 export function bestWhatsappPhone(l: Lead): { phone: string; owner: boolean } | undefined {
+  if (l.whatsapp) return { phone: digits(l.whatsapp), owner: false };
   const owner = (l.ownerPhones ?? []).find(isMobileNum);
   if (owner) return { phone: digits(owner), owner: true };
   const biz = [l.phone ?? "", ...(l.extraPhones ?? [])].find((p) => p && isMobileNum(p));
   if (biz) return { phone: digits(biz), owner: false };
   return l.phone ? { phone: digits(l.phone), owner: false } : undefined;
+}
+
+/** WhatsApp-safe contact: a number listed as WhatsApp, else an Italian mobile (starts with 3). Landlines never qualify. */
+export function whatsappSafe(l: Lead): { phone: string; verified: boolean } | undefined {
+  if (l.whatsapp) return { phone: digits(l.whatsapp), verified: true };
+  const m = [...(l.ownerPhones ?? []), l.phone ?? "", ...(l.extraPhones ?? [])].find((p) => p && isMobileNum(p));
+  return m ? { phone: digits(m), verified: false } : undefined;
 }
 
 const waNumber = (p: string) => (/^[03]/.test(p) ? `39${p}` : p);

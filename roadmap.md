@@ -21,3 +21,4 @@
 - [x] Complete search persistence: filters, radius and enriched results restored after reload and sign-in (37 tests pass; live reload verified — 447 results restored intact).
 - [x] One-click site preview: "Anteprima sito" button on CRM cards + "Copia link" in detail; /anteprima page renders themed landing from link data; category theme fixed (pizzeria was showing plumber copy); verified live.
 - [x] Email outreach via Brevo: linked connector, personalized draft per lead (20 variants), single send + capped bulk send from CRM, 300/day guard; 52 tests pass and a real send was delivered to the owner's mailbox.
+- [x] Filtro «Solo Cellulari / WhatsApp sicuro» in ricerca e CRM, badge e pulsante WhatsApp diretto; 77 test, CRM verificato nel browser.

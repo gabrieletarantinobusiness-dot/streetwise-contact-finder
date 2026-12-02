@@ -41,5 +41,6 @@ export function pgToLead(p: PgListing, category: Category, city: string, center:
   return { id: `pg:${p.slug}`, source: 'pg', listingUrl: p.url, name: p.name, category, city,
     address: p.address, lat: center.lat, lng: center.lng, rating: 0, reviews: 0,
     ...(phones[0] ? { phone: phones[0] } : {}), ...(phones.length > 1 ? { extraPhones: phones.slice(1) } : {}),
+    ...(p.whatsapp ? { whatsapp: p.whatsapp } : {}),
     ...(p.website ? { website: p.website, websiteCheck: 'found' as const } : {}) };
 }

@@ -10,7 +10,9 @@ import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { crm, exportCsv, STAGES, useCrm, type CrmLead, type Stage } from "@/lib/crm-store";
-import { mapsUrl, whatsappFollowUpUrl, whatsappUrl, type Lead } from "@/lib/leads-data";
+import { mapsUrl, whatsappFollowUpUrl, whatsappSafe, whatsappUrl, type Lead } from "@/lib/leads-data";
+import { WhatsappSafeBadge } from "@/components/WhatsappSafeBadge";
+import { Switch } from "@/components/ui/switch";
 import { encodePreview, previewFromLead } from '@/lib/site-preview';
 import { ContactDiscovery } from '@/components/ContactDiscovery';
 import { useSearchAuth } from '@/components/AuthProvider';
@@ -41,6 +43,7 @@ const euro = (n: number) => n.toLocaleString("it-IT", { style: "currency", curre
 function CrmPage() {
   const leads = useCrm();
   const [openId, setOpenId] = useState<string | null>(null);
+  const [mobileOnly, setMobileOnly] = useState(false);
   const [dragOver, setDragOver] = useState<Stage | null>(null);
   const [bulk, setBulk] = useState<{ total: number; done: number } | null>(null);
   const [sendingId, setSendingId] = useState<string | null>(null);
@@ -120,6 +123,10 @@ function CrmPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-2 text-sm font-semibold">
+            <Switch checked={mobileOnly} onCheckedChange={setMobileOnly} />
+            Solo Cellulari / WhatsApp sicuro
+          </label>
           <span className="text-xs text-muted-foreground">email oggi {emailsSentToday()}/{EMAIL_DAILY_LIMIT}</span>
           <Button variant="outline" disabled={!user || !bulkCount || !!bulk || !!sendingId} title={user ? undefined : "Accedi per inviare email"} onClick={sendBulk}>
             <Send className="h-4 w-4" />{bulk ? `Invio ${bulk.done}/${bulk.total}…` : `Invia email (${bulkCount})`}
@@ -138,7 +145,7 @@ function CrmPage() {
       ) : (
         <div className="mt-6 flex snap-x gap-4 overflow-x-auto pb-4">
           {STAGES.map((s) => {
-            const col = leads.filter((l) => l.stage === s.id);
+            const col = leads.filter((l) => l.stage === s.id && (!mobileOnly || !!whatsappSafe(l)));
             return (
               <section
                 key={s.id}
@@ -166,6 +173,12 @@ function CrmPage() {
                         {l.value ? <span className="shrink-0 rounded-full bg-accent px-2 text-xs font-semibold text-accent-foreground">{euro(l.value)}</span> : null}
                       </div>
                       <p className="mt-0.5 text-xs text-muted-foreground">{l.category} · {l.city}</p>
+                      {whatsappSafe(l) && (
+                        <div className="mt-1 flex flex-wrap items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                          <WhatsappSafeBadge lead={l} />
+                          <a href={whatsappUrl(l)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full bg-whatsapp px-2 py-0.5 text-xs font-semibold text-whatsapp-foreground" aria-label={`WhatsApp a ${l.name}`}><MessageCircle className="h-3 w-3" />WhatsApp</a>
+                        </div>
+                      )}
                       {l.followUp && (
                         <p className="mt-2 flex items-center gap-1 text-xs text-primary">
                           <Bell className="h-3 w-3" />{new Date(l.followUp).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" })}

@@ -5,9 +5,10 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { WhatsappSafeBadge } from "@/components/WhatsappSafeBadge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CATEGORIES, distanceKm, hasNoReviews, isHotLead, leadScore, mapsUrl, whatsappUrl, type Category, type Lead } from "@/lib/leads-data";
+import { CATEGORIES, distanceKm, hasNoReviews, isHotLead, leadScore, mapsUrl, whatsappSafe, whatsappUrl, type Category, type Lead } from "@/lib/leads-data";
 import { crm, useCrm, emailsCsv } from "@/lib/crm-store";
 import { enrichLeadContacts } from "@/lib/enrich.functions";
 
@@ -45,6 +46,7 @@ function LeadFinder() {
   const [cats, setCats] = useState<Category[]>([]);
   const [noSite, setNoSite] = useState(true);
   const [phoneOnly, setPhoneOnly] = useState(false);
+  const [mobileOnly, setMobileOnly] = useState(false);
   const [minReviews, setMinReviews] = useState("0");
   const [sort, setSort] = useState<"distance" | "reviews" | "score">("score");
   const [view, setView] = useState<"list" | "map">("list");
@@ -76,7 +78,7 @@ function LeadFinder() {
       setLeads(applySiteCache(s.leads)); setCenter(s.center); setCity(s.city);
       setSearchRadius(s.searchRadius); setSearched(true);
       if (s.filters) {
-        setNoSite(s.filters.noSite); setPhoneOnly(s.filters.phoneOnly);
+        setNoSite(s.filters.noSite); setPhoneOnly(s.filters.phoneOnly); setMobileOnly(!!s.filters.mobileOnly);
         setMinReviews(s.filters.minReviews); setSort(s.filters.sort); setView(s.filters.view);
       }
     }
@@ -86,8 +88,8 @@ function LeadFinder() {
   useEffect(() => {
     if (!user || restoredUserId !== user.id || !searched || loading) return;
     saveSnapshot({ query, radius, cats, city, center, searchRadius, leads, userId: user.id,
-      filters: { noSite, phoneOnly, minReviews, sort, view } });
-  }, [user?.id, restoredUserId, searched, loading, query, radius, cats, city, center, searchRadius, leads, noSite, phoneOnly, minReviews, sort, view]);
+      filters: { noSite, phoneOnly, mobileOnly, minReviews, sort, view } });
+  }, [user?.id, restoredUserId, searched, loading, query, radius, cats, city, center, searchRadius, leads, noSite, phoneOnly, mobileOnly, minReviews, sort, view]);
 
   const results = useMemo(() => leads
       .map((l) => ({ ...l, distance: distanceKm(center, l), score: leadScore(l) }))
@@ -95,9 +97,10 @@ function LeadFinder() {
       .filter((l) => !cats.length || cats.includes(l.category))
       .filter((l) => !noSite || !l.website)
       .filter((l) => !phoneOnly || l.phone)
+      .filter((l) => !mobileOnly || !!whatsappSafe(l))
       .filter((l) => hasNoReviews(l) || l.reviews >= Number(minReviews))
       .sort((a, b) => (sort === "distance" ? a.distance - b.distance : sort === "reviews" ? b.reviews - a.reviews : b.score - a.score)),
-    [leads, center, radius, searchRadius, cats, noSite, phoneOnly, minReviews, sort]);
+    [leads, center, radius, searchRadius, cats, noSite, phoneOnly, mobileOnly, minReviews, sort]);
 
   // A website check costs a paid web lookup, so it never runs by itself: you
   // start it, it covers at most SITE_CHECK_MAX businesses, and every result is
@@ -243,6 +246,10 @@ function LeadFinder() {
             <Switch checked={phoneOnly} onCheckedChange={setPhoneOnly} />
             Solo con telefono
           </label>
+          <label className="flex items-center gap-2 text-sm font-semibold">
+            <Switch checked={mobileOnly} onCheckedChange={setMobileOnly} />
+            Solo Cellulari / WhatsApp sicuro
+          </label>
           <Select value={minReviews} onValueChange={setMinReviews} disabled={leads.some(hasNoReviews)}>
             <SelectTrigger className="h-8 w-40 text-sm"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -329,6 +336,7 @@ function LeadCard({ lead, distance, saved, onUpdate }: { lead: Lead; distance: n
         <div className="min-w-0">
           <h3 className="text-lg font-semibold"><a href={mapsUrl(lead)} target="_blank" rel="noreferrer" className="hover:underline">{lead.name}</a></h3>
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{lead.category}</p>
+          <div className="mt-1 flex flex-wrap gap-1"><WhatsappSafeBadge lead={lead} /></div>
           {isHotLead(lead) && <span className="mt-1 inline-block rounded-full bg-warning/15 px-2 py-0.5 text-xs font-bold text-warning">🔥 Lead caldo</span>}
         </div>
         {lead.website ? (

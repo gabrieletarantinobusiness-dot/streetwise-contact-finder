@@ -3,6 +3,7 @@ import { CATEGORIES, type Category, type Lead } from "./leads-data";
 export interface SearchFilters {
   noSite: boolean;
   phoneOnly: boolean;
+  mobileOnly?: boolean;
   minReviews: string;
   sort: "distance" | "reviews" | "score";
   view: "list" | "map";
@@ -49,6 +50,7 @@ export function loadSnapshot(userId?: string): SearchSnapshot | null {
     const filters: SearchFilters = {
       noSite: s.filters?.noSite !== false,
       phoneOnly: s.filters?.phoneOnly === true,
+      ...(s.filters?.mobileOnly === true ? { mobileOnly: true } : {}),
       minReviews: ["0", "10", "25", "50"].includes(s.filters?.minReviews ?? "") ? String(s.filters?.minReviews) : "0",
       sort: s.filters?.sort === "distance" || s.filters?.sort === "reviews" ? s.filters.sort : "score",
       view: s.filters?.view === "map" ? "map" : "list",
