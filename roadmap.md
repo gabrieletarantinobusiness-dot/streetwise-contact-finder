@@ -3,6 +3,7 @@
 - [x] Verify signed-in OSM search and CRM save/read-back: Palermo returned 1189 results (backup free Overpass server added), lead saved to cloud and read back in a fresh browser.
 - [x] Super Pro Engine site preview: sector palettes, glass bento layout, real-data social proof, Cal.com booking in navbar+hero, floating chat (Typebot or rule-based), ZIP includes engine settings; 69 tests pass, booking and chat verified in browser.
 - [x] Send authorized owner test email directly via Brevo; provider confirmed delivered. Preview payload validated, local preview rendered, 15 email tests passed. Public preview URL is unavailable until app publication.
+- [x] Free PagineGialle directory search (town + category, phones, WhatsApp, listed website), saved to CRM and previewable; parser tested on a real Palermo page.
 - [ ] Verify CRM green-button real send and add persistent delivery status / server quota: blocked by paused Lovable Cloud database and auth; migration was not applied.
 - Vercel publication deferred by user; excluded from the current request.
 - [x] Finish ZIP export on CRM cards, lead details and previews; authenticated CRM and preview downloads verified, ZIP contents checked, mobile placement confirmed, 4 tests passed.

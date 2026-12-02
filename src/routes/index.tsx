@@ -7,12 +7,13 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CATEGORIES, distanceKm, isHotLead, leadScore, mapsUrl, whatsappUrl, type Category, type Lead } from "@/lib/leads-data";
+import { CATEGORIES, distanceKm, hasNoReviews, isHotLead, leadScore, mapsUrl, whatsappUrl, type Category, type Lead } from "@/lib/leads-data";
 import { crm, useCrm, emailsCsv } from "@/lib/crm-store";
 import { enrichLeadContacts } from "@/lib/enrich.functions";
 
 import { useServerFn } from "@tanstack/react-start";
 import { searchPlaces } from "@/lib/places.functions";
+import { searchDirectory } from "@/lib/directory.functions";
 import { verifyWebsite } from "@/lib/website.functions";
 import { applySiteCache, CONTACT_RUN_MAX, pendingSiteChecks, rememberSiteCheck, SITE_CHECK_MAX } from "@/lib/site-cache";
 import { loadSnapshot, saveSnapshot, validSearchRadius } from "@/lib/search-cache";
@@ -55,6 +56,8 @@ function LeadFinder() {
   const [searchRadius, setSearchRadius] = useState(15);
   const { user, ready } = useSearchAuth();
   const findPlaces = useServerFn(searchPlaces);
+  const findDirectory = useServerFn(searchDirectory);
+  const [source, setSource] = useState<"osm" | "pg">("pg");
   const requestId = useRef(0);
   const saved = useCrm();
   const savedIds = useMemo(() => new Set(saved.map((s) => s.id)), [saved]);
@@ -92,7 +95,7 @@ function LeadFinder() {
       .filter((l) => !cats.length || cats.includes(l.category))
       .filter((l) => !noSite || !l.website)
       .filter((l) => !phoneOnly || l.phone)
-      .filter((l) => l.source === "osm" || l.reviews >= Number(minReviews))
+      .filter((l) => hasNoReviews(l) || l.reviews >= Number(minReviews))
       .sort((a, b) => (sort === "distance" ? a.distance - b.distance : sort === "reviews" ? b.reviews - a.reviews : b.score - a.score)),
     [leads, center, radius, searchRadius, cats, noSite, phoneOnly, minReviews, sort]);
 
@@ -126,7 +129,10 @@ function LeadFinder() {
     const id = ++requestId.current;
     setLoading(true); setError(""); setLeads([]); setSearched(false); setMail(null);
     try {
-      const result = await findPlaces({ data: { query, radius: Number(radius) as 5 | 10 | 15 | 30, categories: cats } });
+      const result = source === "pg"
+        ? await findDirectory({ data: { query, categories: cats } })
+        : await findPlaces({ data: { query, radius: Number(radius) as 5 | 10 | 15 | 30, categories: cats } });
+      if ("partial" in result && result.partial) toast.info("Alcune pagine di PagineGialle non hanno risposto: risultati parziali.");
       if (requestId.current !== id) return;
       const withCache = applySiteCache(result.leads);
       setMinReviews("0"); if (result.truncated) toast.info("Mostrati i primi 1500 risultati: riduci il raggio per una zona più precisa.");
@@ -191,7 +197,7 @@ function LeadFinder() {
         <h1 className="text-3xl font-bold md:text-4xl">
           Trova clienti <span className="text-primary">senza sito web</span>
         </h1>
-        <p className="mt-1 text-muted-foreground">Dati © OpenStreetMap contributors · ODbL · sito non indicato ≠ sito inesistente.</p>
+        <p className="mt-1 text-muted-foreground">{source === "pg" ? "Dati dall'elenco pubblico PagineGialle" : "Dati © OpenStreetMap contributors · ODbL"} · ricerca gratuita · sito non indicato ≠ sito inesistente.</p>
          {ready && !user && <SearchAccess />}
          {user && <Button variant="link" className="mt-2" onClick={() => { void supabase.auth.signOut(); }}>Esci</Button>}
 
@@ -200,7 +206,14 @@ function LeadFinder() {
             <MapPin className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input aria-label="Città, provincia o CAP" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Città, provincia o CAP" className="h-11 border-0 pl-9 shadow-none focus-visible:ring-0" />
           </div>
-          <Select value={radius} onValueChange={(value) => { if (value) setRadius(validSearchRadius(value, radius)); }}>
+          <Select value={source} onValueChange={(v) => { if (v === "osm" || v === "pg") setSource(v); }}>
+            <SelectTrigger aria-label="Fonte dei dati" className="h-11 sm:w-44"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="pg">PagineGialle</SelectItem>
+              <SelectItem value="osm">OpenStreetMap</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={radius} disabled={source === "pg"} onValueChange={(value) => { if (value) setRadius(validSearchRadius(value, radius)); }}>
             <SelectTrigger className="h-11 sm:w-32"><SelectValue /></SelectTrigger>
             <SelectContent>
               {["5", "10", "15", "30"].map((r) => <SelectItem key={r} value={r}>{r} km</SelectItem>)}
@@ -230,10 +243,10 @@ function LeadFinder() {
             <Switch checked={phoneOnly} onCheckedChange={setPhoneOnly} />
             Solo con telefono
           </label>
-          <Select value={minReviews} onValueChange={setMinReviews} disabled={leads.some(l => l.source === "osm")}>
+          <Select value={minReviews} onValueChange={setMinReviews} disabled={leads.some(hasNoReviews)}>
             <SelectTrigger className="h-8 w-40 text-sm"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="0">{leads.some(l => l.source === "osm") ? "Recensioni non disponibili" : "Tutte le recensioni"}</SelectItem>
+              <SelectItem value="0">{leads.some(hasNoReviews) ? "Recensioni non disponibili" : "Tutte le recensioni"}</SelectItem>
               <SelectItem value="10">10+ recensioni</SelectItem>
               <SelectItem value="25">25+ recensioni</SelectItem>
               <SelectItem value="50">50+ recensioni</SelectItem>
@@ -266,7 +279,7 @@ function LeadFinder() {
                 <SelectContent>
                   <SelectItem value="score">Più promettenti</SelectItem>
                   <SelectItem value="distance">Più vicine</SelectItem>
-                  {!leads.some(l => l.source === "osm") && <SelectItem value="reviews">Più recensioni</SelectItem>}
+                  {!leads.some(hasNoReviews) && <SelectItem value="reviews">Più recensioni</SelectItem>}
                 </SelectContent>
               </Select>
             )}
@@ -330,7 +343,7 @@ function LeadCard({ lead, distance, saved, onUpdate }: { lead: Lead; distance: n
         <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />{lead.address} · {distance.toFixed(1)} km
       </p>
       <a href={mapsUrl(lead)} target="_blank" rel="noreferrer" className="mt-1 flex items-center gap-1 text-sm hover:underline">
-        {lead.source === "osm" ? <span className="text-muted-foreground">Scheda OpenStreetMap · recensioni non disponibili</span> : <>
+        {hasNoReviews(lead) ? <span className="text-muted-foreground">{lead.source === "pg" ? "Scheda PagineGialle" : "Scheda OpenStreetMap"} · recensioni non disponibili</span> : <>
           <Star className="h-3.5 w-3.5 fill-warning text-warning" />
           <span className="font-semibold">{lead.rating}</span>
           <span className="text-muted-foreground">({lead.reviews} recensioni · dati salvati)</span></>}

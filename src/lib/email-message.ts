@@ -118,7 +118,7 @@ export function emailDraft(l: Lead, previewUrl: string, variant = emailVariantIn
     s: l.rating.toLocaleString("it-IT"),
     who: owner ? ` ${owner}` : "",
   };
-  const paragraphs = l.source === "osm"
+  const paragraphs = l.source
     ? [`Buongiorno${x.who},`, `ho trovato ${x.n} su OpenStreetMap a ${x.c}. Ho preparato una bozza gratuita del vostro sito: potete guardarla senza impegno. I dati non presenti nella scheda sono esempi da personalizzare insieme.`, ["Se vi interessa, rispondete a questa email.", "Mi piacerebbe sapere cosa ne pensate.", "La bozza è un punto di partenza, non richiede alcun pagamento.", "Possiamo adattarla ai vostri contenuti e contatti."][v % 4] ?? "Fatemi sapere."]
     : (BODIES[v]?.(x) ?? []);
   const subject = SUBJECTS[v]?.(x) ?? `Una bozza per ${x.n}`;

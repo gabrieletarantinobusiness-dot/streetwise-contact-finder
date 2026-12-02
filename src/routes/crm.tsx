@@ -222,7 +222,7 @@ function LeadDetail({ lead, onClose }: { lead: CrmLead; onClose: () => void }) {
         <SheetDescription>{lead.category} · {lead.address}</SheetDescription>
       </SheetHeader>
       <div className="mt-4 grid gap-5 px-4 pb-6">
-        <Button asChild variant="outline"><a href={mapsUrl(lead)} target="_blank" rel="noreferrer"><ExternalLink />{lead.source === "osm" ? "Scheda OpenStreetMap" : "Scheda salvata"}</a></Button>
+        <Button asChild variant="outline"><a href={mapsUrl(lead)} target="_blank" rel="noreferrer"><ExternalLink />{lead.source === "osm" ? "Scheda OpenStreetMap" : lead.source === "pg" ? "Scheda PagineGialle" : "Scheda salvata"}</a></Button>
         <div className="grid grid-cols-2 gap-2">
           <PreviewButton lead={lead} label="Crea anteprima sito" />
           <Button variant="outline" size="sm" onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/anteprima?d=${encodePreview(previewFromLead(lead))}`); toast.success("Link anteprima copiato"); }}><Copy className="h-4 w-4" />Copia link</Button>

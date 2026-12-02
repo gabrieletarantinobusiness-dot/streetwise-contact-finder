@@ -48,6 +48,6 @@ export function personalizedMessage(l: Lead, variant = variantIndex(l)) {
   };
   const v = ((variant % VARIANTS.length) + VARIANTS.length) % VARIANTS.length;
   const neutral = [2, 3, 4, 7, 11, 13, 15, 17, 19];
-  const template = VARIANTS[l.source === "osm" ? (neutral[v % neutral.length] ?? 3) : v];
+  const template = VARIANTS[l.source ? (neutral[v % neutral.length] ?? 3) : v];
   return `${template?.(x) ?? `${x.hi} ${x.n}, posso mostrarvi una bozza gratuita del vostro sito?`} ${CLOSINGS[(h >>> 3) % CLOSINGS.length] ?? "Un saluto!"}`;
 }

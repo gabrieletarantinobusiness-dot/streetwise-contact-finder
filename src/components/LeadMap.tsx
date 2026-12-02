@@ -34,7 +34,7 @@ export default function LeadMap({ leads, center }: { leads: Lead[]; center: { la
       const esc = (s: string) => s.replace(/[<>&"]/g, "");
       L.marker([l.lat, l.lng], { icon })
         .bindPopup(
-          `<strong>${esc(l.name)}</strong><br/>${esc(l.category)}<br/>${esc(l.address)}<br/>${l.source === "osm" ? "OpenStreetMap" : "Dati salvati"}<br/>${
+          `<strong>${esc(l.name)}</strong><br/>${esc(l.category)}<br/>${esc(l.address)}<br/>${l.source === "osm" ? "OpenStreetMap" : l.source === "pg" ? "PagineGialle" : "Dati salvati"}<br/>${
             l.website ? "Ha già un sito" : "<b>Sito non indicato</b>"
           }${l.phone ? `<br/><a href="tel:${l.phone.replace(/\s/g, "")}">${esc(l.phone)}</a>` : ""}`,
         )

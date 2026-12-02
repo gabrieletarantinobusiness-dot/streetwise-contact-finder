@@ -43,14 +43,14 @@ async function overpass<T>(body: string): Promise<T> {
   throw last;
 }
 
-export async function searchOsm(data: { query: string; radius: number; categories: Category[] }) {
-  const geo = await cached(`geo:${data.query.toLowerCase()}`, () => {
+export function geocode(query: string) {
+  return cached(`geo:${query.toLowerCase()}`, () => {
     const task = geoQueue.then(async () => {
       const wait = 1100 - (Date.now() - lastGeo);
       if (wait > 0) await new Promise(r => setTimeout(r, wait));
       lastGeo = Date.now();
       const url = new URL('https://nominatim.openstreetmap.org/search');
-      url.search = new URLSearchParams({ q: data.query, format: 'jsonv2', countrycodes: 'it', limit: '1', 'accept-language': 'it' }).toString();
+      url.search = new URLSearchParams({ q: query, format: 'jsonv2', countrycodes: 'it', limit: '1', 'accept-language': 'it' }).toString();
       const rows = await read<{ lat: string; lon: string; display_name: string }[]>(url.href);
       const first = rows[0]; if (!first) throw new Error('Località non trovata in OpenStreetMap. Prova con città e provincia.');
       const center = { lat: Number(first.lat), lng: Number(first.lon) };
@@ -59,6 +59,10 @@ export async function searchOsm(data: { query: string; radius: number; categorie
     });
     geoQueue = task.catch(() => {}); return task;
   });
+}
+
+export async function searchOsm(data: { query: string; radius: number; categories: Category[] }) {
+  const geo = await geocode(data.query);
   return cached(`search:${JSON.stringify([geo.center,data.radius,[...data.categories].sort()])}`, async () => {
     const result = await overpass<{ elements: OsmElement[]; remark?: string }>(
       new URLSearchParams({ data: osmSearchQuery(geo.center, data.radius, data.categories) }).toString());

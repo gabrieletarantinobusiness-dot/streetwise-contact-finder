@@ -31,7 +31,9 @@ export interface Lead {
   phone?: string | undefined;
   website?: string | undefined;
   placeId?: string;
-  source?: 'osm';
+  source?: 'osm' | 'pg';
+  // PagineGialle listing page (source 'pg').
+  listingUrl?: string;
   osmId?: string;
   googleMapsUri?: string;
   rating: number;
@@ -89,6 +91,7 @@ export function resolveCity(q: string): string | null {
 }
 
 export function mapsUrl(l: Lead) {
+  if (l.source === 'pg' && l.listingUrl?.startsWith('https://www.paginegialle.it/')) return l.listingUrl;
   if (l.osmId && /^osm:(node|way|relation):\d+$/.test(l.osmId)) return `https://www.openstreetmap.org/${l.osmId.split(':').slice(1).join('/')}`;
   if (l.googleMapsUri?.startsWith("https://") && ["www.google.com", "maps.google.com", "maps.app.goo.gl"].includes(new URL(l.googleMapsUri).hostname)) return l.googleMapsUri;
   // With a Place ID, Google resolves the exact business; the query text is only a
@@ -100,6 +103,9 @@ export function mapsUrl(l: Lead) {
 
 // Sales priority: no website is the core requirement, then reviews prove the
 // business is active, rating proves quality, and a phone number makes it reachable.
+// Directory and OSM listings carry no review counts.
+export const hasNoReviews = (l: Lead) => l.source === 'osm' || l.source === 'pg';
+
 export function leadScore(l: Lead): number {
   let s = 0;
   if (!l.website) s += 40;
