@@ -7,5 +7,5 @@ export function outreachPayload(lead: Lead, origin: string) {
   const url = new URL('/anteprima', origin);
   url.searchParams.set('d', encodePreview(previewFromLead(lead)));
   const draft = emailDraft(lead, url.href);
-  return { ...draft, html: htmlFromText(draft.text, url.href, lead.name) };
+  return { ...draft, previewUrl: url.href, html: htmlFromText(draft.text, url.href, lead.name) };
 }

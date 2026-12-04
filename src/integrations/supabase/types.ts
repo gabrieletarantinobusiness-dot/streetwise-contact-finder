@@ -36,6 +36,31 @@ export type Database = {
         }
         Relationships: []
       }
+      email_sends: {
+        Row: {
+          id: string
+          lead_id: string
+          recipient: string
+          sent_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          lead_id: string
+          recipient: string
+          sent_at?: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          lead_id?: string
+          recipient?: string
+          sent_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

@@ -19,7 +19,7 @@ import { encodePreview, previewFromLead } from '@/lib/site-preview';
 import { ContactDiscovery } from '@/components/ContactDiscovery';
 import { useSearchAuth } from '@/components/AuthProvider';
 import { sendOutreachEmail } from '@/lib/email.functions';
-import { EMAIL_DAILY_LIMIT, emailDraft, emailVariantIndex, htmlFromText, nextEmailVariant } from '@/lib/email-message';
+import { EMAIL_DAILY_LIMIT, emailDraft, emailVariantIndex, nextEmailVariant } from '@/lib/email-message';
 import { emailsSentToday, recordEmailsSent, remainingEmailsToday } from '@/lib/email-quota';
 import { outreachPayload } from '@/lib/outreach-payload';
 import { fetchPlaceDetails } from '@/lib/place-details.functions';
@@ -73,7 +73,8 @@ function CrmPage() {
     sending.current = true;
     setSendingId(lead.id);
     try {
-      const data = outreachPayload(lead, window.location.origin);
+      const p = outreachPayload(lead, window.location.origin);
+      const data = { leadId: lead.id, to: p.to, subject: p.subject, text: p.text, previewUrl: p.previewUrl };
       await sendEmail({ data });
       recordEmailsSent(1);
       setLeft(remainingEmailsToday());
@@ -99,7 +100,7 @@ function CrmPage() {
       const url = previewUrl(l);
       const d = emailDraft(l, url);
       try {
-        await sendEmail({ data: { to: d.to, subject: d.subject, text: d.text, html: htmlFromText(d.text, url, l.name) } });
+        await sendEmail({ data: { leadId: l.id, to: d.to, subject: d.subject, text: d.text, previewUrl: url } });
         crm.update(l.id, { emailSentAt: new Date().toISOString() });
         recordEmailsSent(1);
         ok++;
@@ -323,7 +324,7 @@ function EmailPanel({ lead }: { lead: CrmLead }) {
     if (left < 1) { toast.error(`Hai già inviato ${EMAIL_DAILY_LIMIT} email oggi: riprova domani.`); return; }
     setBusy(true);
     try {
-      await sendEmail({ data: { to, subject: draft.subject, text: draft.text, html: htmlFromText(draft.text, previewUrl(lead), lead.name) } });
+      await sendEmail({ data: { leadId: lead.id, to, subject: draft.subject, text: draft.text, previewUrl: previewUrl(lead) } });
       recordEmailsSent(1);
       setLeft(remainingEmailsToday());
       crm.update(lead.id, { emailSentAt: new Date().toISOString() });

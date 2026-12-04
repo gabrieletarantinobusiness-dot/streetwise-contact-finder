@@ -1,7 +1,9 @@
 import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { z } from 'zod';
+import { getRequest } from '@tanstack/react-start/server';
 import { firecrawlFetch } from './firecrawl-fetch';
+import { EMAIL_DAILY_LIMIT, htmlFromText } from './email-message';
 
 const GATEWAY = 'https://connector-gateway.lovable.dev/brevo';
 
@@ -42,19 +44,39 @@ async function pickSender() {
   return { email: sender.email, name: raw && raw !== 'None' ? raw : 'Siti web per attività locali' };
 }
 
+// The server builds the HTML itself (escaped) and only sends to an address
+// saved on one of the caller's own CRM leads, within a server-side daily cap.
 export const sendOutreachEmail = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) =>
     z
       .object({
+        leadId: z.string().trim().min(1).max(300),
         to: z.string().trim().max(200).refine((v) => EMAIL_RE.test(v), 'Indirizzo email non valido'),
         subject: z.string().trim().min(3).max(150),
         text: z.string().trim().min(10).max(4000),
-        html: z.string().trim().min(10).max(30000),
+        previewUrl: z.string().trim().max(20000).url(),
       })
       .parse(input),
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    const preview = new URL(data.previewUrl);
+    const origin = new URL(getRequest().url).origin;
+    if (preview.origin !== origin || preview.pathname !== '/anteprima') throw new Error("Link all'anteprima non valido.");
+
+    const { data: row, error } = await supabase.from('crm_leads').select('data').eq('user_id', userId).eq('lead_id', data.leadId).maybeSingle();
+    if (error) { console.error('crm lead lookup', error); throw new Error('Lead non trovato nel CRM.'); }
+    const lead = row?.data as { name?: unknown; emails?: unknown } | undefined;
+    const emails = Array.isArray(lead?.emails) ? lead.emails.filter((e): e is string => typeof e === 'string').map((e) => e.trim().toLowerCase()) : [];
+    if (!lead || !emails.includes(data.to.toLowerCase())) throw new Error("Puoi inviare solo agli indirizzi salvati sul lead nel CRM.");
+    const name = typeof lead.name === 'string' ? lead.name.slice(0, 200) : 'la vostra attività';
+
+    const since = new Date(); since.setUTCHours(0, 0, 0, 0);
+    const { count, error: countErr } = await supabase.from('email_sends').select('id', { count: 'exact', head: true }).eq('user_id', userId).gte('sent_at', since.toISOString());
+    if (countErr) { console.error('email quota', countErr); throw new Error('Impossibile verificare il limite giornaliero.'); }
+    if ((count ?? 0) >= EMAIL_DAILY_LIMIT) throw new Error(`Limite di ${EMAIL_DAILY_LIMIT} email raggiunto: riprova domani.`);
+
     const sender = await pickSender();
     const res = await brevoFetch('/smtp/email', {
       method: 'POST',
@@ -62,15 +84,15 @@ export const sendOutreachEmail = createServerFn({ method: 'POST' })
         sender: { name: sender.name, email: sender.email },
         to: [{ email: data.to }],
         subject: data.subject,
-        htmlContent: data.html,
+        htmlContent: htmlFromText(data.text, preview.href, name),
         textContent: data.text,
       }),
     });
     if (!res.ok) {
-      const body = await res.text();
-      console.error(`Brevo send [${res.status}]: ${body}`);
-      throw new Error(`Brevo ha rifiutato l'invio (${res.status}): ${body.slice(0, 180)}`);
+      console.error(`Brevo send [${res.status}]: ${await res.text()}`);
+      throw new Error(`Brevo ha rifiutato l'invio (${res.status}).`);
     }
+    await supabase.from('email_sends').insert({ user_id: userId, lead_id: data.leadId, recipient: data.to });
     const json = (await res.json().catch(() => ({}))) as { messageId?: string };
     return { ok: true as const, messageId: typeof json.messageId === 'string' ? json.messageId : null };
   });

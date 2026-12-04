@@ -31,12 +31,12 @@ export default function LeadMap({ leads, center }: { leads: Lead[]; center: { la
         html: `<div class="lead-pin ${l.website ? "has-site" : "no-site"}"></div>`,
         iconSize: [18, 18],
       });
-      const esc = (s: string) => s.replace(/[<>&"]/g, "");
+      const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c);
       L.marker([l.lat, l.lng], { icon })
         .bindPopup(
           `<strong>${esc(l.name)}</strong><br/>${esc(l.category)}<br/>${esc(l.address)}<br/>${l.source === "osm" ? "OpenStreetMap" : l.source === "pg" ? "PagineGialle" : "Dati salvati"}<br/>${
             l.website ? "Ha già un sito" : "<b>Sito non indicato</b>"
-          }${l.phone ? `<br/><a href="tel:${l.phone.replace(/\s/g, "")}">${esc(l.phone)}</a>` : ""}`,
+          }${l.phone ? `<br/><a href="tel:${l.phone.replace(/[^\d+]/g, "")}">${esc(l.phone)}</a>` : ""}`,
         )
         .on("click", () => window.open(mapsUrl(l), "_blank", "noopener,noreferrer"))
         .addTo(currentLayer);
