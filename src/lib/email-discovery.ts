@@ -11,11 +11,15 @@ export interface EmailDiscoveryResult {
 
 const normalize = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
-/** Accept only results that actually mention the full business name. */
+/** Accept the full name or a close listing title retaining every distinctive name token. */
 export function isLeadResult(result: SearchResult, name: string): boolean {
   const business = normalize(name);
   const haystack = normalize(`${result.title} ${result.content} ${result.url.replace(/[-_/]/g, ' ')}`);
-  return business.length >= 4 && haystack.includes(business);
+  if (business.length < 4) return false;
+  if (haystack.includes(business)) return true;
+  const generic = new Set(['a', 'di', 'del', 'della', 'dei', 'da', 'e', 'il', 'lo', 'la', 'i', 'gli', 'le', 'ristorante', 'ristoranti', 'pizzeria', 'pizzerie', 'pizza', 'bar', 'cafe', 'caffetteria', 'cucina', 'trattoria', 'hotel', 'srl', 'snc', 'societa']);
+  const distinctive = business.split(' ').filter(token => token.length >= 3 && !generic.has(token));
+  return distinctive.length >= 2 && distinctive.every(token => haystack.split(' ').includes(token));
 }
 
 /** Search providers can return arbitrary URLs: fetch only public HTTPS pages. */

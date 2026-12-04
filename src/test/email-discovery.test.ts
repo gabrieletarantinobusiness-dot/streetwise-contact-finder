@@ -13,6 +13,12 @@ describe('no-card email discovery', () => {
     expect(emailsInResults(results)).toEqual([{ email: 'info@pizzeriabella.it', source: 'https://pizzeriabella.it/contatti' }]);
   });
 
+  it('accepts a shortened directory title while rejecting another business', () => {
+    const tripadvisor = { url: 'https://www.tripadvisor.com/Restaurant_Review-Mercato_Maqueda', title: 'MERCATO MAQUEDA - CUCINA & VINO, Palermo', content: 'Email (sanbon26@yahoo.it)' };
+    expect(isLeadResult(tripadvisor, 'Mercato Maqueda Cucina Pizza e Vino')).toBe(true);
+    expect(isLeadResult(tripadvisor, 'Mercato del Capo')).toBe(false);
+  });
+
   it('rejects irrelevant results and non-public page addresses', () => {
     expect(isLeadResult({ url: 'https://x.it', title: 'Altra attività', content: '' }, 'Pizzeria Bella')).toBe(false);
     expect(publicHttpsUrl('http://pizzeriabella.it')).toBeUndefined();
