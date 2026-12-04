@@ -12,6 +12,13 @@ describe("site export", () => {
     expect(out).toContain("export default PreviewPage;");
   });
 
+  it("keeps the lost-revenue pitch out of the client site", () => {
+    const out = standalonePage(readFileSync("src/routes/anteprima.tsx", "utf8"));
+    expect(out).not.toContain("Clienti persi senza sito");
+    expect(out).not.toContain("Voglio recuperarli");
+    expect(out).toContain("SERVIZI");
+  });
+
   it("includes the AI content schema and its dependency in the standalone project", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ blob: async () => new window.Blob(["image"]) })));
     const { blob } = await buildSiteZip("Nonna Marì", "encoded-data");

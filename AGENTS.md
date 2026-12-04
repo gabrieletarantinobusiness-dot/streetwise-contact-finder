@@ -27,6 +27,6 @@
 - Site previews get AI-written services, menu/prices, story and FAQ (ai-content.server.ts, Lovable AI Gateway) generated once on the first explicit preview open from the CRM and cached on the lead (aiContent); without it the generic sector texts remain.
 - WhatsApp-safe = number listed as WhatsApp by the directory (Lead.whatsapp, 'verificato') or an Italian mobile starting with 3; landlines never qualify (whatsappSafe in leads-data.ts, shared by search and CRM filters).
 - Phone mockups are drawn client-side on a canvas (src/lib/mockup.ts) with bundled theme photos, so they cost nothing and avoid cross-origin image tainting.
-- Lost-customer estimates come from estimateLocalDemand (site-preview.ts): town population table × per-category search rate, ~20 nearby competitors, 40% lost, 15% conversion; the top pitch box is stripped from client ZIP exports.
+- Lost-customer estimates come from estimateLocalDemand (site-preview.ts): town population table × per-category search rate, ~20 nearby competitors, 40% lost, 15% conversion; the pitch box sits mid-page (between story and services, never at the top) and is stripped from client ZIP exports.
 - Instagram DM uses ig.me/m/<handle> parsed from Lead.instagram (src/lib/instagram.ts); the pitch is copied to the clipboard on click since Instagram links cannot prefill text.
 - Province sweep (index.tsx runSweep) lists comuni via Overpass (listProvinceTowns), runs free PG + OSM searches per town sequentially and merges with mergeLeads (src/lib/sweep.ts: same phone or same name+town = duplicate); no paid source.
