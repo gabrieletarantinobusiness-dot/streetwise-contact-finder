@@ -23,6 +23,8 @@ import { SearchAccess } from "@/components/SearchAccess";
 import { useSearchAuth } from "@/components/AuthProvider";
 import { supabase } from "@/integrations/supabase/client";
 import { ContactDiscovery } from '@/components/ContactDiscovery';
+import { findLeadEmailsFree } from '@/lib/free-emails.functions';
+import { discoverLeadEmailAutomatically } from '@/lib/auto-email';
 
 const LeadMap = lazy(() => import("@/components/LeadMap"));
 
@@ -369,9 +371,22 @@ function LeadFinder() {
 }
 
 function LeadCard({ lead, distance, saved, onUpdate }: { lead: Lead; distance: number; saved: boolean; onUpdate: (patch: Partial<Lead>) => void }) {
-  const save = () => {
-    if (crm.add(lead)) toast.success(`${lead.name} salvato nel CRM`);
-    else toast.info("Già presente nel CRM");
+  const { user } = useSearchAuth();
+  const findFree = useServerFn(findLeadEmailsFree);
+  const [autoEmail, setAutoEmail] = useState(false);
+  const save = async () => {
+    const added = crm.add(lead);
+    if (!added && lead.emails?.length) { toast.info("Già presente nel CRM, con email"); return; }
+    toast.success(added ? `${lead.name} salvato nel CRM · ricerca email automatica` : "Riprovo la ricerca email automatica");
+    if (!user) { toast.info("Accedi per avviare la ricerca email automatica"); return; }
+    setAutoEmail(true);
+    const result = await discoverLeadEmailAutomatically(lead, findFree);
+    if (result.patch) onUpdate(result.patch);
+    setAutoEmail(false);
+    if (result.status === 'found') toast.success(`${result.patch?.emails?.length ?? 0} email pubblicata salvata con fonte`);
+    else if (result.status === 'none') toast.info("Nessuna email pubblicata trovata per questo lead");
+    else if (result.status === 'quota') toast.warning("Limite di 300 ricerche email raggiunto: riprende domani");
+    else if (result.status === 'retry') toast.warning("Servizi non disponibili: la ricerca riprenderà dal CRM");
   };
   return (
     <article onClick={(e) => { if ((e.target as HTMLElement).closest("a, button")) return; window.open(mapsUrl(lead), "_blank", "noopener,noreferrer"); }} className="cursor-pointer flex flex-col rounded-xl border bg-card p-4 shadow-card transition-transform hover:-translate-y-0.5">
@@ -406,8 +421,8 @@ function LeadCard({ lead, distance, saved, onUpdate }: { lead: Lead; distance: n
         <Button asChild size="sm" variant="whatsapp" disabled={!lead.phone} title="Disponibilità WhatsApp non verificata">
           <a href={whatsappUrl(lead)} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" />WhatsApp</a>
         </Button>
-        <Button size="sm" variant={saved ? "secondary" : "default"} onClick={save}>
-          {saved ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}{saved ? "Salvato" : "CRM"}
+        <Button size="sm" variant={saved ? "secondary" : "default"} disabled={autoEmail} onClick={() => void save()}>
+          {saved ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}{autoEmail ? "Cerco email…" : saved ? "Salvato" : "CRM"}
         </Button>
       </div>
       <ContactDiscovery lead={lead} onUpdate={onUpdate} />
