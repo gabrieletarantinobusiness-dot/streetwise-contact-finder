@@ -13,6 +13,8 @@ export const findLeadEmailsFree = createServerFn({ method: 'POST' })
     listingUrl: z.string().url().max(300).optional(),
     facebook: z.string().max(300).optional(),
     instagram: z.string().max(300).optional(),
+    website: z.string().url().max(500).optional(),
+    skipProviders: z.array(z.string().max(80)).max(12).optional(),
   }).parse(input))
   .handler(async ({ data }) => {
     const { findFreeEmails } = await import('./free-emails.server');
@@ -20,5 +22,8 @@ export const findLeadEmailsFree = createServerFn({ method: 'POST' })
       tavilyKey: process.env['TAVILY_API_KEY'],
       firecrawlOwnKey: process.env['FIRECRAWL_API_KEY_1'],
       lovableKey: process.env['LOVABLE_API_KEY'],
+      exaKey: process.env['EXA_CONNECTION_KEY'],
+      serperKey: process.env['UDC_SERPER_API_KEY'],
+      hunterKey: process.env['UDC_HUNTER_API_KEY'],
     });
   });

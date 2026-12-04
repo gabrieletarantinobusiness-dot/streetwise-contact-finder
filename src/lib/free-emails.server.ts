@@ -1,6 +1,7 @@
 import { extractPublishedEmails, type FoundEmail } from './free-emails';
 import {
-  emailsInResults, parseFirecrawlResults, parseTavilyResults, publicHttpsUrl,
+  emailsInResults, parseExaResults, parseFirecrawlResults, parseHunterEmails, parseSerperResults,
+  parseTavilyResults, publicHttpsUrl, websiteDomain,
   type EmailDiscoveryResult, type ProviderAttempt, type ProviderStatus, type SearchResult,
 } from './email-discovery';
 
@@ -8,8 +9,16 @@ const UA = 'Mozilla/5.0 (compatible; LeadHunter/1.0; +https://streetwise-contact
 const cache = new Map<string, { expires: number; value: string[]; ok: boolean }>();
 
 type Fetcher = typeof fetch;
-interface DiscoveryKeys { tavilyKey?: string | undefined; firecrawlOwnKey?: string | undefined; lovableKey?: string | undefined }
+interface DiscoveryKeys {
+  tavilyKey?: string | undefined;
+  firecrawlOwnKey?: string | undefined;
+  lovableKey?: string | undefined;
+  exaKey?: string | undefined;
+  serperKey?: string | undefined;
+  hunterKey?: string | undefined;
+}
 interface ProviderResponse { response: Response; body: unknown }
+interface DiscoveryInput { name: string; city: string; category?: string | undefined; website?: string | undefined; skipProviders?: string[] | undefined }
 
 async function directPage(url: string, fetcher: Fetcher = fetch): Promise<{ emails: string[]; ok: boolean }> {
   const hit = cache.get(url); if (hit && hit.expires > Date.now()) return { emails: hit.value, ok: hit.ok };
@@ -61,6 +70,96 @@ async function providerCall(
   }
 }
 
+function gatewayCall(
+  provider: string,
+  connector: string,
+  connectionKey: string | undefined,
+  keys: DiscoveryKeys,
+  attempts: ProviderAttempt[],
+  fetcher: Fetcher,
+  path: string,
+  init: RequestInit,
+) {
+  if (!connectionKey || !keys.lovableKey) return Promise.resolve(null);
+  return providerCall(provider, attempts, fetcher, `https://connector-gateway.lovable.dev/${connector}${path}`, {
+    ...init,
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${keys.lovableKey}`,
+      'X-Connection-Api-Key': connectionKey,
+      ...init.headers,
+    },
+  });
+}
+
+/** Free account endpoints prevent spending a call when the provider already reports zero quota. */
+async function quotaAllows(
+  provider: string,
+  connector: string,
+  connectionKey: string | undefined,
+  keys: DiscoveryKeys,
+  attempts: ProviderAttempt[],
+  fetcher: Fetcher,
+  path: string,
+  remaining: (body: unknown) => number,
+): Promise<boolean> {
+  if (!connectionKey || !keys.lovableKey) return false;
+  try {
+    const response = await fetcher(`https://connector-gateway.lovable.dev/${connector}${path}`, {
+      headers: { Authorization: `Bearer ${keys.lovableKey}`, 'X-Connection-Api-Key': connectionKey },
+      signal: AbortSignal.timeout(15000), redirect: 'manual',
+    });
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => {});
+      attempts.push({ provider, status: statusFor(response.status) });
+      return false;
+    }
+    const body: unknown = await response.json();
+    if (remaining(body) > 0) return true;
+    attempts.push({ provider, status: 'exhausted' });
+    return false;
+  } catch {
+    attempts.push({ provider, status: 'error' });
+    return false;
+  }
+}
+
+async function exaSearch(query: string, name: string, keys: DiscoveryKeys, attempts: ProviderAttempt[], fetcher: Fetcher) {
+  const result = await gatewayCall('Exa', 'exa', keys.exaKey, keys, attempts, fetcher, '/search', {
+    method: 'POST',
+    body: JSON.stringify({ query, type: 'auto', numResults: 5, contents: { text: true } }),
+  });
+  return result ? parseExaResults(result.body, name) : null;
+}
+
+async function serperSearch(query: string, name: string, keys: DiscoveryKeys, attempts: ProviderAttempt[], fetcher: Fetcher) {
+  if (!keys.serperKey) return null;
+  const allowed = await quotaAllows('Serper', 'udc_serper', keys.serperKey, keys, attempts, fetcher, '/account', body => {
+    if (body && typeof body === 'object' && 'balance' in body && typeof body.balance === 'number') return body.balance;
+    return 0;
+  });
+  if (!allowed) return null;
+  const result = await gatewayCall('Serper', 'udc_serper', keys.serperKey, keys, attempts, fetcher, '/search', {
+    method: 'POST', body: JSON.stringify({ q: query, gl: 'it', hl: 'it', num: 5 }),
+  });
+  return result ? parseSerperResults(result.body, name) : null;
+}
+
+async function hunterEmails(website: string | undefined, keys: DiscoveryKeys, attempts: ProviderAttempt[], fetcher: Fetcher): Promise<FoundEmail[] | null> {
+  const domain = websiteDomain(website);
+  if (!domain || !keys.hunterKey) return null;
+  const allowed = await quotaAllows('Hunter', 'udc_hunter', keys.hunterKey, keys, attempts, fetcher, '/v2/account', body => {
+    if (!body || typeof body !== 'object' || !('data' in body) || !body.data || typeof body.data !== 'object' || !('requests' in body.data) || !body.data.requests || typeof body.data.requests !== 'object') return 0;
+    const requests = body.data.requests;
+    if ('credits' in requests && requests.credits && typeof requests.credits === 'object' && 'remaining' in requests.credits && typeof requests.credits.remaining === 'number') return requests.credits.remaining;
+    return 0;
+  });
+  if (!allowed) return null;
+  const query = new URLSearchParams({ domain, limit: '10' }).toString();
+  const result = await gatewayCall('Hunter', 'udc_hunter', keys.hunterKey, keys, attempts, fetcher, `/v2/domain-search?${query}`, { method: 'GET' });
+  return result ? parseHunterEmails(result.body) : null;
+}
+
 async function tavilySearch(query: string, name: string, key: string | undefined, attempts: ProviderAttempt[], fetcher: Fetcher) {
   const provider = key ? 'Tavily (chiave personale)' : 'Tavily gratuito';
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -75,6 +174,7 @@ async function tavilySearch(query: string, name: string, key: string | undefined
 
 function ownFirecrawl(provider: string, attempts: ProviderAttempt[], keys: DiscoveryKeys, fetcher: Fetcher, path: string, body: object) {
   if (!keys.firecrawlOwnKey || !keys.lovableKey) return Promise.resolve(null);
+  if (attempts.some(a => a.provider.startsWith('Firecrawl personale') && a.status === 'exhausted')) return Promise.resolve(null);
   return providerCall(provider, attempts, fetcher, `https://connector-gateway.lovable.dev/firecrawl/v2${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${keys.lovableKey}`, 'X-Connection-Api-Key': keys.firecrawlOwnKey },
@@ -106,9 +206,9 @@ async function jinaEmails(url: string, attempts: ProviderAttempt[], fetcher: Fet
 
 const unique = (found: FoundEmail[]) => [...new Map(found.map(f => [f.email.toLowerCase(), f])).values()];
 
-/** Search/read fallback chain. Only the explicitly linked personal Firecrawl key is accepted. */
+/** Search/read fallback chain. Only explicitly linked personal provider keys are accepted. */
 export async function discoverWebEmails(
-  d: { name: string; city: string; category?: string | undefined },
+  d: DiscoveryInput,
   keys: DiscoveryKeys,
   fetcher: Fetcher = fetch,
 ): Promise<EmailDiscoveryResult> {
@@ -116,12 +216,17 @@ export async function discoverWebEmails(
   const query = `"${d.name.replace(/"/g, '')}" ${d.city} ${d.category ?? ''} email contatti`;
   let results: SearchResult[] = [];
   let searchSucceeded = false;
+  const skipped = new Set(d.skipProviders ?? []);
+  const searches: [string, () => Promise<SearchResult[] | null>][] = [
+    ['Exa', () => exaSearch(query, d.name, keys, attempts, fetcher)],
+    ['Serper', () => serperSearch(query, d.name, keys, attempts, fetcher)],
+    ['Tavily gratuito', () => tavilySearch(query, d.name, undefined, attempts, fetcher)],
+    ['Tavily (chiave personale)', () => tavilySearch(query, d.name, keys.tavilyKey, attempts, fetcher)],
+    ['Firecrawl personale', () => firecrawlSearch(query, d.name, keys, attempts, fetcher)],
+  ];
 
-  for (const search of [
-    () => tavilySearch(query, d.name, undefined, attempts, fetcher),
-    () => tavilySearch(query, d.name, keys.tavilyKey, attempts, fetcher),
-    () => firecrawlSearch(query, d.name, keys, attempts, fetcher),
-  ]) {
+  for (const [provider, search] of searches) {
+    if (skipped.has(provider)) continue;
     const foundResults = await search();
     if (foundResults) searchSucceeded = true;
     if (foundResults?.length) { results = foundResults; break; }
@@ -165,7 +270,7 @@ export async function discoverWebEmails(
 }
 
 export async function findFreeEmails(
-  d: { name: string; city: string; category?: string | undefined; osmId?: string | undefined; listingUrl?: string | undefined; facebook?: string | undefined; instagram?: string | undefined },
+  d: { name: string; city: string; category?: string | undefined; osmId?: string | undefined; listingUrl?: string | undefined; facebook?: string | undefined; instagram?: string | undefined; website?: string | undefined; skipProviders?: string[] | undefined },
   keys: DiscoveryKeys = {},
 ) {
   const found: FoundEmail[] = [];
@@ -184,6 +289,14 @@ export async function findFreeEmails(
   if (ig) for (const e of await pageEmails(ig)) found.push({ email: e, source: ig });
   if (found.length) return { found: unique(found), attempts: [{ provider: 'OSM / directory / social', status: 'ok' as const }], retryable: false };
 
-  const discovered = await discoverWebEmails(d, keys);
-  return { ...discovered, attempts: [{ provider: 'OSM / directory / social', status: 'empty' as const }, ...discovered.attempts] };
+  const hunterAttempts: ProviderAttempt[] = [];
+  const hunter = (d.skipProviders ?? []).includes('Hunter') ? null : await hunterEmails(d.website, keys, hunterAttempts, fetch);
+  if (hunter?.length) return { found: unique(hunter), attempts: hunterAttempts, retryable: false };
+  const discovered = await discoverWebEmails(d, keys, fetch);
+  const hunterRetry = !discovered.found.length && hunterAttempts.some(a => a.status === 'error' || a.status === 'exhausted');
+  return {
+    ...discovered,
+    retryable: discovered.retryable || hunterRetry,
+    attempts: [{ provider: 'OSM / directory / social', status: 'empty' as const }, ...hunterAttempts, ...discovered.attempts],
+  };
 }

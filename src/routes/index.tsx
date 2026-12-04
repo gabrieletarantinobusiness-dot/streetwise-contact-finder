@@ -25,6 +25,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { ContactDiscovery } from '@/components/ContactDiscovery';
 import { findLeadEmailsFree } from '@/lib/free-emails.functions';
 import { discoverLeadEmailAutomatically } from '@/lib/auto-email';
+import { startApifyLeadSearch, pollApifyLeadSearch } from '@/lib/apify.functions';
+import { readApifyRun, writeApifyRun } from '@/lib/apify-cache';
 
 const LeadMap = lazy(() => import("@/components/LeadMap"));
 
@@ -62,7 +64,7 @@ function LeadFinder() {
   const { user, ready } = useSearchAuth();
   const findPlaces = useServerFn(searchPlaces);
   const findDirectory = useServerFn(searchDirectory);
-  const [source, setSource] = useState<"osm" | "pg">("pg");
+  const [source, setSource] = useState<"osm" | "pg" | "apify">("pg");
   const requestId = useRef(0);
   const saved = useCrm();
   const savedIds = useMemo(() => new Set(saved.map((s) => s.id)), [saved]);
@@ -129,19 +131,38 @@ function LeadFinder() {
     setSiteRun(null);
   };
 
+  const startApify = useServerFn(startApifyLeadSearch);
+  const pollApify = useServerFn(pollApifyLeadSearch);
+
   const search = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || loading) return;
     const id = ++requestId.current;
     setLoading(true); setError(""); setLeads([]); setSearched(false); setMail(null);
     try {
-      const result = source === "pg"
-        ? await findDirectory({ data: { query, categories: cats } })
-        : await findPlaces({ data: { query, radius: Number(radius) as 5 | 10 | 15 | 30, categories: cats } });
-      if ("partial" in result && result.partial) toast.info("Alcune pagine di PagineGialle non hanno risposto: risultati parziali.");
+      let result: { leads: Lead[]; center: { lat: number; lng: number }; city: string; truncated: boolean; source?: 'apify' };
+      if (source === 'apify') {
+        const started = readApifyRun(query, cats) ?? await startApify({ data: { query, categories: cats } });
+        writeApifyRun(query, cats, started);
+        let completed: typeof result | undefined;
+        for (let attempt = 0; attempt < 45; attempt++) {
+          if (attempt) await new Promise(resolve => setTimeout(resolve, 4000));
+          if (requestId.current !== id) return;
+          const polled = await pollApify({ data: { ...started, query, categories: cats } });
+          if (polled.status === 'SUCCEEDED') { completed = polled; break; }
+        }
+        if (!completed) throw new Error('Apify sta ancora lavorando: premi Cerca tra poco per riprendere la stessa scansione senza consumare nuovo credito.');
+        result = completed;
+      } else {
+        result = source === 'pg'
+          ? await findDirectory({ data: { query, categories: cats } })
+          : await findPlaces({ data: { query, radius: Number(radius) as 5 | 10 | 15 | 30, categories: cats } });
+      }
+      if ('partial' in result && result.partial) toast.info('Alcune pagine di PagineGialle non hanno risposto: risultati parziali.');
       if (requestId.current !== id) return;
       const withCache = applySiteCache(result.leads);
-      setMinReviews("0"); if (result.truncated) toast.info("Mostrati i primi 1500 risultati: riduci il raggio per una zona più precisa.");
+      setMinReviews('0');
+      if (result.truncated) toast.info(source === 'apify' ? 'Raggiunto il limite gratuito controllato di 100 attività per questa ricerca.' : 'Mostrati i primi 1500 risultati: riduci il raggio per una zona più precisa.');
       setLeads(withCache); setCenter(result.center); setCity(result.city); setSearchRadius(Number(radius)); setSearched(true);
     } catch (err) {
       if (requestId.current !== id) return;
@@ -237,7 +258,7 @@ function LeadFinder() {
         <h1 className="text-3xl font-bold md:text-4xl">
           Trova clienti <span className="text-primary">senza sito web</span>
         </h1>
-        <p className="mt-1 text-muted-foreground">{source === "pg" ? "Dati dall'elenco pubblico PagineGialle" : "Dati © OpenStreetMap contributors · ODbL"} · ricerca gratuita · sito non indicato ≠ sito inesistente.</p>
+        <p className="mt-1 text-muted-foreground">{source === 'pg' ? "Dati dall'elenco pubblico PagineGialle" : source === 'apify' ? 'Google Maps tramite il tuo piano gratuito Apify · massimo 100 attività per ricerca' : 'Dati © OpenStreetMap contributors · ODbL'} · sito non indicato ≠ sito inesistente.</p>
          {ready && !user && <SearchAccess />}
          {user && <Button variant="link" className="mt-2" onClick={() => { void supabase.auth.signOut(); }}>Esci</Button>}
 
@@ -246,14 +267,15 @@ function LeadFinder() {
             <MapPin className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input aria-label="Città, provincia o CAP" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Città, provincia o CAP" className="h-11 border-0 pl-9 shadow-none focus-visible:ring-0" />
           </div>
-          <Select value={source} onValueChange={(v) => { if (v === "osm" || v === "pg") setSource(v); }}>
+          <Select value={source} onValueChange={(v) => { if (v === 'osm' || v === 'pg' || v === 'apify') setSource(v); }}>
             <SelectTrigger aria-label="Fonte dei dati" className="h-11 sm:w-44"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="pg">PagineGialle</SelectItem>
               <SelectItem value="osm">OpenStreetMap</SelectItem>
+              <SelectItem value="apify">Google Maps (Apify)</SelectItem>
             </SelectContent>
           </Select>
-          <Select value={radius} disabled={source === "pg"} onValueChange={(value) => { if (value) setRadius(validSearchRadius(value, radius)); }}>
+          <Select value={radius} disabled={source !== 'osm'} onValueChange={(value) => { if (value) setRadius(validSearchRadius(value, radius)); }}>
             <SelectTrigger className="h-11 sm:w-32"><SelectValue /></SelectTrigger>
             <SelectContent>
               {["5", "10", "15", "30"].map((r) => <SelectItem key={r} value={r}>{r} km</SelectItem>)}

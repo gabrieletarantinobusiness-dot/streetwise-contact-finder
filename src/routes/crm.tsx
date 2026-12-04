@@ -299,7 +299,7 @@ function LeadDetail({ lead, onClose }: { lead: CrmLead; onClose: () => void }) {
         <SheetDescription>{lead.category} · {lead.address}</SheetDescription>
       </SheetHeader>
       <div className="mt-4 grid gap-5 px-4 pb-6">
-        <Button asChild variant="outline"><a href={mapsUrl(lead)} target="_blank" rel="noreferrer"><ExternalLink />{lead.source === "osm" ? "Scheda OpenStreetMap" : lead.source === "pg" ? "Scheda PagineGialle" : "Scheda salvata"}</a></Button>
+        <Button asChild variant="outline"><a href={mapsUrl(lead)} target="_blank" rel="noreferrer"><ExternalLink />{lead.source === 'osm' ? 'Scheda OpenStreetMap' : lead.source === 'pg' ? 'Scheda PagineGialle' : lead.source === 'apify' ? 'Scheda Google Maps' : 'Scheda salvata'}</a></Button>
         <div className="grid grid-cols-2 gap-2">
           <InstagramDmButton lead={lead} previewUrl={previewUrl(lead)} full />
           <PreviewButton lead={lead} label="Crea anteprima sito" />

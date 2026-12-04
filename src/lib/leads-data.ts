@@ -32,7 +32,7 @@ export interface Lead {
   phone?: string | undefined;
   website?: string | undefined;
   placeId?: string;
-  source?: 'osm' | 'pg';
+  source?: 'osm' | 'pg' | 'apify';
   // PagineGialle listing page (source 'pg').
   listingUrl?: string;
   osmId?: string;

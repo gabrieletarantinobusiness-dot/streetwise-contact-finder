@@ -43,16 +43,53 @@ function parseResults(value: unknown, name: string, firecrawl = false): SearchRe
     const url = publicHttpsUrl('url' in item ? item.url : undefined);
     if (!url) return [];
     const title = 'title' in item && typeof item.title === 'string' ? item.title : '';
-    const content = ['content', 'description', 'markdown'].flatMap((key) => {
+    const content = ['content', 'description', 'markdown', 'text', 'snippet'].flatMap((key) => {
       const field = key in item ? item[key as keyof typeof item] : undefined;
       return typeof field === 'string' ? [field] : [];
-    }).join('\n').slice(0, 600000);
-    return [{ url, title, content }];
+    });
+    if ('highlights' in item && Array.isArray(item.highlights)) content.push(...item.highlights.filter((h: unknown): h is string => typeof h === 'string'));
+    return [{ url, title, content: content.join('\n').slice(0, 600000) }];
   }).filter((r) => isLeadResult(r, name)).slice(0, 5);
 }
 
 export const parseTavilyResults = (value: unknown, name: string) => parseResults(value, name);
 export const parseFirecrawlResults = (value: unknown, name: string) => parseResults(value, name, true);
+export const parseExaResults = (value: unknown, name: string) => parseResults(value, name);
+
+export function parseSerperResults(value: unknown, name: string): SearchResult[] {
+  if (!value || typeof value !== 'object' || !('organic' in value) || !Array.isArray(value.organic)) return [];
+  const results = value.organic.flatMap(item => item && typeof item === 'object' ? [{
+    url: 'link' in item ? item.link : undefined,
+    title: 'title' in item ? item.title : '',
+    snippet: 'snippet' in item ? item.snippet : '',
+  }] : []);
+  return parseResults({ results }, name);
+}
+
+export function websiteDomain(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return undefined;
+    // Only the domain is sent to Hunter; an HTTP website itself is never fetched.
+    return publicHttpsUrl(`https://${url.hostname}`) ? url.hostname.replace(/^www\./i, '') : undefined;
+  } catch { return undefined; }
+}
+
+/** Hunter emails are retained only with the public page Hunter actually cites. */
+export function parseHunterEmails(value: unknown): FoundEmail[] {
+  if (!value || typeof value !== 'object' || !('data' in value) || !value.data || typeof value.data !== 'object' || !('emails' in value.data) || !Array.isArray(value.data.emails)) return [];
+  const found = new Map<string, FoundEmail>();
+  for (const item of value.data.emails) {
+    if (!item || typeof item !== 'object' || !('value' in item) || typeof item.value !== 'string' || !isRealEmail(item.value)) continue;
+    const sources = 'sources' in item && Array.isArray(item.sources) ? item.sources : [];
+    for (const entry of sources) {
+      const source = entry && typeof entry === 'object' && 'uri' in entry ? publicHttpsUrl(entry.uri) : undefined;
+      if (source) { found.set(item.value.toLowerCase(), { email: item.value, source }); break; }
+    }
+  }
+  return [...found.values()];
+}
 
 /** Emails must be literally present in a result snippet or published page. */
 export function emailsInResults(results: SearchResult[]): FoundEmail[] {

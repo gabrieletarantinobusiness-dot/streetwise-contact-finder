@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { emailsInResults, isLeadResult, parseTavilyResults, publicHttpsUrl } from '@/lib/email-discovery';
-import { discoverWebEmails } from '@/lib/free-emails.server';
+import { emailsInResults, isLeadResult, parseExaResults, parseHunterEmails, parseSerperResults, parseTavilyResults, publicHttpsUrl, websiteDomain } from '@/lib/email-discovery';
+import { discoverWebEmails, findFreeEmails } from '@/lib/free-emails.server';
 
 describe('no-card email discovery', () => {
   it('keeps only results naming the business and emails literally present', () => {
@@ -48,5 +48,47 @@ describe('no-card email discovery', () => {
     );
     expect(result.found).toEqual([]);
     expect(result.retryable).toBe(true);
+  });
+
+  it('parses Exa and Serper results without accepting unrelated addresses', () => {
+    const exa = parseExaResults({ results: [{ url: 'https://pizzeriabella.it/contatti', title: 'Pizzeria Bella', text: 'Email: info@pizzeriabella.it' }] }, 'Pizzeria Bella');
+    const serper = parseSerperResults({ organic: [{ link: 'https://pizzeriabella.it/', title: 'Pizzeria Bella Palermo', snippet: 'Scrivi a info@pizzeriabella.it' }] }, 'Pizzeria Bella');
+    expect(emailsInResults(exa)).toHaveLength(1);
+    expect(emailsInResults(serper)).toHaveLength(1);
+  });
+
+  it('falls back from exhausted Exa and Serper to the next provider', async () => {
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response('quota', { status: 429 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ balance: 2500 }), { status: 200 }))
+      .mockResolvedValueOnce(new Response('quota', { status: 402 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ results: [{ url: 'https://pizzeriabella.it', title: 'Pizzeria Bella Palermo', content: 'info@pizzeriabella.it' }] }), { status: 200 }));
+    const result = await discoverWebEmails({ name: 'Pizzeria Bella', city: 'Palermo' }, {
+      exaKey: 'exa', serperKey: 'serper', lovableKey: 'gateway',
+    }, fetcher);
+    expect(result.found).toHaveLength(1);
+    expect(result.attempts.map(a => a.status)).toEqual(['exhausted', 'exhausted', 'ok']);
+  });
+
+  it('keeps Hunter emails only with their published source', () => {
+    const parsed = parseHunterEmails({ data: { emails: [
+      { value: 'info@pizzeriabella.it', sources: [{ uri: 'https://pizzeriabella.it/contatti' }] },
+      { value: 'no-source@pizzeriabella.it', sources: [] },
+    ] } });
+    expect(parsed).toEqual([{ email: 'info@pizzeriabella.it', source: 'https://pizzeriabella.it/contatti' }]);
+    expect(websiteDomain('http://www.pizzeriabella.it/contatti')).toBe('pizzeriabella.it');
+  });
+
+  it('uses Hunter for a lead with a website and preserves its source', async () => {
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ data: { requests: { credits: { remaining: 50 } } } }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ data: { emails: [{ value: 'info@pizzeriabella.it', sources: [{ uri: 'https://pizzeriabella.it/contatti' }] }] } }), { status: 200 }));
+    vi.stubGlobal('fetch', fetcher);
+    try {
+      const result = await findFreeEmails({ name: 'Pizzeria Bella', city: 'Palermo', website: 'https://www.pizzeriabella.it' }, { hunterKey: 'hunter', lovableKey: 'gateway' });
+      expect(fetcher).toHaveBeenCalledTimes(2);
+      expect(String(fetcher.mock.calls[1]?.[0])).toContain('domain-search');
+      expect(result.found).toEqual([{ email: 'info@pizzeriabella.it', source: 'https://pizzeriabella.it/contatti' }]);
+    } finally { vi.unstubAllGlobals(); }
   });
 });

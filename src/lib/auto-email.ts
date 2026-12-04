@@ -13,12 +13,15 @@ interface LookupInput {
   listingUrl?: string;
   facebook?: string;
   instagram?: string;
+  website?: string;
+  skipProviders?: string[];
 }
 interface LookupResult { found: FoundEmail[]; attempts: ProviderAttempt[]; retryable: boolean }
 export type EmailLookupFn = (args: { data: LookupInput }) => Promise<LookupResult>;
 export type AutoEmailStatus = 'found' | 'none' | 'retry' | 'quota' | 'pending' | 'already';
 
 const inFlight = new Set<string>();
+const exhaustedProviders = new Set<string>();
 
 export function emailLookupInput(lead: Lead): LookupInput {
   return {
@@ -29,6 +32,8 @@ export function emailLookupInput(lead: Lead): LookupInput {
     ...(lead.source === 'pg' && lead.listingUrl ? { listingUrl: lead.listingUrl } : {}),
     ...(lead.facebook ? { facebook: lead.facebook } : {}),
     ...(lead.instagram ? { instagram: lead.instagram } : {}),
+    ...(lead.website ? { website: lead.website } : {}),
+    ...(exhaustedProviders.size ? { skipProviders: [...exhaustedProviders] } : {}),
   };
 }
 
@@ -41,6 +46,7 @@ export async function discoverLeadEmailAutomatically(lead: Lead, findFree: Email
   recordEmailLookups(1);
   try {
     const result = await findFree({ data: emailLookupInput(lead) });
+    result.attempts.filter(a => a.status === 'exhausted').forEach(a => exhaustedProviders.add(a.provider));
     const now = new Date().toISOString();
     const merged = mergeFound(lead.emails, lead.emailSources, result.found);
     const patch: Partial<Lead> = {
