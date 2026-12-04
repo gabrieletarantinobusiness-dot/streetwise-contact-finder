@@ -4,7 +4,7 @@ import { MapPin, Phone, Star, Clock, MessageCircle, Navigation, Check, Quote, Ch
 import { Button } from "@/components/ui/button";
 import { ExportZipButton } from "@/components/ExportZipButton";
 import { MockupButton } from "@/components/MockupButton";
-import { ENGINE, PALETTES, calUrl, typebotUrl, socialProof, assistantReply } from "@/lib/site-engine";
+import { ENGINE, previewDesign, calUrl, typebotUrl, socialProof, assistantReply } from "@/lib/site-engine";
 import { decodePreview, estimateLocalDemand, THEME_COPY, themeFor, type PreviewTheme } from "@/lib/site-preview";
 import food from "@/assets/preview-food.jpg";
 import beauty from "@/assets/preview-beauty.jpg";
@@ -212,6 +212,7 @@ function PreviewPage() {
 
   if (!data) return <p className="p-10 text-center text-muted-foreground">Anteprima non valida.</p>;
   const theme = themeFor(data.c);
+  const design = previewDesign(data);
   const ai = data.ai;
   const copy = ai ? { ...THEME_COPY[theme], tagline: ai.tagline, services: ai.services } : THEME_COPY[theme];
   const extra = ai ? { story: ai.story, menuTitle: ai.menuTitle, menu: Object.fromEntries(ai.menu.map((s) => [s.title, s.items])), faq: ai.faq.map((f) => [f.q, f.a] as [string, string]) } : EXTRA[theme];
@@ -224,19 +225,40 @@ function PreviewPage() {
   const tabs = Object.keys(extra.menu);
   const loss = estimateLocalDemand(data.c, data.t);
   const town = (data.t.split(",")[0] ?? data.t).trim() || "zona";
+  const localTaglines: Record<PreviewTheme, string> = {
+    food: `Sapori autentici a ${town}, ogni giorno.`,
+    beauty: `Il tuo momento di bellezza a ${town}.`,
+    health: `Professionalità e cura per te, a ${town}.`,
+    craft: `Interventi rapidi a ${town}, lavoro garantito.`,
+  };
+  const heroText = data.s ?? (ai ? ai.tagline : localTaglines[theme]);
   const tel = data.p?.replace(/\s/g, "");
   const wa = tel ? `https://wa.me/${tel.replace(/^\+/, "").replace(/^(?!39)/, "39")}` : undefined;
   const directions = `https://www.openstreetmap.org/?mlat=${data.lat}&mlon=${data.lng}#map=16/${data.lat}/${data.lng}`;
   const mapSrc = `https://www.openstreetmap.org/export/embed.html?bbox=${data.lng-0.01},${data.lat-0.006},${data.lng+0.01},${data.lat+0.006}&layer=mapnik&marker=${data.lat},${data.lng}`;
-  const hero = Math.min(scrollY, 700);
   const progress = typeof document === "undefined" ? 0 : Math.min(1, scrollY / Math.max(1, document.documentElement.scrollHeight - window.innerHeight));
   const todayLine = today ? data.h?.find((l) => l.toLowerCase().startsWith(today)) : undefined;
+  const imageHero = design.hero === "immersive" || design.hero === "poster";
+  const badgeTone = imageHero ? "border-preview-hero/25 bg-preview-hero/15 text-preview-hero backdrop-blur-md" : "bg-card text-card-foreground shadow-card";
+  const heroBadges = (
+    <div className={`mt-6 flex flex-wrap gap-3 ${design.hero === "poster" ? "justify-center" : ""}`}>
+      {data.v > 0 && <div className={`pv-float flex w-fit items-center gap-3 rounded-2xl border px-4 py-3 text-sm ${badgeTone}`}><Stars r={data.r} /><span className="font-semibold">{data.r.toFixed(1)}</span><span className="opacity-80">· {data.v} recensioni</span></div>}
+      {todayLine && <div className={`flex w-fit items-center gap-2 rounded-2xl border px-4 py-3 text-sm ${badgeTone}`}><span className="h-2.5 w-2.5 rounded-full bg-success" />Oggi: {todayLine.split(": ").slice(1).join(": ") || todayLine}</div>}
+    </div>
+  );
+  const heroActions = (
+    <div className={`pv-drop mt-8 flex flex-wrap gap-3 ${design.hero === "poster" ? "justify-center" : ""}`} style={{ animationDelay: "1100ms" }}>
+      <Button size="lg" className="pv-shine shadow-glow" onClick={() => setBookOpen(true)}><CalendarDays />{copy.cta}</Button>
+      {wa && <Button asChild size="lg" variant="whatsapp" className="pv-shine"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle />WhatsApp</a></Button>}
+      <Button asChild size="lg" variant="secondary" className="hidden md:inline-flex"><a href={directions} target="_blank" rel="noreferrer"><Navigation />Indicazioni</a></Button>
+    </div>
+  );
 
   return (
-    <div className="pv-glass-bg min-h-screen overflow-x-hidden bg-background pb-24 text-foreground md:pb-0" style={PALETTES[theme] as CSSProperties}
+    <div className={`pv-glass-bg pv-design-${design.id} pv-font-${design.font} min-h-screen overflow-x-hidden bg-background pb-24 text-foreground md:pb-0`} style={design.palette as CSSProperties}
       onPointerMove={(e) => setMouse({ x: e.clientX / window.innerWidth, y: e.clientY / window.innerHeight })}>
       <div className="fixed inset-x-0 top-0 z-30 h-1 origin-left bg-gradient-to-r from-primary to-accent" style={{ transform: `scaleX(${progress})` }} />
-      <header className={`fixed inset-x-0 top-0 z-20 transition-all duration-500 ${scrollY > 40 ? "border-b bg-background/80 backdrop-blur" : "bg-transparent text-background"}`}>
+      <header className={`fixed inset-x-0 top-0 z-20 transition-all duration-500 ${scrollY > 40 ? "border-b bg-background/80 text-foreground backdrop-blur" : design.hero === "immersive" || design.hero === "poster" ? "bg-transparent text-preview-hero" : "border-b bg-background/75 text-foreground backdrop-blur"}`}>
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-3">
           <span className="truncate font-display text-lg font-bold">{data.n}</span>
           <nav className="hidden gap-6 text-sm md:flex">
@@ -268,9 +290,9 @@ function PreviewPage() {
 
       {page === "storia" ? (
         <div key="storia" className="pv-page-in">
-          <section className="relative isolate flex min-h-[70vh] items-end overflow-hidden px-5 pb-16 pt-32 text-background">
+          <section className="relative isolate flex min-h-[70vh] items-end overflow-hidden px-5 pb-16 pt-32 text-preview-hero">
             <img src={gallery[1 % gallery.length]} alt="" referrerPolicy="no-referrer" className="pv-kenburns absolute inset-0 -z-10 h-full w-full object-cover" />
-            <div className="absolute inset-0 -z-10 bg-gradient-to-t from-foreground via-foreground/60 to-foreground/10" />
+            <div className="absolute inset-0 -z-10 bg-gradient-to-t from-preview-shade via-preview-shade/60 to-preview-shade/10" />
             <div className="mx-auto w-full max-w-5xl"><Eyebrow>La nostra storia</Eyebrow><h1 className="mt-3 font-display text-5xl font-bold md:text-7xl"><SplitTitle text={data.n} /></h1><p className="mt-4 max-w-xl text-lg opacity-90">{data.s ?? extra.story}</p></div>
           </section>
           <section className="mx-auto max-w-4xl px-5 py-24">
@@ -291,11 +313,11 @@ function PreviewPage() {
         </div>
       ) : page === "menu" ? (
         <div key="menu" className="pv-page-in">
-          <section className="relative isolate overflow-hidden px-5 pb-16 pt-32 text-center text-background">
+          <section className="relative isolate overflow-hidden px-5 pb-16 pt-32 text-center text-preview-hero">
             <img src={gallery[2 % gallery.length]} alt="" referrerPolicy="no-referrer" className="pv-kenburns absolute inset-0 -z-10 h-full w-full object-cover" />
-            <div className="absolute inset-0 -z-10 bg-foreground/70" />
+            <div className="absolute inset-0 -z-10 bg-preview-shade/70" />
             <Eyebrow>{extra.menuTitle}</Eyebrow><h1 className="mt-3 font-display text-5xl font-bold md:text-7xl"><SplitTitle text={extra.menuTitle} /></h1>
-            <div className="mt-8 flex flex-wrap justify-center gap-2">{tabs.map((t) => <a key={t} href={`#m-${t}`} className="rounded-full border border-background/40 px-4 py-1.5 text-sm transition hover:bg-background hover:text-foreground">{t}</a>)}</div>
+            <div className="mt-8 flex flex-wrap justify-center gap-2">{tabs.map((t) => <a key={t} href={`#m-${t}`} className="rounded-full border border-preview-hero/40 px-4 py-1.5 text-sm transition hover:bg-preview-hero hover:text-preview-shade">{t}</a>)}</div>
           </section>
           <div className="mx-auto max-w-4xl px-5 py-20">
             {tabs.map((t, ti) => (
@@ -340,52 +362,54 @@ function PreviewPage() {
       </section>
       {/* END LOST REVENUE PITCH */}
 
-      {/* HERO */}
+      {/* HERO: quattro art direction stabili per attività */}
       <section className="relative isolate overflow-hidden" style={{ perspective: "1200px" }}>
-        <div className="absolute inset-0 -z-10 overflow-hidden">
-          {gallery.map((src, i) => (
-            <img key={src} src={src} alt={i === 0 ? data.n : ""} referrerPolicy="no-referrer"
-              className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-[1500ms] ${i === slide ? "pv-kenburns opacity-100" : "opacity-0"}`}
-              style={{ translate: `${(mouse.x - 0.5) * -24}px ${hero * 0.35 + (mouse.y - 0.5) * -24}px` }} />
-          ))}
-        </div>
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-foreground via-foreground/60 to-foreground/20" />
-        <div className="pv-orb pointer-events-none absolute -left-20 top-1/4 -z-10 h-72 w-72 rounded-full bg-primary/40 blur-3xl" />
-        <div className="pv-orb pointer-events-none absolute -right-16 bottom-10 -z-10 h-80 w-80 rounded-full bg-accent/40 blur-3xl" style={{ animationDelay: "-4s" }} />
-        <div className="mx-auto flex min-h-[100svh] max-w-6xl flex-col justify-end px-5 pb-16 pt-28 text-background"
-          style={{ transform: `rotateX(${hero / 40}deg) translateZ(${-hero / 4}px)`, opacity: 1 - hero / 800, transformOrigin: "bottom" }}>
-          <span className="pv-drop w-fit rounded-full border border-background/30 bg-background/10 px-3 py-1 text-xs font-medium uppercase tracking-[0.2em] backdrop-blur">
-            {data.c} · {data.t}
-          </span>
-          <h1 className="mt-4 max-w-4xl font-display text-5xl font-bold leading-[0.95] md:text-8xl" style={{ textShadow: "0 12px 40px oklch(0 0 0 / 0.45)" }}>
-            <SplitTitle text={data.n} />
-          </h1>
-          <p className="pv-drop mt-4 max-w-xl text-lg text-background/85 md:text-xl" style={{ animationDelay: "900ms" }}>{data.s ?? copy.tagline}</p>
-          <div className="pv-drop mt-6 flex flex-wrap gap-3" style={{ animationDelay: "1100ms" }}>
-            {data.v > 0 && (
-              <div className="pv-float flex w-fit items-center gap-3 rounded-2xl border border-background/25 bg-background/15 px-4 py-3 text-sm shadow-glow backdrop-blur-md">
-                <Stars r={data.r} /><span className="font-semibold">{data.r.toFixed(1)}</span><span className="text-background/80">· {data.v} recensioni Google</span>
-              </div>
-            )}
-            {todayLine && (
-              <div className="flex w-fit items-center gap-2 rounded-2xl border border-background/25 bg-background/15 px-4 py-3 text-sm backdrop-blur-md">
-                <span className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-success" /></span>
-                Oggi: {todayLine.split(": ").slice(1).join(": ") || todayLine}
-              </div>
-            )}
-          </div>
-          <div className="pv-drop mt-8 flex flex-wrap gap-3" style={{ animationDelay: "1300ms" }}>
-            <Button size="lg" className="pv-shine shadow-glow" onClick={() => setBookOpen(true)}><CalendarDays />{copy.cta}</Button>
-            {wa && <Button asChild size="lg" variant="whatsapp" className="pv-shine"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle />WhatsApp</a></Button>}
-            <Button asChild size="lg" variant="secondary" className="hidden md:inline-flex"><a href={directions} target="_blank" rel="noreferrer"><Navigation />Indicazioni</a></Button>
-          </div>
-          {gallery.length > 1 && (
-            <div className="mt-8 flex gap-2">
-              {gallery.map((_, i) => <button key={i} aria-label={`Foto ${i + 1}`} onClick={() => setSlide(i)} className={`h-1.5 rounded-full bg-background transition-all duration-500 ${i === slide ? "w-10" : "w-3 opacity-40"}`} />)}
+        {design.hero === "split" ? (
+          <div className="mx-auto grid min-h-[92svh] max-w-6xl items-center gap-12 px-5 pb-20 pt-32 md:grid-cols-[1.05fr_.95fr]">
+            <div>
+              <Eyebrow>{data.c} · {data.t}</Eyebrow>
+              <h1 className="mt-5 font-display text-5xl font-bold leading-[0.98] md:text-7xl"><SplitTitle text={data.n} /></h1>
+              <p className="pv-drop mt-6 max-w-xl text-lg text-muted-foreground md:text-xl">{heroText}</p>
+              {heroBadges}{heroActions}
             </div>
-          )}
-          <a href="#storia" className="mx-auto mt-10 animate-bounce text-background/70" aria-label="Scorri"><ChevronDown className="h-7 w-7" /></a>
-        </div>
+            <Tilt max={7} className="relative">
+              <div className="absolute -inset-5 -z-10 rotate-3 rounded-[var(--radius)] bg-primary/15" />
+              <img src={gallery[0]} alt={data.n} referrerPolicy="no-referrer" className="aspect-[4/5] w-full rounded-[var(--radius)] object-cover shadow-glow" />
+              <p className="absolute bottom-5 left-5 rounded-full bg-background/90 px-4 py-2 text-xs font-semibold uppercase tracking-widest text-foreground backdrop-blur">{town}</p>
+            </Tilt>
+          </div>
+        ) : design.hero === "editorial" ? (
+          <div className="mx-auto max-w-7xl px-5 pb-16 pt-32 md:pt-40">
+            <div className="grid items-end gap-8 md:grid-cols-[1.5fr_1fr]">
+              <div><Eyebrow>{data.c} · {data.t}</Eyebrow><h1 className="mt-5 font-display text-6xl font-bold leading-[0.9] md:text-8xl"><SplitTitle text={data.n} /></h1></div>
+              <p className="pv-drop max-w-md text-lg leading-relaxed text-muted-foreground">{heroText}</p>
+            </div>
+            {heroActions}
+            <div className="relative mt-12 overflow-hidden rounded-[var(--radius)]">
+              <img src={gallery[0]} alt={data.n} referrerPolicy="no-referrer" className="pv-kenburns h-[52svh] min-h-80 w-full object-cover" />
+              <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-preview-shade/55 to-transparent" />
+              <p className="absolute bottom-5 left-5 font-display text-lg font-semibold text-preview-hero md:text-2xl">{data.a}</p>
+            </div>
+            {heroBadges}
+          </div>
+        ) : (
+          <>
+            <div className="absolute inset-0 -z-10 overflow-hidden">
+              {gallery.map((src, i) => <img key={src} src={src} alt={i === 0 ? data.n : ""} referrerPolicy="no-referrer" className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-[1500ms] ${i === slide ? "pv-kenburns opacity-100" : "opacity-0"}`} style={{ translate: `${(mouse.x - 0.5) * -24}px ${(mouse.y - 0.5) * -24}px` }} />)}
+            </div>
+            <div className="absolute inset-0 -z-10 bg-gradient-to-t from-preview-shade via-preview-shade/60 to-preview-shade/20" />
+            <div className="pv-orb pointer-events-none absolute -left-20 top-1/4 -z-10 h-72 w-72 rounded-full bg-primary/40 blur-3xl" />
+            <div className="pv-orb pointer-events-none absolute -right-16 bottom-10 -z-10 h-80 w-80 rounded-full bg-accent/40 blur-3xl" />
+            <div className={`mx-auto flex min-h-[100svh] max-w-6xl flex-col px-5 pb-16 pt-28 text-preview-hero ${design.hero === "poster" ? "items-center justify-center text-center" : "justify-end"}`}>
+              <span className="pv-drop w-fit rounded-full border border-preview-hero/30 bg-preview-hero/10 px-3 py-1 text-xs font-medium uppercase tracking-[0.2em] backdrop-blur">{data.c} · {data.t}</span>
+              <h1 className="mt-4 max-w-4xl font-display text-5xl font-bold leading-[0.95] md:text-8xl" style={{ textShadow: "0 12px 40px oklch(0 0 0 / 0.45)" }}><SplitTitle text={data.n} /></h1>
+              <p className="pv-drop mt-4 max-w-xl text-lg text-preview-hero/85 md:text-xl">{heroText}</p>
+              {heroBadges}{heroActions}
+              {gallery.length > 1 && <div className="mt-8 flex gap-2">{gallery.map((_, i) => <button key={i} aria-label={`Foto ${i + 1}`} onClick={() => setSlide(i)} className={`h-1.5 rounded-full bg-preview-hero transition-all duration-500 ${i === slide ? "w-10" : "w-3 opacity-40"}`} />)}</div>}
+              <a href="#storia" className="mx-auto mt-10 animate-bounce text-preview-hero/70" aria-label="Scorri"><ChevronDown className="h-7 w-7" /></a>
+            </div>
+          </>
+        )}
       </section>
 
       {/* MARQUEE */}
@@ -428,7 +452,7 @@ function PreviewPage() {
       <section id="storia" className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-24 md:grid-cols-2">
         <Reveal from="left">
           <Eyebrow>Chi siamo</Eyebrow>
-          <h2 className="mt-2 text-3xl font-bold md:text-5xl">La nostra passione, ogni giorno.</h2>
+          <h2 className="mt-2 text-3xl font-bold md:text-5xl">{data.n}: la nostra passione, ogni giorno.</h2>
           <p className="mt-5 text-lg text-muted-foreground">{data.s ? `${data.s} ${extra.story}` : extra.story}</p>
           <div className="mt-6 grid grid-cols-3 gap-3 text-sm">
             {[[Award, "Qualità"], [Heart, "Passione"], [Sparkles, "Cura"]].map(([I, t], i) => {
@@ -476,13 +500,14 @@ function PreviewPage() {
       {/* SERVIZI */}
       <section className="bg-muted/40 px-5 py-24">
         <div className="mx-auto max-w-6xl">
-          <Reveal><Eyebrow>Perché sceglierci</Eyebrow><h2 className="mt-2 max-w-xl text-3xl font-bold md:text-4xl">Tutto quello che ti serve, a due passi da te.</h2></Reveal>
-          <div className="mt-10 grid auto-rows-[minmax(11rem,auto)] gap-5 md:grid-cols-4">
+          <Reveal><Eyebrow>Perché sceglierci</Eyebrow><h2 className="mt-2 max-w-2xl text-3xl font-bold md:text-4xl">Cosa puoi trovare da {data.n}.</h2></Reveal>
+          <div className={design.services === "bento" ? "mt-10 grid auto-rows-[minmax(11rem,auto)] gap-5 md:grid-cols-4" : design.services === "rows" ? "mt-10 border-t" : "mt-10 grid gap-5 md:grid-cols-3"}>
             {copy.services.map((s, i) => (
-              <Reveal key={s} delay={i * 140} from="zoom" className={i === 0 ? "md:col-span-2 md:row-span-2" : i === 1 ? "md:col-span-2" : "md:col-span-2"}>
-                <Tilt className="pv-glass h-full rounded-3xl p-7">
-                  <span className="font-display text-6xl font-bold text-primary/25">0{i + 1}</span>
-                  <h3 className="mt-6 flex items-center gap-2 text-xl font-semibold"><Check className="h-5 w-5 text-primary" />{s}</h3>
+              <Reveal key={s} delay={i * 140} from={design.services === "rows" ? "left" : "zoom"} className={design.services === "bento" ? i === 0 ? "md:col-span-2 md:row-span-2" : "md:col-span-2" : ""}>
+                <Tilt className={design.services === "rows" ? "pv-service-row flex h-full items-center justify-between gap-5 border-b px-2 py-8" : "pv-glass h-full rounded-[var(--radius)] p-7"}>
+                  <span className={`font-display font-bold text-primary/30 ${design.services === "rows" ? "text-2xl" : "text-6xl"}`}>0{i + 1}</span>
+                  <h3 className={`flex items-center gap-2 font-semibold ${design.services === "rows" ? "flex-1 text-2xl md:text-4xl" : "mt-6 text-xl"}`}>{design.services !== "rows" && <Check className="h-5 w-5 shrink-0 text-primary" />}{s}</h3>
+                  {design.services === "rows" && <Check className="h-7 w-7 shrink-0 text-primary" />}
                 </Tilt>
               </Reveal>
             ))}
@@ -492,7 +517,7 @@ function PreviewPage() {
 
       {/* MENU */}
       <section id="menu" className="mx-auto max-w-4xl px-5 py-24">
-        <Reveal className="text-center"><Eyebrow>{extra.menuTitle}</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">Scegli cosa ti va</h2><p className="mt-2 text-xs text-muted-foreground">{ai ? "Prezzi indicativi: li confermiamo insieme." : "Esempio: il listino definitivo lo inseriamo insieme."}</p></Reveal>
+        <Reveal className="text-center"><Eyebrow>{extra.menuTitle}</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">Scopri {extra.menuTitle.toLowerCase()} di {data.n}</h2><p className="mt-2 text-xs text-muted-foreground">{ai ? "Prezzi indicativi: li confermiamo insieme." : "Esempio: il listino definitivo lo inseriamo insieme."}</p></Reveal>
         <div className="mt-8 flex justify-center gap-2 overflow-x-auto">
           {tabs.map((t, i) => (
             <button key={t} onClick={() => setTab(i)}
@@ -513,7 +538,7 @@ function PreviewPage() {
       <section id="recensioni" className="overflow-hidden bg-muted/40 py-24">
         <Reveal className="px-5 text-center">
           <Eyebrow>Recensioni</Eyebrow>
-          <h2 className="mt-2 text-3xl font-bold md:text-5xl">Perché fidarsi di noi</h2>
+          <h2 className="mt-2 text-3xl font-bold md:text-5xl">Le ragioni per scegliere {data.n}</h2>
         </Reveal>
         <div className="mx-auto mt-12 grid max-w-6xl gap-5 px-5 md:grid-cols-3">
           {proof.map((r, i) => (
@@ -569,7 +594,7 @@ function PreviewPage() {
         <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-2">
           <Reveal from="left">
             <Eyebrow>Contatti</Eyebrow>
-            <h2 className="mt-2 text-3xl font-bold md:text-5xl">Vieni a trovarci</h2>
+            <h2 className="mt-2 text-3xl font-bold md:text-5xl">Vieni da {data.n}</h2>
             <div className="mt-6 grid gap-4">
               <p className="flex items-start gap-3"><MapPin className="mt-0.5 h-5 w-5 shrink-0 text-primary" />{data.a}</p>
               {tel && <a href={`tel:${tel}`} className="flex items-center gap-3 hover:text-primary"><Phone className="h-5 w-5 text-primary" />{data.p}</a>}
@@ -591,9 +616,9 @@ function PreviewPage() {
       </div>)}
 
       {/* CTA */}
-      <section className="relative isolate overflow-hidden px-5 py-28 text-center text-background">
+      <section className="relative isolate overflow-hidden px-5 py-28 text-center text-preview-hero">
         <img src={gallery[gallery.length - 1]} alt="" loading="lazy" referrerPolicy="no-referrer" className="pv-kenburns absolute inset-0 -z-10 h-full w-full object-cover" />
-        <div className="absolute inset-0 -z-10 bg-foreground/75" />
+        <div className="absolute inset-0 -z-10 bg-preview-shade/75" />
         <Reveal from="zoom">
           <h2 className="mx-auto max-w-2xl font-display text-4xl font-bold md:text-6xl">{copy.cta}</h2>
           <div className="mt-8 flex flex-wrap justify-center gap-3">

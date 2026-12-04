@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { standalonePage } from "@/lib/site-export";
+import JSZip from "jszip";
+import { buildSiteZip, standalonePage } from "@/lib/site-export";
 
 describe("site export", () => {
   it("removes the app router from the exported page", () => {
@@ -9,5 +10,15 @@ describe("site export", () => {
     expect(out).not.toContain("createFileRoute");
     expect(out).toContain("usePreviewRoute()");
     expect(out).toContain("export default PreviewPage;");
+  });
+
+  it("includes the AI content schema and its dependency in the standalone project", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ blob: async () => new window.Blob(["image"]) })));
+    const { blob } = await buildSiteZip("Nonna Marì", "encoded-data");
+    const zip = await JSZip.loadAsync(blob);
+    expect(zip.file("src/lib/ai-content.ts")).not.toBeNull();
+    const pkg = JSON.parse(await zip.file("package.json")!.async("string"));
+    expect(pkg.dependencies.zod).toBe("^3.25.76");
+    vi.unstubAllGlobals();
   });
 });

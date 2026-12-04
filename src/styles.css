@@ -34,6 +34,8 @@
   --color-whatsapp-foreground: var(--whatsapp-foreground);
   --color-info: var(--info);
   --color-warning: var(--warning);
+  --color-preview-hero: var(--preview-hero);
+  --color-preview-shade: var(--preview-shade);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -54,6 +56,8 @@
 }
 
 :root {
+  --preview-hero: oklch(0.98 0.008 85);
+  --preview-shade: oklch(0.12 0.02 50);
   --radius: 0.75rem;
   --background: oklch(0.975 0.006 85);
   --foreground: oklch(0.2 0.02 60);
@@ -197,4 +201,13 @@
 @keyframes pv-page-in { from { opacity: 0; transform: perspective(1200px) translateY(40px) rotateX(8deg) scale(.97); } to { opacity: 1; transform: none; } }
 .pv-page-in { animation: pv-page-in .8s cubic-bezier(.2,.8,.2,1) both; transform-origin: top center; }
 .pv-glass { border: 1px solid color-mix(in oklab, var(--foreground) 10%, transparent); background: color-mix(in oklab, var(--card) 65%, transparent); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 20px 50px -25px color-mix(in oklab, var(--primary) 45%, transparent); }
-.pv-glass-bg { background-image: radial-gradient(60rem 40rem at 10% 20%, color-mix(in oklab, var(--primary) 10%, transparent), transparent), radial-gradient(50rem 40rem at 90% 70%, color-mix(in oklab, var(--accent) 18%, transparent), transparent); background-attachment: fixed; }
+.pv-glass-bg { background-image: radial-gradient(60rem 40rem at 10% 20%, color-mix(in oklab, var(--primary) 10%, transparent), transparent), radial-gradient(50rem 40rem at 90% 70%, color-mix(in oklab, var(--accent) 18%, transparent), transparent); background-attachment: fixed; font-family: var(--font-sans); }
+.pv-font-modern { --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif; --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif; }
+.pv-font-soft { --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif; --font-display: "Sora", ui-sans-serif, system-ui, sans-serif; }
+.pv-font-editorial { --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif; --font-display: "Fraunces", Georgia, serif; }
+.pv-font-editorial h1, .pv-font-editorial h2, .pv-font-editorial h3 { letter-spacing: -0.045em; }
+.pv-font-technical { --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif; --font-display: "Sora", ui-sans-serif, system-ui, sans-serif; }
+.pv-glass-bg h1, .pv-glass-bg h2, .pv-glass-bg h3, .pv-glass-bg h4, .pv-glass-bg .font-display { font-family: var(--font-display); }
+.pv-design-poster .pv-glass { background: color-mix(in oklab, var(--card) 82%, transparent); }
+.pv-design-editorial .pv-glass { backdrop-filter: none; box-shadow: none; }
+.pv-service-row { border-radius: 0; border-left: 0; border-right: 0; background: transparent; box-shadow: none; }

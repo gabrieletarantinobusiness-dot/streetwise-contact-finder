@@ -1,6 +1,7 @@
 import JSZip from "jszip";
 import pageSrc from "@/routes/anteprima.tsx?raw";
 import previewSrc from "@/lib/site-preview.ts?raw";
+import aiContentSrc from "@/lib/ai-content.ts?raw";
 import engineSrc from "@/lib/site-engine.ts?raw";
 import buttonSrc from "@/components/ui/button.tsx?raw";
 import utilsSrc from "@/lib/utils.ts?raw";
@@ -32,18 +33,19 @@ export async function buildSiteZip(name: string, encoded: string): Promise<{ blo
   zip.file("package.json", JSON.stringify({
     name: s, private: true, version: "1.0.0", type: "module",
     scripts: { dev: "vite", build: "vite build", preview: "vite preview" },
-    dependencies: { "@radix-ui/react-slot": "^1.2.4", "class-variance-authority": "^0.7.1", clsx: "^2.1.1", "lucide-react": "^0.575.0", react: "^19.2.0", "react-dom": "^19.2.0", "tailwind-merge": "^3.5.0" },
+    dependencies: { "@radix-ui/react-slot": "^1.2.4", "class-variance-authority": "^0.7.1", clsx: "^2.1.1", "lucide-react": "^0.575.0", react: "^19.2.0", "react-dom": "^19.2.0", "tailwind-merge": "^3.5.0", zod: "^3.25.76" },
     devDependencies: { "@tailwindcss/vite": "^4.2.1", "@vitejs/plugin-react": "^5.2.0", tailwindcss: "^4.2.1", "tw-animate-css": "^1.3.4", typescript: "^5.8.3", vite: "^7.1.0", "@types/react": "^19.2.0", "@types/react-dom": "^19.2.0" },
   }, null, 2));
   zip.file("vite.config.ts", `import { defineConfig } from "vite";\nimport react from "@vitejs/plugin-react";\nimport tailwindcss from "@tailwindcss/vite";\nimport path from "node:path";\n\nexport default defineConfig({\n  plugins: [react(), tailwindcss()],\n  resolve: { alias: { "@": path.resolve(__dirname, "src") } },\n  server: { host: "::", port: 8080 },\n});\n`);
   zip.file("tsconfig.json", JSON.stringify({ compilerOptions: { target: "ES2022", module: "ESNext", moduleResolution: "bundler", jsx: "react-jsx", strict: false, skipLibCheck: true, baseUrl: ".", paths: { "@/*": ["src/*"] }, types: ["vite/client"] }, include: ["src"] }, null, 2));
-  zip.file("index.html", `<!doctype html>\n<html lang="it">\n  <head>\n    <meta charset="UTF-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n    <title>${name.replace(/</g, "")}</title>\n    <link rel="preconnect" href="https://fonts.googleapis.com" />\n    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" />\n  </head>\n  <body>\n    <div id="root"></div>\n    <script type="module" src="/src/main.tsx"></script>\n  </body>\n</html>\n`);
+  zip.file("index.html", `<!doctype html>\n<html lang="it">\n  <head>\n    <meta charset="UTF-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n    <title>${name.replace(/</g, "")}</title>\n    <link rel="preconnect" href="https://fonts.googleapis.com" />\n    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700&family=Sora:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" />\n  </head>\n  <body>\n    <div id="root"></div>\n    <script type="module" src="/src/main.tsx"></script>\n  </body>\n</html>\n`);
   zip.file("README.md", `# ${name}\n\nSito vetrina esportato da LeadHunter.\n\nI dati dell'attività sono in \`src/data.ts\`. Menu, prezzi, storia e FAQ sono contenuti di esempio da sostituire con quelli reali.\n\nPrenotazioni Cal.com e chat Typebot: imposta \`calLink\` e \`typebotId\` in \`src/lib/site-engine.ts\`. Build statico (\`npm run build\` → \`dist/\`) pronto per Netlify o Cloudflare Pages.\n\n\`\`\`\nnpm install\nnpm run dev\n\`\`\`\n`);
    zip.file("src/main.tsx", `import { StrictMode } from "react";\nimport { createRoot } from "react-dom/client";\nimport "./styles.css";\nimport PreviewPage from "./PreviewPage";\n\nconst root = document.getElementById("root");\nif (root) createRoot(root).render(<StrictMode><PreviewPage /></StrictMode>);\n`);
   zip.file("src/data.ts", `/** Dati codificati dell'attività (decodificati da decodePreview). */\nexport const PREVIEW_DATA = ${JSON.stringify(encoded)};\n`);
   zip.file("src/router.tsx", `import { useEffect, useState } from "react";\nimport { PREVIEW_DATA } from "./data";\n\ntype Pg = "storia" | "menu" | undefined;\nconst read = (): Pg => { const h = window.location.hash.replace("#/", ""); return h === "storia" || h === "menu" ? h : undefined; };\n\n/** Pagine via hash (#/storia, #/menu): funziona su qualsiasi hosting statico. */\nexport function usePreviewRoute() {\n  const [pg, setPg] = useState<Pg>(read);\n  useEffect(() => { const on = () => setPg(read()); window.addEventListener("hashchange", on); return () => window.removeEventListener("hashchange", on); }, []);\n  return { d: PREVIEW_DATA, pg };\n}\n\nexport function useNavigate() {\n  return (o: { search: { pg?: Pg } }) => { window.location.hash = o.search.pg ? "/" + o.search.pg : "/"; return new Promise<void>((r) => setTimeout(r, 30)); };\n}\n`);
   zip.file("src/PreviewPage.tsx", standalonePage(pageSrc));
   zip.file("src/lib/site-preview.ts", previewSrc.replace('import type { Lead } from "./leads-data";', "// eslint-disable-next-line @typescript-eslint/no-explicit-any\ntype Lead = any;"));
+  zip.file("src/lib/ai-content.ts", aiContentSrc);
   zip.file("src/lib/site-engine.ts", engineSrc);
   zip.file("src/lib/utils.ts", utilsSrc);
   zip.file("src/components/ui/button.tsx", buttonSrc);

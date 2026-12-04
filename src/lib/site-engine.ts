@@ -1,4 +1,4 @@
-import type { PreviewData, PreviewTheme } from "./site-preview";
+import { themeFor, type PreviewData, type PreviewTheme } from "./site-preview";
 
 /**
  * Super Pro Engine settings. Fill these in for each client before publishing:
@@ -15,6 +15,56 @@ export const PALETTES: Record<PreviewTheme, Record<string, string>> = {
   health: { "--primary": "oklch(0.58 0.13 195)", "--accent": "oklch(0.86 0.1 160)", "--ring": "oklch(0.58 0.13 195)" },
   craft: { "--primary": "oklch(0.55 0.16 255)", "--accent": "oklch(0.83 0.16 75)", "--ring": "oklch(0.55 0.16 255)" },
 };
+
+export type PreviewHero = "immersive" | "split" | "editorial" | "poster";
+export type PreviewDesign = {
+  id: PreviewHero;
+  hero: PreviewHero;
+  services: "bento" | "cards" | "rows";
+  font: "modern" | "editorial" | "soft" | "technical";
+  storyFirst: boolean;
+  palette: Record<string, string>;
+};
+
+/** Base semantic tokens for genuinely different art directions; sector colors are merged in below. */
+const DESIGN_BASE: Record<PreviewHero, Omit<PreviewDesign, "palette"> & { base: Record<string, string> }> = {
+  immersive: {
+    id: "immersive", hero: "immersive", services: "bento", font: "modern", storyFirst: false,
+    base: { "--background": "oklch(0.975 0.006 85)", "--foreground": "oklch(0.2 0.02 60)", "--card": "oklch(1 0 0)", "--muted": "oklch(0.94 0.01 80)", "--radius": "0.75rem" },
+  },
+  split: {
+    id: "split", hero: "split", services: "cards", font: "soft", storyFirst: true,
+    base: { "--background": "oklch(0.96 0.025 85)", "--foreground": "oklch(0.24 0.035 45)", "--card": "oklch(0.99 0.012 85)", "--muted": "oklch(0.91 0.035 80)", "--radius": "1.5rem" },
+  },
+  editorial: {
+    id: "editorial", hero: "editorial", services: "rows", font: "editorial", storyFirst: true,
+    base: { "--background": "oklch(0.985 0.012 75)", "--foreground": "oklch(0.19 0.025 50)", "--card": "oklch(0.96 0.018 75)", "--muted": "oklch(0.925 0.025 70)", "--radius": "0.2rem" },
+  },
+  poster: {
+    id: "poster", hero: "poster", services: "cards", font: "technical", storyFirst: false,
+    base: { "--background": "oklch(0.16 0.025 250)", "--foreground": "oklch(0.96 0.012 85)", "--card": "oklch(0.21 0.03 250)", "--muted": "oklch(0.25 0.03 250)", "--radius": "1rem" },
+  },
+};
+
+/** Stable per-business design: a shared link keeps the same look, while different leads get different layouts. */
+export function previewDesign(d: Pick<PreviewData, "n" | "c" | "t">): PreviewDesign {
+  const ids = Object.keys(DESIGN_BASE) as PreviewHero[];
+  let hash = 0;
+  for (const ch of `${d.n}|${d.c}|${d.t}`.toLowerCase()) hash = (Math.imul(hash, 31) + ch.codePointAt(0)!) >>> 0;
+  const id = ids[hash % ids.length]!;
+  const { base, ...design } = DESIGN_BASE[id];
+  const mutedForeground = id === "poster" ? "oklch(0.76 0.025 240)" : "oklch(0.48 0.025 60)";
+  return {
+    ...design,
+    palette: {
+      ...base,
+      "--card-foreground": base["--foreground"]!,
+      "--muted-foreground": mutedForeground,
+      "--border": id === "poster" ? "oklch(1 0 0 / 14%)" : "oklch(0.25 0.02 60 / 14%)",
+      ...PALETTES[themeFor(d.c)],
+    },
+  };
+}
 
 export const calUrl = (link = ENGINE.calLink) =>
   link ? `https://cal.com/${link.replace(/^https?:\/\/cal\.com\//, "").replace(/^\/+/, "")}?embed=true` : null;
