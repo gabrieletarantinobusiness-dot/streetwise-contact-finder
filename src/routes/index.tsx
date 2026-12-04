@@ -13,7 +13,8 @@ import { crm, useCrm, emailsCsv } from "@/lib/crm-store";
 import { enrichLeadContacts } from "@/lib/enrich.functions";
 
 import { useServerFn } from "@tanstack/react-start";
-import { searchPlaces } from "@/lib/places.functions";
+import { searchPlaces, provinceTowns } from "@/lib/places.functions";
+import { mergeLeads } from "@/lib/sweep";
 import { searchDirectory } from "@/lib/directory.functions";
 import { verifyWebsite } from "@/lib/website.functions";
 import { applySiteCache, CONTACT_RUN_MAX, pendingSiteChecks, rememberSiteCheck, SITE_CHECK_MAX } from "@/lib/site-cache";
@@ -93,14 +94,14 @@ function LeadFinder() {
 
   const results = useMemo(() => leads
       .map((l) => ({ ...l, distance: distanceKm(center, l), score: leadScore(l) }))
-       .filter((l) => l.distance <= Math.min(Number(validSearchRadius(radius)), searchRadius))
+       .filter((l) => city.startsWith("Provincia di ") || l.distance <= Math.min(Number(validSearchRadius(radius)), searchRadius))
       .filter((l) => !cats.length || cats.includes(l.category))
       .filter((l) => !noSite || !l.website)
       .filter((l) => !phoneOnly || l.phone)
       .filter((l) => !mobileOnly || !!whatsappSafe(l))
       .filter((l) => hasNoReviews(l) || l.reviews >= Number(minReviews))
       .sort((a, b) => (sort === "distance" ? a.distance - b.distance : sort === "reviews" ? b.reviews - a.reviews : b.score - a.score)),
-    [leads, center, radius, searchRadius, cats, noSite, phoneOnly, mobileOnly, minReviews, sort]);
+    [leads, center, city, radius, searchRadius, cats, noSite, phoneOnly, mobileOnly, minReviews, sort]);
 
   // A website check costs a paid web lookup, so it never runs by itself: you
   // start it, it covers at most SITE_CHECK_MAX businesses, and every result is
@@ -144,6 +145,40 @@ function LeadFinder() {
       if (requestId.current !== id) return;
       setError(err instanceof Error ? err.message : "Ricerca non riuscita. Riprova.");
     } finally { if (requestId.current === id) setLoading(false); }
+  };
+
+  const listTowns = useServerFn(provinceTowns);
+  const [sweep, setSweep] = useState<{ done: number; total: number; town: string } | null>(null);
+  const stopSweep = useRef(false);
+  // Free province sweep: every comune, all categories, PagineGialle + OpenStreetMap, merged without duplicates.
+  const runSweep = async () => {
+    if (!user || loading || sweep) return;
+    const id = ++requestId.current;
+    stopSweep.current = false; setError(""); setMail(null);
+    try {
+      setSweep({ done: 0, total: 0, town: "elenco comuni…" });
+      const towns = await listTowns({ data: { province: query } });
+      let all: Lead[] = []; let first = true; let failed = 0;
+      setLeads([]); setSearched(true); setMinReviews("0");
+      for (let i = 0; i < towns.length; i++) {
+        if (stopSweep.current || requestId.current !== id) break;
+        const town = towns[i]!;
+        setSweep({ done: i, total: towns.length, town });
+        const [pg, osm] = await Promise.allSettled([
+          findDirectory({ data: { query: town, categories: [] } }),
+          findPlaces({ data: { query: `${town}, ${query}`, radius: 5, categories: [] } }),
+        ]);
+        for (const r of [pg, osm]) {
+          if (r.status !== "fulfilled") { failed++; continue; }
+          all = mergeLeads(all, r.value.leads);
+          if (first) { setCenter(r.value.center); setCity(`Provincia di ${query}`); setSearchRadius(30); first = false; }
+        }
+        setLeads(applySiteCache(all));
+      }
+      toast.success(`Ricerca a tappeto: ${all.length} attività uniche${failed ? ` (${failed} letture non riuscite)` : ""}.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Ricerca a tappeto non riuscita.");
+    } finally { setSweep(null); }
   };
 
   const enrich = useServerFn(enrichLeadContacts);
@@ -224,6 +259,14 @@ function LeadFinder() {
           </Select>
           <Button type="submit" disabled={!user || loading || !ready} className="h-11 shadow-glow"><Search className="h-4 w-4" />{loading ? "Ricerca…" : "Cerca"}</Button>
         </form>
+
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {sweep ? <>
+            <span className="text-sm">Ricerca a tappeto: {sweep.total ? `${sweep.done}/${sweep.total} comuni · ${sweep.town}` : sweep.town} · {leads.length} attività</span>
+            <Button size="sm" variant="outline" onClick={() => { stopSweep.current = true; }}>Ferma</Button>
+          </> : <Button size="sm" variant="secondary" disabled={!user || loading || !ready} onClick={() => { void runSweep(); }}>Ricerca a tappeto in tutta la provincia</Button>}
+          <span className="text-xs text-muted-foreground">Tutti i comuni e tutte le categorie, PagineGialle + OpenStreetMap senza doppioni · gratis. Scrivi il nome della provincia sopra.</span>
+        </div>
 
         <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
           {CATEGORIES.map((c) => (

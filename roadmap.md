@@ -25,3 +25,4 @@
 - [x] Mockup WhatsApp: immagine 1080×1350 (telefono con il sito, nome e badge) da CRM e anteprima, con Scarica/Copia/Condividi; creata nel browser, gratis.
 - [x] Box «Clienti persi senza sito» in cima all'anteprima: ricerche per città (abitanti) e categoria, clienti/coperti e fatturato persi; escluso dallo ZIP del cliente.
 - [x] Pulsante «Instagram DM» su schede CRM e dettaglio lead: apre ig.me/m/<profilo> e copia un pitch informale (4 varianti) con link anteprima.
+- [x] Ricerca a tappeto per provincia (tutti i comuni, tutte le categorie, PagineGialle + OSM senza doppioni); test di unione passati, elenco comuni non verificato dal vivo (Overpass in timeout dal sandbox).

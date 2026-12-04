@@ -83,3 +83,14 @@ export async function getOsmDetails(id: string) {
     return osmDetails(element);
   });
 }
+// Comuni (admin_level 8) of an Italian province / metropolitan city, for the province sweep.
+export async function listProvinceTowns(province: string) {
+  const name = province.trim().replace(/[^\p{L}\s'-]/gu, '');
+  return cached(`towns:${name.toLowerCase()}`, async () => {
+    const q = `[out:json][timeout:60];area["boundary"="administrative"]["admin_level"="6"]["name"~"(^|di |del |della )${name}$",i]->.p;rel(area.p)["boundary"="administrative"]["admin_level"="8"];out tags;`;
+    const result = await overpass<{ elements: { tags?: { name?: string } }[]; remark?: string }>(new URLSearchParams({ data: q }).toString());
+    const towns = [...new Set((result.elements ?? []).map(e => e.tags?.name).filter((n): n is string => !!n))].sort((a, b) => a.localeCompare(b, 'it'));
+    if (!towns.length) throw new Error('Provincia non trovata in OpenStreetMap. Scrivi il nome del capoluogo (es. Palermo).');
+    return towns.slice(0, 150);
+  });
+}
