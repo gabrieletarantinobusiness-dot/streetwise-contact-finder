@@ -5,14 +5,14 @@ import {
 } from './email-discovery';
 
 const UA = 'Mozilla/5.0 (compatible; LeadHunter/1.0; +https://streetwise-contact-finder.lovable.app)';
-const cache = new Map<string, { expires: number; value: string[] }>();
+const cache = new Map<string, { expires: number; value: string[]; ok: boolean }>();
 
 type Fetcher = typeof fetch;
 interface DiscoveryKeys { tavilyKey?: string | undefined; firecrawlOwnKey?: string | undefined; lovableKey?: string | undefined }
 interface ProviderResponse { response: Response; body: unknown }
 
 async function directPage(url: string, fetcher: Fetcher = fetch): Promise<{ emails: string[]; ok: boolean }> {
-  const hit = cache.get(url); if (hit && hit.expires > Date.now()) return { emails: hit.value, ok: true };
+  const hit = cache.get(url); if (hit && hit.expires > Date.now()) return { emails: hit.value, ok: hit.ok };
   let value: string[] = [];
   let ok = false;
   try {
@@ -25,7 +25,7 @@ async function directPage(url: string, fetcher: Fetcher = fetch): Promise<{ emai
     }
   } catch { /* unreachable page: another reader will try */ }
   if (cache.size >= 500) { const k = cache.keys().next().value; if (k) cache.delete(k); }
-  cache.set(url, { value, expires: Date.now() + 86400000 });
+  cache.set(url, { value, ok, expires: Date.now() + 86400000 });
   return { emails: value, ok };
 }
 
