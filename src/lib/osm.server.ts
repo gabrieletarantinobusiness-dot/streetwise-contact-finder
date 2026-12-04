@@ -94,3 +94,14 @@ export async function listProvinceTowns(province: string) {
     return towns.slice(0, 150);
   });
 }
+// Email addresses published in the OSM tags of one element (free, cached).
+export async function getOsmEmails(id: string): Promise<string[]> {
+  return cached(`emails:${id}`, async () => {
+    const match = /^osm:(node|way|relation):(\d+)$/.exec(id);
+    if (!match?.[1] || !match[2]) return [];
+    const result = await overpass<{ elements: { tags?: Record<string, string> }[] }>(
+      new URLSearchParams({ data: `[out:json][timeout:20];${match[1]}(${match[2]});out tags;` }).toString());
+    const t = result.elements?.[0]?.tags ?? {};
+    return [t['contact:email'], t['email']].filter((s): s is string => !!s).flatMap(s => s.split(/[;,]/)).map(s => s.trim());
+  });
+}

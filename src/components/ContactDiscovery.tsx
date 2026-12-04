@@ -46,7 +46,7 @@ export function ContactDiscovery({ lead, onUpdate }: { lead: Lead; onUpdate: (pa
           <span className={`rounded px-1.5 py-0.5 text-xs ${owner ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>{owner ? 'Titolare' : 'Attività'}</span>
           <Button asChild variant="ghost" size="icon" className="ml-auto shrink-0" title="Apri WhatsApp — disponibilità non verificata"><a href={whatsappUrl({ ...lead, ownerPhones: [], extraPhones: [], phone: `+39${phone}` })} target="_blank" rel="noreferrer" aria-label={`Apri WhatsApp per ${phone}`}><MessageCircle /></a></Button>
         </div>)}
-        {lead.emails?.map((email) => <a key={email} href={`mailto:${email}`} className="flex min-w-0 items-center gap-1.5 hover:underline"><Mail className="h-3.5 w-3.5 shrink-0" /><span className="break-all">{email}</span></a>)}
+        {lead.emails?.map((email) => <a key={email} href={`mailto:${email}`} className="flex min-w-0 items-center gap-1.5 hover:underline"><Mail className="h-3.5 w-3.5 shrink-0" /><span className="break-all">{email}</span>{lead.emailSources?.[email] && <span className="shrink-0 text-xs text-muted-foreground">· fonte: {(() => { try { return new URL(lead.emailSources[email] ?? '').hostname.replace(/^www\./, ''); } catch { return lead.emailSources[email]; } })()}</span>}</a>)}
         {lead.owner && <p className="flex items-center gap-1.5"><User className="h-3.5 w-3.5" />Titolare: {lead.owner}</p>}
         <div className="flex flex-wrap gap-3">
           {lead.facebook && <a href={lead.facebook} target="_blank" rel="noreferrer" className="flex items-center gap-1 hover:underline"><Facebook className="h-3.5 w-3.5" />Facebook</a>}

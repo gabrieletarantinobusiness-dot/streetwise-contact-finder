@@ -41,6 +41,9 @@ export interface Lead {
   reviews: number;
   // Contacts found via web enrichment (not from Google Maps).
   emails?: string[];
+  // Where each email was published (email -> source URL), from the free finder.
+  emailSources?: Record<string, string>;
+  freeEmailCheckedAt?: string;
   extraPhones?: string[];
   ownerPhones?: string[];
   // Number the directory listing publishes as a WhatsApp contact (verified by the listing itself).

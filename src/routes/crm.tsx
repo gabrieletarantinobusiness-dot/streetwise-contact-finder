@@ -24,6 +24,8 @@ import { emailsSentToday, recordEmailsSent, remainingEmailsToday } from '@/lib/e
 import { outreachPayload } from '@/lib/outreach-payload';
 import { fetchPlaceDetails } from '@/lib/place-details.functions';
 import { generateSiteContent } from '@/lib/ai-content.functions';
+import { findLeadEmailsFree } from '@/lib/free-emails.functions';
+import { mergeFound } from '@/lib/free-emails';
 import { ExportZipButton } from '@/components/ExportZipButton';
 
 export const Route = createFileRoute("/crm")({
@@ -53,6 +55,37 @@ function CrmPage() {
   const [left, setLeft] = useState(() => remainingEmailsToday());
   const { user } = useSearchAuth();
   const sendEmail = useServerFn(sendOutreachEmail);
+  const findFree = useServerFn(findLeadEmailsFree);
+  const [emailScan, setEmailScan] = useState<{ total: number; done: number; found: number } | null>(null);
+  const stopScan = useRef(false);
+
+  const findAllEmails = async () => {
+    if (!user) { toast.error("Accedi per cercare le email"); return; }
+    const targets = leads.filter((l) => l.osmId || l.listingUrl || l.facebook || l.instagram);
+    if (!targets.length) { toast.error("Nessun lead con scheda OSM, PagineGialle o social da controllare"); return; }
+    stopScan.current = false;
+    let found = 0;
+    setEmailScan({ total: targets.length, done: 0, found: 0 });
+    for (const [i, l] of targets.entries()) {
+      if (stopScan.current) break;
+      try {
+        const r = await findFree({ data: {
+          ...(l.osmId ? { osmId: l.osmId } : {}),
+          ...(l.source === 'pg' && l.listingUrl ? { listingUrl: l.listingUrl } : {}),
+          ...(l.facebook ? { facebook: l.facebook } : {}),
+          ...(l.instagram ? { instagram: l.instagram } : {}),
+        } });
+        const before = l.emails?.length ?? 0;
+        const m = mergeFound(l.emails, l.emailSources, r.found);
+        found += m.emails.length - before;
+        crm.update(l.id, { ...m, freeEmailCheckedAt: new Date().toISOString() });
+      } catch { /* skip this lead */ }
+      setEmailScan({ total: targets.length, done: i + 1, found });
+      await new Promise((res) => setTimeout(res, 400));
+    }
+    setEmailScan(null);
+    toast.success(found ? `${found} nuove email trovate` : "Nessuna nuova email pubblicata trovata");
+  };
   const open = leads.find((l) => l.id === openId) ?? null;
   const won = leads.filter((l) => l.stage === "won").reduce((s, l) => s + (l.value ?? 0), 0);
   const pipeline = leads.filter((l) => l.stage !== "lost" && l.stage !== "won").reduce((s, l) => s + (l.value ?? 0), 0);
@@ -134,6 +167,15 @@ function CrmPage() {
           <Button variant="outline" disabled={!user || !bulkCount || !!bulk || !!sendingId} title={user ? undefined : "Accedi per inviare email"} onClick={sendBulk}>
             <Send className="h-4 w-4" />{bulk ? `Invio ${bulk.done}/${bulk.total}…` : `Invia email (${bulkCount})`}
           </Button>
+          {emailScan ? (
+            <Button variant="outline" onClick={() => { stopScan.current = true; }}>
+              Ferma · {emailScan.done}/{emailScan.total} ({emailScan.found} email)
+            </Button>
+          ) : (
+            <Button variant="outline" disabled={!user || !leads.length} title={user ? "Cerca gratis su OpenStreetMap, PagineGialle, Facebook e Instagram" : "Accedi per cercare le email"} onClick={findAllEmails}>
+              <Send className="h-4 w-4" />Trova email per tutti
+            </Button>
+          )}
           <Button variant="outline" disabled={!leads.length} onClick={() => { exportCsv(leads); toast.success("CSV scaricato"); }}>
             <Download className="h-4 w-4" />Esporta CSV
           </Button>

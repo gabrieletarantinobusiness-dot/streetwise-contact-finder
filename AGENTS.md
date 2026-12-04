@@ -30,3 +30,4 @@
 - Lost-customer estimates come from estimateLocalDemand (site-preview.ts): town population table × per-category search rate, ~20 nearby competitors, 40% lost, 15% conversion; the pitch box sits mid-page (between story and services, never at the top) and is stripped from client ZIP exports.
 - Instagram DM uses ig.me/m/<handle> parsed from Lead.instagram (src/lib/instagram.ts); the pitch is copied to the clipboard on click since Instagram links cannot prefill text.
 - Province sweep (index.tsx runSweep) lists comuni via Overpass (listProvinceTowns), runs free PG + OSM searches per town sequentially and merges with mergeLeads (src/lib/sweep.ts: same phone or same name+town = duplicate); no paid source.
+- "Trova email per tutti" (CRM) uses only free sources — OSM tags, PagineGialle listing page, public Facebook/Instagram pages (free-emails.server.ts); never Firecrawl, keeps only literally published addresses with their source URL in Lead.emailSources.
