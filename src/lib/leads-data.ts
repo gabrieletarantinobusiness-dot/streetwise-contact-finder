@@ -44,6 +44,9 @@ export interface Lead {
   // Where each email was published (email -> source URL), from the free finder.
   emailSources?: Record<string, string>;
   freeEmailCheckedAt?: string;
+  // Full no-card provider chain outcome; incomplete/exhausted scans retry the next day.
+  emailLookupCheckedAt?: string;
+  emailLookupComplete?: boolean;
   extraPhones?: string[];
   ownerPhones?: string[];
   // Number the directory listing publishes as a WhatsApp contact (verified by the listing itself).

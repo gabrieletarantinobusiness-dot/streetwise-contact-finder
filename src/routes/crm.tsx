@@ -26,6 +26,7 @@ import { fetchPlaceDetails } from '@/lib/place-details.functions';
 import { generateSiteContent } from '@/lib/ai-content.functions';
 import { findLeadEmailsFree } from '@/lib/free-emails.functions';
 import { mergeFound } from '@/lib/free-emails';
+import { EMAIL_LOOKUP_DAILY_LIMIT, emailLookupsToday, recordEmailLookups, remainingEmailLookupsToday } from '@/lib/email-scan-quota';
 import { ExportZipButton } from '@/components/ExportZipButton';
 
 export const Route = createFileRoute("/crm")({
@@ -57,19 +58,33 @@ function CrmPage() {
   const sendEmail = useServerFn(sendOutreachEmail);
   const findFree = useServerFn(findLeadEmailsFree);
   const [emailScan, setEmailScan] = useState<{ total: number; done: number; found: number } | null>(null);
+  const [lookupLeft, setLookupLeft] = useState(() => remainingEmailLookupsToday());
   const stopScan = useRef(false);
 
   const findAllEmails = async () => {
     if (!user) { toast.error("Accedi per cercare le email"); return; }
-    const targets = leads.filter((l) => l.osmId || l.listingUrl || l.facebook || l.instagram);
-    if (!targets.length) { toast.error("Nessun lead con scheda OSM, PagineGialle o social da controllare"); return; }
+    const day = new Date().toISOString().slice(0, 10);
+    const available = remainingEmailLookupsToday();
+    const targets = leads.filter((l) =>
+      !l.emails?.length && l.emailLookupComplete !== true &&
+      (!l.emailLookupCheckedAt || l.emailLookupCheckedAt.slice(0, 10) !== day),
+    ).slice(0, available);
+    if (!targets.length) {
+      toast.error(available < 1 ? `Limite di ${EMAIL_LOOKUP_DAILY_LIMIT} lead al giorno raggiunto` : "Nessun lead da controllare: le ricerche complete non consumano altre quote");
+      return;
+    }
     stopScan.current = false;
     let found = 0;
+    let retryable = 0;
+    const exhausted = new Set<string>();
     setEmailScan({ total: targets.length, done: 0, found: 0 });
     for (const [i, l] of targets.entries()) {
       if (stopScan.current) break;
       try {
         const r = await findFree({ data: {
+          name: l.name,
+          city: l.city,
+          category: l.category,
           ...(l.osmId ? { osmId: l.osmId } : {}),
           ...(l.source === 'pg' && l.listingUrl ? { listingUrl: l.listingUrl } : {}),
           ...(l.facebook ? { facebook: l.facebook } : {}),
@@ -78,13 +93,19 @@ function CrmPage() {
         const before = l.emails?.length ?? 0;
         const m = mergeFound(l.emails, l.emailSources, r.found);
         found += m.emails.length - before;
-        crm.update(l.id, { ...m, freeEmailCheckedAt: new Date().toISOString() });
-      } catch { /* skip this lead */ }
+        if (r.retryable) retryable++;
+        r.attempts.filter(a => a.status === 'exhausted').forEach(a => exhausted.add(a.provider));
+        const now = new Date().toISOString();
+        crm.update(l.id, { ...m, freeEmailCheckedAt: now, emailLookupCheckedAt: now, emailLookupComplete: !r.retryable });
+      } catch { retryable++; }
+      setLookupLeft(recordEmailLookups(1));
       setEmailScan({ total: targets.length, done: i + 1, found });
       await new Promise((res) => setTimeout(res, 400));
     }
     setEmailScan(null);
-    toast.success(found ? `${found} nuove email trovate` : "Nessuna nuova email pubblicata trovata");
+    if (found) toast.success(`${found} nuove email pubblicate trovate, con fonte`);
+    else if (retryable) toast.warning(`${retryable} lead da riprovare domani${exhausted.size ? ` · esauriti: ${[...exhausted].join(', ')}` : ''}`);
+    else toast.success("Nessuna nuova email pubblicata trovata");
   };
   const open = leads.find((l) => l.id === openId) ?? null;
   const won = leads.filter((l) => l.stage === "won").reduce((s, l) => s + (l.value ?? 0), 0);
@@ -163,7 +184,7 @@ function CrmPage() {
             <Switch checked={mobileOnly} onCheckedChange={setMobileOnly} />
             Solo Cellulari / WhatsApp sicuro
           </label>
-          <span className="text-xs text-muted-foreground">email oggi {emailsSentToday()}/{EMAIL_DAILY_LIMIT}</span>
+          <span className="text-xs text-muted-foreground">ricerche email {emailLookupsToday()}/{EMAIL_LOOKUP_DAILY_LIMIT} · invii {emailsSentToday()}/{EMAIL_DAILY_LIMIT}</span>
           <Button variant="outline" disabled={!user || !bulkCount || !!bulk || !!sendingId} title={user ? undefined : "Accedi per inviare email"} onClick={sendBulk}>
             <Send className="h-4 w-4" />{bulk ? `Invio ${bulk.done}/${bulk.total}…` : `Invia email (${bulkCount})`}
           </Button>
@@ -172,7 +193,7 @@ function CrmPage() {
               Ferma · {emailScan.done}/{emailScan.total} ({emailScan.found} email)
             </Button>
           ) : (
-            <Button variant="outline" disabled={!user || !leads.length} title={user ? "Cerca gratis su OpenStreetMap, PagineGialle, Facebook e Instagram" : "Accedi per cercare le email"} onClick={findAllEmails}>
+            <Button variant="outline" disabled={!user || !leads.length || lookupLeft < 1} title={user ? `Fonti gratuite, Tavily, Jina e Firecrawl personale · massimo ${EMAIL_LOOKUP_DAILY_LIMIT} lead al giorno` : "Accedi per cercare le email"} onClick={findAllEmails}>
               <Send className="h-4 w-4" />Trova email per tutti
             </Button>
           )}
