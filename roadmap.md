@@ -29,3 +29,6 @@
 - [x] Ricerca a tappeto per provincia (tutti i comuni, tutte le categorie, PagineGialle + OSM senza doppioni); test di unione passati, elenco comuni non verificato dal vivo (Overpass in timeout dal sandbox).
 - [x] Bulk CRM email discovery with no-card free providers only: free sources first, keyless + personal Tavily, anonymous Jina and personal Firecrawl with automatic quota fallback; 300 leads/day, 100 tests passed, live CRM scan saved a real PagineGialle email and source.
 - [x] Email discovery starts when a lead is saved to CRM and for pending leads when CRM opens; concurrent runs are deduplicated, the 300/day cap remains, and a live save immediately displayed a sourced PagineGialle email.
+- [ ] Connect personal free-tier Exa and Apify accounts; create personal Serper and Hunter custom connectors.
+- [ ] Add Exa and Serper to the sourced email-discovery fallback chain; add Hunter only for leads with a website, with quota fallback and the existing 300 leads/day cap.
+- [ ] Add explicit Apify Google Maps lead search with bounded results and CRM/preview compatibility; no managed Google Maps or Lovable AI usage.
