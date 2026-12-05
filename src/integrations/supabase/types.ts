@@ -61,12 +61,37 @@ export type Database = {
         }
         Relationships: []
       }
+      preview_links: {
+        Row: {
+          data: string
+          id: string
+          lead_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          data: string
+          id: string
+          lead_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          data?: string
+          id?: string
+          lead_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_preview_link: { Args: { _id: string }; Returns: string }
     }
     Enums: {
       [_ in never]: never

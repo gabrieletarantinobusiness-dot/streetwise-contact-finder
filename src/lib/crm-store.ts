@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from "react";
 import type { Lead } from "./leads-data";
 import { supabase } from "@/integrations/supabase/client";
+import { encodePreview, previewFromLead } from "./site-preview";
+import { shortCode, PUBLIC_ORIGIN } from "./short-link";
 
 export type Stage = "new" | "contacted" | "negotiation" | "won" | "lost";
 
@@ -65,6 +67,10 @@ function pushLead(id: string) {
       ? await sb.from("crm_leads").upsert({ user_id: uid, lead_id: id, data: lead as never, updated_at: new Date().toISOString() })
       : await sb.from("crm_leads").delete().eq("user_id", uid).eq("lead_id", id);
     if (error) console.error("CRM cloud sync failed", error);
+    const link = lead
+      ? await sb.from("preview_links").upsert({ id: shortCode(uid, id), user_id: uid, lead_id: id, data: encodePreview(previewFromLead(lead)), updated_at: new Date().toISOString() })
+      : await sb.from("preview_links").delete().eq("user_id", uid).eq("lead_id", id);
+    if (link.error) console.error("Preview link sync failed", link.error);
   }, 600));
 }
 
@@ -80,7 +86,13 @@ export async function syncCrmUser(userId: string | null) {
   const remoteIds = new Set(remote.map((l) => l.id));
   const localOnly = state.filter((l) => !remoteIds.has(l.id));
   set([...localOnly, ...remote].sort((a, b) => b.savedAt.localeCompare(a.savedAt)));
-  localOnly.forEach((l) => pushLead(l.id));
+  state.forEach((l) => pushLead(l.id)); // also refreshes each short preview link
+}
+
+/** Short public link when signed in (synced to the cloud), otherwise the long self-contained one. */
+export function previewLink(l: Lead) {
+  if (cloudUser) return `${PUBLIC_ORIGIN}/p/${shortCode(cloudUser, l.id)}`;
+  return `${window.location.origin}/anteprima?d=${encodePreview(previewFromLead(l))}`;
 }
 
 export const crm = {

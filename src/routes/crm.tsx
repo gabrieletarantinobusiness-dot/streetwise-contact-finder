@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { crm, exportCsv, STAGES, useCrm, type CrmLead, type Stage } from "@/lib/crm-store";
+import { crm, previewLink, exportCsv, STAGES, useCrm, type CrmLead, type Stage } from "@/lib/crm-store";
 import { mapsUrl, whatsappFollowUpUrl, whatsappSafe, whatsappUrl, type Lead } from "@/lib/leads-data";
 import { WhatsappSafeBadge } from "@/components/WhatsappSafeBadge";
 import { MockupButton } from "@/components/MockupButton";
@@ -123,7 +123,7 @@ function CrmPage() {
     sending.current = true;
     setSendingId(`${provider}:${lead.id}`);
     try {
-      const p = outreachPayload(lead, window.location.origin);
+      const p = outreachPayload(lead, window.location.origin, previewLink(lead));
       const data = { leadId: lead.id, to: p.to, subject: p.subject, text: p.text, previewUrl: p.previewUrl, provider };
       await sendEmail({ data });
       recordEmailsSent(1);
@@ -315,7 +315,7 @@ function LeadDetail({ lead, onClose }: { lead: CrmLead; onClose: () => void }) {
         <div className="grid grid-cols-2 gap-2">
           <InstagramDmButton lead={lead} previewUrl={previewUrl(lead)} full />
           <PreviewButton lead={lead} label="Crea anteprima sito" />
-          <Button variant="outline" size="sm" onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/anteprima?d=${encodePreview(previewFromLead(lead))}`); toast.success("Link anteprima copiato"); }}><Copy className="h-4 w-4" />Copia link</Button>
+          <Button variant="outline" size="sm" onClick={() => { navigator.clipboard.writeText(previewUrl(lead)); toast.success("Link anteprima copiato"); }}><Copy className="h-4 w-4" />Copia link</Button>
           <ExportZipButton name={lead.name} encoded={encodePreview(previewFromLead(lead))} className="col-span-2 h-auto whitespace-normal py-2" />
         </div>
         <div className="grid grid-cols-2 gap-2">
@@ -364,7 +364,7 @@ function LeadDetail({ lead, onClose }: { lead: CrmLead; onClose: () => void }) {
   );
 }
 
-const previewUrl = (l: Lead) => `${window.location.origin}/anteprima?d=${encodePreview(previewFromLead(l))}`;
+const previewUrl = (l: Lead) => previewLink(l);
 
 function EmailPanel({ lead }: { lead: CrmLead }) {
   const sendEmail = useServerFn(sendOutreachEmail);

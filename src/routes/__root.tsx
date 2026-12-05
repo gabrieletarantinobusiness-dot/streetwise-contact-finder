@@ -136,5 +136,5 @@ function RootComponent() {
 
 function HeaderUnlessPreview() {
   const path = useRouterState({ select: (s) => s.location.pathname });
-  return path.startsWith("/anteprima") ? null : <AppHeader />;
+  return (path.startsWith("/anteprima") || path.startsWith("/p/")) ? null : <AppHeader />;
 }
