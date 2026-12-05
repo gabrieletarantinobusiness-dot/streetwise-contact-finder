@@ -214,6 +214,10 @@
 .pv-design-editorial .pv-glass { backdrop-filter: none; box-shadow: none; }
 .pv-service-row { border-radius: 0; border-left: 0; border-right: 0; background: transparent; box-shadow: none; }
 
+/* Studio: l’anteprima resta contenuta nel pannello live invece di coprire l’editor. */
+.studio-preview .fixed { position: absolute; }
+.studio-preview { isolation: isolate; }
+
 /* Anteprima: fluidità */
 .pv-smooth { scroll-behavior: smooth; }
 html:has(.pv-smooth) { scroll-behavior: smooth; }

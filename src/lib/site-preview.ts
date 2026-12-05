@@ -1,5 +1,6 @@
 import type { Lead } from "./leads-data";
 import { aiContentSchema, type AiContent } from "./ai-content";
+import { parseCustomization, type PreviewCustomization } from "./preview-custom";
 
 /** Minimal business data embedded in the shareable preview link (no server storage, zero cost). */
 export interface PreviewData {
@@ -21,11 +22,13 @@ export interface PreviewData {
   ig?: string;
   fb?: string;
   ai?: AiContent; // tailored texts
+  custom?: PreviewCustomization; // manual Studio presentation overrides
 }
 
 export function previewFromLead(l: Lead): PreviewData {
   const pl = l.place;
-  return {
+  const custom = parseCustomization(l.customPreview);
+  const data: PreviewData = {
     n: l.name, c: l.category, a: l.address, t: l.city, r: l.rating, v: l.reviews, lat: l.lat, lng: l.lng,
     ...(l.phone ? { p: l.phone } : {}),
     ...(l.source === "osm" ? { src: "osm" as const, m: `https://www.openstreetmap.org/${(l.osmId ?? l.id).split(":").slice(1).join("/")}` } : l.googleMapsUri ? { m: l.googleMapsUri } : {}),
@@ -36,7 +39,18 @@ export function previewFromLead(l: Lead): PreviewData {
     ...(l.instagram ? { ig: l.instagram } : {}),
     ...(l.facebook ? { fb: l.facebook } : {}),
     ...(aiContentSchema.safeParse(l.aiContent).success ? { ai: l.aiContent } : {}),
+    ...(custom ? { custom } : {}),
   };
+  if (custom?.phone !== undefined) {
+    if (custom.phone.trim()) data.p = custom.phone;
+    else delete data.p;
+  }
+  if (custom?.address !== undefined) data.a = custom.address;
+  if (custom?.photos !== undefined) {
+    if (custom.photos.length) data.ph = custom.photos;
+    else delete data.ph;
+  }
+  return data;
 }
 
 export function encodePreview(d: PreviewData): string {

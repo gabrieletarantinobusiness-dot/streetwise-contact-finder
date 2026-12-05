@@ -2,6 +2,7 @@ import JSZip from "jszip";
 import pageSrc from "@/routes/anteprima.tsx?raw";
 import previewSrc from "@/lib/site-preview.ts?raw";
 import aiContentSrc from "@/lib/ai-content.ts?raw";
+import previewCustomSrc from "@/lib/preview-custom.ts?raw";
 import engineSrc from "@/lib/site-engine.ts?raw";
 import buttonSrc from "@/components/ui/button.tsx?raw";
 import utilsSrc from "@/lib/utils.ts?raw";
@@ -36,7 +37,7 @@ export function standalonePage(src: string): string {
     .replace(/import \{ createFileRoute, useNavigate \} from "@tanstack\/react-router";/, 'import { usePreviewRoute, useNavigate } from "./router";')
     .replace(/export const Route = createFileRoute\("\/anteprima"\)\(\{[\s\S]*?\n\}\);\n/, "")
     .replace(/function PrivatePreview\(\) \{[\s\S]*?\n\}\n/, "")
-    .replace(/export function PreviewPage\(\{ encoded: d, pg, publicId \}: \{[^\n]*\}\) \{/, 'function PreviewPage() {\n  const { d, pg } = usePreviewRoute();\n  const publicId = undefined;')
+    .replace(/export function PreviewPage\(\{ encoded: d, pg, publicId, embedded = false \}: \{[^\n]*\}\) \{/, 'function PreviewPage() {\n  const { d, pg } = usePreviewRoute();\n  const publicId = undefined;\n  const embedded = false;')
     .concat("\nexport default PreviewPage;\n");
 }
 
@@ -62,6 +63,7 @@ export async function buildSiteZip(name: string, encoded: string): Promise<{ blo
   zip.file("src/PreviewPage.tsx", standalonePage(pageSrc));
   zip.file("src/lib/site-preview.ts", previewSrc.replace('import type { Lead } from "./leads-data";', "// eslint-disable-next-line @typescript-eslint/no-explicit-any\ntype Lead = any;"));
   zip.file("src/lib/ai-content.ts", aiContentSrc);
+  zip.file("src/lib/preview-custom.ts", previewCustomSrc);
   zip.file("src/lib/site-engine.ts", engineSrc);
   zip.file("src/lib/utils.ts", utilsSrc);
   zip.file("src/components/ui/button.tsx", buttonSrc);

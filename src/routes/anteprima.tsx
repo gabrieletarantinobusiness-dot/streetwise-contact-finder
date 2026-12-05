@@ -92,7 +92,7 @@ function StudioCarousel({ slides }: { slides: { src: string; title: string }[] }
 const IMAGES: Record<PreviewTheme, string[]> = { food: [food, food2, food3], beauty: [beauty, beauty2], health: [health, health2], craft: [craft, craft2, craft3] };
 
 type Item = { name: string; desc: string; price: string };
-const EXTRA: Record<PreviewTheme, {
+export const EXTRA: Record<PreviewTheme, {
   story: string; menuTitle: string; menu: Record<string, Item[]>;
   faq: [string, string][];
 }> = {
@@ -146,7 +146,7 @@ const EXTRA: Record<PreviewTheme, {
   },
 };
 
-const STORY: Record<PreviewTheme, [string, string][]> = {
+export const STORY: Record<PreviewTheme, [string, string][]> = {
   food: [["Dove tutto è cominciato", "Una cucina piccola, una ricetta di famiglia e la voglia di portare a {city} il gusto di casa."], ["Le mani in pasta", "Impasti a lunga lievitazione, ingredienti scelti ogni mattina dai fornitori del territorio."], ["Oggi", "Un punto di ritrovo per famiglie, amici e chi cerca un piatto fatto come si deve."]],
   beauty: [["L'inizio", "Una passione nata presto e un sogno: un salone dove sentirsi a casa a {city}."], ["La formazione", "Corsi continui e prodotti professionali per restare sempre aggiornati."], ["Oggi", "Un team affiatato che si prende cura di ogni cliente come se fosse l'unico."]],
   health: [["La vocazione", "Il desiderio di prendersi cura delle persone di {city} con competenza e ascolto."], ["La crescita", "Strumenti moderni e aggiornamento costante per offrire il meglio."], ["Oggi", "Un punto di riferimento per chi cerca professionalità e attenzione."]],
@@ -397,14 +397,22 @@ function PrivatePreview() {
   return <PreviewPage encoded={d} pg={pg} />;
 }
 
-export function PreviewPage({ encoded: d, pg, publicId }: { encoded: string; pg?: "storia" | "menu" | undefined; publicId?: string | undefined }) {
+export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { encoded: string; pg?: "storia" | "menu" | undefined; publicId?: string | undefined; embedded?: boolean | undefined }) {
   const navigate = useNavigate();
   const [curtain, setCurtain] = useState(false);
-  const page = pg ?? "home";
+  const [embeddedPage, setEmbeddedPage] = useState<"home" | "storia" | "menu">("home");
+  const page = embedded ? embeddedPage : pg ?? "home";
   const go = (to: "home" | "storia" | "menu", hash?: string) => {
     if (to === page && !hash) return;
     setCurtain(true);
     setTimeout(() => {
+      if (embedded) {
+        setEmbeddedPage(to);
+        if (hash) document.getElementById(hash)?.scrollIntoView();
+        else document.querySelector(".studio-preview")?.parentElement?.scrollTo({ top: 0 });
+        setTimeout(() => setCurtain(false), 80);
+        return;
+      }
       const nextPage = to === "home" ? undefined : to;
       const navigation = publicId
         ? navigate({ to: "/p/$id", params: { id: publicId }, search: { pg: nextPage } })
@@ -441,14 +449,15 @@ export function PreviewPage({ encoded: d, pg, publicId }: { encoded: string; pg?
   const theme = themeFor(data.c);
   const design = previewDesign(data);
   const ai = data.ai;
-  const copy = ai ? { ...THEME_COPY[theme], tagline: ai.tagline, services: ai.services } : THEME_COPY[theme];
+  const baseCopy = ai ? { ...THEME_COPY[theme], tagline: ai.tagline, services: ai.services } : THEME_COPY[theme];
+  const copy = { ...baseCopy, cta: data.custom?.cta?.trim() || baseCopy.cta };
   const extra = ai ? { story: ai.story, menuTitle: ai.menuTitle, menu: Object.fromEntries(ai.menu.map((s) => [s.title, s.items])), faq: ai.faq.map((f) => [f.q, f.a] as [string, string]) } : EXTRA[theme];
   const story: [string, string][] = ai ? ai.timeline.map((s) => [s.title, s.text]) : STORY[theme];
   const nameHash = Array.from(data.n).reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
   const gallery = photos ?? (nameHash % 2 ? [...IMAGES[theme]].reverse() : IMAGES[theme]);
   const proof = socialProof(data);
-  const cal = calUrl(ENGINE.calLink);
-  const bot = typebotUrl(ENGINE.typebotId);
+  const cal = calUrl(data.custom?.calLink ?? ENGINE.calLink);
+  const bot = typebotUrl(data.custom?.typebotId ?? ENGINE.typebotId);
   const book = () => { if (cal || !(wa || tel)) setBookOpen(true); else window.open(wa ?? `tel:${tel}`, wa ? "_blank" : "_self", "noopener"); };
   const send = () => { const q = ask.trim(); if (!q) return; setChat((c) => [...c, { me: true, t: q }, { me: false, t: assistantReply(data, q) }]); setAsk(""); };
   const tabs = Object.keys(extra.menu);
@@ -462,7 +471,8 @@ export function PreviewPage({ encoded: d, pg, publicId }: { encoded: string; pg?
   };
   const heroText = ai?.headline ? <><span className="block font-display text-2xl font-semibold tracking-tight md:text-3xl">{ai.headline}</span><span className="mt-2 block">{ai.subheadline ?? data.s ?? ai.tagline}</span></> : data.s ?? (ai ? ai.tagline : localTaglines[theme]);
   const tel = data.p?.replace(/\s/g, "");
-  const wa = tel ? `https://wa.me/${tel.replace(/^\+/, "").replace(/^(?!39)/, "39")}` : undefined;
+  const waPhone = data.custom?.whatsapp !== undefined ? data.custom.whatsapp.replace(/\s/g, "") : tel;
+  const wa = waPhone ? `https://wa.me/${waPhone.replace(/^\+/, "").replace(/^(?!39)/, "39")}` : undefined;
   const directions = `https://www.openstreetmap.org/?mlat=${data.lat}&mlon=${data.lng}#map=16/${data.lat}/${data.lng}`;
   const mapSrc = `https://www.openstreetmap.org/export/embed.html?bbox=${data.lng-0.01},${data.lat-0.006},${data.lng+0.01},${data.lat+0.006}&layer=mapnik&marker=${data.lat},${data.lng}`;
   const todayLine = today ? data.h?.find((l) => l.toLowerCase().startsWith(today)) : undefined;
@@ -493,7 +503,7 @@ export function PreviewPage({ encoded: d, pg, publicId }: { encoded: string; pg?
   );
 
   return (
-    <div className={`pv-glass-bg pv-design-${design.id} pv-font-${design.font} pv-smooth min-h-screen overflow-x-clip bg-background pb-24 text-foreground md:pb-0`} style={design.palette as CSSProperties}
+    <div className={`pv-glass-bg pv-design-${design.id} pv-font-${design.font} pv-smooth min-h-screen overflow-x-clip bg-background pb-24 text-foreground md:pb-0 ${embedded ? "studio-preview relative" : ""}`} style={design.palette as CSSProperties}
 >
       <div aria-hidden className="pointer-events-none fixed inset-0 z-0"><FloatingField theme={theme} p={pageProgress} tone="text-primary/10" glow={false} /></div>
       <motion.div className="fixed inset-x-0 top-0 z-30 h-1 origin-left bg-gradient-to-r from-primary to-accent" style={{ scaleX: pageProgress }} />

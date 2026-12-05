@@ -1,11 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { Crosshair, KanbanSquare, MessageSquareQuote, Moon, Sun } from "lucide-react";
+import { Crosshair, KanbanSquare, LayoutTemplate, MessageSquareQuote, Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useCrm } from "@/lib/crm-store";
 
 const NAV = [
   { to: "/", label: "Lead Finder", icon: Crosshair },
   { to: "/crm", label: "CRM", icon: KanbanSquare },
+  { to: "/studio", label: "Studio", icon: LayoutTemplate },
   { to: "/script", label: "Script", icon: MessageSquareQuote },
 ] as const;
 
@@ -59,7 +60,7 @@ export function AppHeader() {
           </button>
         </div>
       </header>
-      <nav className="fixed inset-x-0 bottom-0 z-[1000] grid grid-cols-3 border-t bg-background/95 backdrop-blur md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-[1000] grid grid-cols-4 border-t bg-background/95 backdrop-blur md:hidden">
         {NAV.map((n) => (
           <Link
             key={n.to}

@@ -1,4 +1,5 @@
 # Tasks
+- [x] Studio Anteprime: selezione/importazione dal CRM, pannello di modifica con anteprima live desktop/mobile, salvataggio automatico sul lead e aggiornamento di link brevi e ZIP; 137 test e verifica autenticata/anonima end-to-end superati.
 - [x] Selected security fixes: server-only visit counting with private daily network deduplication and owner exclusion; AI business data isolated from writing instructions. Eight tests passed; live anonymous preview, count read-back and denied direct mutation verified.
 - [x] Selected security fixes: random 128-bit public capabilities, no embedded public data, live revocation on navigation/reload and atomic CRM-delete cleanup. New links and CRM create/read/delete verified anonymously; old links rejected. Sent-email records unchanged.
 - [x] Pulsante «Richiedi attivazione» solo nelle anteprime demo, escluso dallo ZIP: collegato al WhatsApp di Gabriele con nome attività; verificato senza accesso su desktop/mobile e click senza invio, 5 test passati.
@@ -9,7 +10,7 @@
 - [x] Super Pro Engine site preview: sector palettes, glass bento layout, real-data social proof, Cal.com booking in navbar+hero, floating chat (Typebot or rule-based), ZIP includes engine settings; 69 tests pass, booking and chat verified in browser.
 - [x] Send authorized owner test email directly via Brevo; provider confirmed delivered. Preview payload validated, local preview rendered, 15 email tests passed. Public preview URL is unavailable until app publication.
 - [x] Free PagineGialle directory search (town + category, phones, WhatsApp, listed website), saved to CRM and previewable; parser tested on a real Palermo page.
-- [ ] Verify CRM green-button real send and add persistent delivery status / server quota: blocked by paused Lovable Cloud database and auth; migration was not applied.
+- [ ] Verify CRM green-button real send: waiting for an explicitly authorized real recipient; persistent delivery status and server quota are already implemented.
 - Vercel publication deferred by user; excluded from the current request.
 - [x] Finish ZIP export on CRM cards, lead details and previews; authenticated CRM and preview downloads verified, ZIP contents checked, mobile placement confirmed, 4 tests passed.
 - [x] Add green one-click Brevo email buttons to CRM cards with personalized site previews; 18 tests passed, authenticated click and failed-send retry verified without emailing customers.

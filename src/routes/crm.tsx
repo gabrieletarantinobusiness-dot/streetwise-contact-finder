@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { PreviewViewsBadge } from "@/components/PreviewViewsBadge";
 import { recentPreviewFirst, type PreviewViewStats } from "@/lib/preview-views";
-import { Bell, Download, Globe, Copy, ExternalLink, Pencil, MessageCircle, Phone, Trash2, Send, RefreshCw } from "lucide-react";
+import { Bell, Download, Globe, Copy, ExternalLink, Pencil, MessageCircle, Phone, Trash2, Send, RefreshCw, LayoutTemplate } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -290,6 +290,7 @@ function CrmPage() {
                       <div onClick={(e) => e.stopPropagation()} className="mt-2">
                         <div className="mb-2 flex flex-wrap gap-1">
                           <PreviewButton lead={l} />
+                          <Button asChild variant="outline" size="sm"><Link to="/studio" search={{ lead: l.id }}><LayoutTemplate />Modifica anteprima</Link></Button>
                           <MockupButton data={previewFromLead(l)} />
                           <InstagramDmButton lead={l} previewUrl={previewUrl(l)} />
                           <Button variant="ghost" size="sm" aria-label={`Modifica ${l.name}`} onClick={() => setOpenId(l.id)}><Pencil />Modifica</Button>
@@ -352,6 +353,7 @@ function LeadDetail({ lead, stats, onClose }: { lead: CrmLead; stats: PreviewVie
         <div className="grid grid-cols-2 gap-2">
           <InstagramDmButton lead={lead} previewUrl={previewUrl(lead)} full />
           <PreviewButton lead={lead} label="Crea anteprima sito" />
+          <Button asChild variant="outline" size="sm" className="col-span-2"><Link to="/studio" search={{ lead: lead.id }}><LayoutTemplate className="h-4 w-4" />Modifica anteprima nello Studio</Link></Button>
           <Button variant="outline" size="sm" onClick={() => { navigator.clipboard.writeText(previewUrl(lead)); toast.success("Link anteprima copiato"); }}><Copy className="h-4 w-4" />Copia link</Button>
           <ExportZipButton name={lead.name} encoded={encodePreview(previewFromLead(lead))} className="col-span-2 h-auto whitespace-normal py-2" />
         </div>

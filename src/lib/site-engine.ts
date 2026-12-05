@@ -1,4 +1,7 @@
 import { themeFor, type PreviewData, type PreviewTheme } from "./site-preview";
+import { PREVIEW_DESIGN_IDS, type PreviewDesignId } from "./preview-custom";
+
+export type { PreviewDesignId } from "./preview-custom";
 
 /**
  * Super Pro Engine settings. Fill these in for each client before publishing:
@@ -17,7 +20,6 @@ export const PALETTES: Record<PreviewTheme, Record<string, string>> = {
 };
 
 export type PreviewHero = "immersive" | "split" | "editorial" | "poster";
-export type PreviewDesignId = PreviewHero | "product" | "productDark";
 export type PreviewDesign = {
   id: PreviewDesignId;
   hero: PreviewHero;
@@ -57,11 +59,12 @@ const DESIGN_BASE: Record<PreviewDesignId, Omit<PreviewDesign, "palette"> & { ba
 };
 
 /** Stable per-business design: a shared link keeps the same look, while different leads get different layouts. */
-export function previewDesign(d: Pick<PreviewData, "n" | "c" | "t">): PreviewDesign {
+export function previewDesign(d: Pick<PreviewData, "n" | "c" | "t" | "custom">): PreviewDesign {
   const ids = Object.keys(DESIGN_BASE) as PreviewDesignId[];
   let hash = 0;
   for (const ch of `${d.n}|${d.c}|${d.t}`.toLowerCase()) hash = (Math.imul(hash, 31) + ch.codePointAt(0)!) >>> 0;
-  const id = ids[hash % ids.length]!;
+  const automaticId = ids[hash % ids.length]!;
+  const id = d.custom?.design && PREVIEW_DESIGN_IDS.includes(d.custom.design) ? d.custom.design : automaticId;
   const { base, ...design } = DESIGN_BASE[id];
   const dark = id === "poster" || id === "productDark";
   const mutedForeground = dark ? "oklch(0.76 0.025 240)" : "oklch(0.48 0.025 60)";
@@ -73,6 +76,7 @@ export function previewDesign(d: Pick<PreviewData, "n" | "c" | "t">): PreviewDes
       "--muted-foreground": mutedForeground,
       "--border": dark ? "oklch(1 0 0 / 14%)" : "oklch(0.25 0.02 60 / 14%)",
       ...PALETTES[themeFor(d.c)],
+      ...(d.custom?.accent ? { "--primary": d.custom.accent, "--ring": d.custom.accent } : {}),
     },
   };
 }

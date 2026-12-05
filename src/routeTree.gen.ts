@@ -14,6 +14,7 @@ import { Route as AnteprimaRouteImport } from './routes/anteprima'
 import { Route as CrmRouteImport } from './routes/crm'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ScriptRouteImport } from './routes/script'
+import { Route as StudioRouteImport } from './routes/studio'
 import { Route as PIdRouteImport } from './routes/p.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -41,6 +42,11 @@ const ScriptRoute = ScriptRouteImport.update({
   path: '/script',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StudioRoute = StudioRouteImport.update({
+  id: '/studio',
+  path: '/studio',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PIdRoute = PIdRouteImport.update({
   id: '/p/$id',
   path: '/p/$id',
@@ -53,6 +59,7 @@ export interface FileRoutesByFullPath {
   '/crm': typeof CrmRoute
   '/reset-password': typeof ResetPasswordRoute
   '/script': typeof ScriptRoute
+  '/studio': typeof StudioRoute
   '/p/$id': typeof PIdRoute
 }
 export interface FileRoutesByTo {
@@ -61,6 +68,7 @@ export interface FileRoutesByTo {
   '/crm': typeof CrmRoute
   '/reset-password': typeof ResetPasswordRoute
   '/script': typeof ScriptRoute
+  '/studio': typeof StudioRoute
   '/p/$id': typeof PIdRoute
 }
 export interface FileRoutesById {
@@ -70,14 +78,28 @@ export interface FileRoutesById {
   '/crm': typeof CrmRoute
   '/reset-password': typeof ResetPasswordRoute
   '/script': typeof ScriptRoute
+  '/studio': typeof StudioRoute
   '/p/$id': typeof PIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/anteprima' | '/crm' | '/reset-password' | '/script' | '/p/$id'
+    | '/'
+    | '/anteprima'
+    | '/crm'
+    | '/reset-password'
+    | '/script'
+    | '/studio'
+    | '/p/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/anteprima' | '/crm' | '/reset-password' | '/script' | '/p/$id'
+  to:
+    | '/'
+    | '/anteprima'
+    | '/crm'
+    | '/reset-password'
+    | '/script'
+    | '/studio'
+    | '/p/$id'
   id:
     | '__root__'
     | '/'
@@ -85,6 +107,7 @@ export interface FileRouteTypes {
     | '/crm'
     | '/reset-password'
     | '/script'
+    | '/studio'
     | '/p/$id'
   fileRoutesById: FileRoutesById
 }
@@ -94,6 +117,7 @@ export interface RootRouteChildren {
   CrmRoute: typeof CrmRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ScriptRoute: typeof ScriptRoute
+  StudioRoute: typeof StudioRoute
   PIdRoute: typeof PIdRoute
 }
 
@@ -134,6 +158,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ScriptRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/studio': {
+      id: '/studio'
+      path: '/studio'
+      fullPath: '/studio'
+      preLoaderRoute: typeof StudioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/p/$id': {
       id: '/p/$id'
       path: '/p/$id'
@@ -150,6 +181,7 @@ const rootRouteChildren: RootRouteChildren = {
   CrmRoute: CrmRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ScriptRoute: ScriptRoute,
+  StudioRoute: StudioRoute,
   PIdRoute: PIdRoute,
 }
 export const routeTree = rootRouteImport

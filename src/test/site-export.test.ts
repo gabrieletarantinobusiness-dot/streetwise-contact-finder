@@ -19,6 +19,14 @@ describe("site export", () => {
     expect(out).toContain("SERVIZI");
   });
 
+  it("includes the customization schema in the standalone project", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ blob: async () => new window.Blob(["image"]) })));
+    const { blob } = await buildSiteZip("Nonna Marì", "encoded-data");
+    const zip = await JSZip.loadAsync(blob);
+    expect(zip.file("src/lib/preview-custom.ts")).not.toBeNull();
+    vi.unstubAllGlobals();
+  });
+
   it("includes the AI content schema and its dependency in the standalone project", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ blob: async () => new window.Blob(["image"]) })));
     const { blob } = await buildSiteZip("Nonna Marì", "encoded-data");

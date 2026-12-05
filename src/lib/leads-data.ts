@@ -1,5 +1,6 @@
 import { personalizedMessage } from "./messages";
 import type { AiContent } from "./ai-content";
+import type { PreviewCustomization } from "./preview-custom";
 export type Category =
   | "Ristoranti & Pizzerie"
   | "Bar"
@@ -64,6 +65,8 @@ export interface Lead {
   place?: PlaceDetails;
   // AI-written menu, services, story and FAQ for the site preview (generated once, cached).
   aiContent?: AiContent;
+  // Manual Studio overrides: style, contacts, booking and optional custom gallery.
+  customPreview?: PreviewCustomization;
 }
 
 export interface PlaceDetails {
