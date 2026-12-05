@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from "react";
-import { MapPin, Phone, Star, Clock, MessageCircle, Navigation, Check, Quote, ChevronDown, ChevronLeft, ChevronRight, Award, Heart, Sparkles, Instagram, Facebook, CalendarDays, Bot, X, Send, Menu, Users } from "lucide-react";
-import { motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
+import { MapPin, Phone, Star, Clock, MessageCircle, Navigation, Check, Quote, ChevronDown, ChevronLeft, ChevronRight, Award, Heart, Sparkles, Instagram, Facebook, CalendarDays, Bot, X, Send, Menu, Users, Wrench, Hammer, Cog, Ruler, Drill, Settings, UtensilsCrossed, Pizza, ChefHat, Wine, Coffee, Soup, Scissors, Flower2, Brush, Droplet, Stethoscope, HeartPulse, Pill, Activity, Syringe, ShieldPlus, type LucideIcon } from "lucide-react";
+import { motion, useScroll, useTransform, useReducedMotion, type MotionValue } from "framer-motion";
 import useEmblaCarousel from "embla-carousel-react";
 import { Button } from "@/components/ui/button";
 import { ENGINE, previewDesign, calUrl, typebotUrl, socialProof, assistantReply, openStatus, strengths } from "@/lib/site-engine";
@@ -267,31 +267,80 @@ function ScrollStatement({ text }: { text: string }) {
   return <div ref={ref}><p className="font-display text-3xl font-bold leading-tight tracking-tight md:text-6xl">{words.map((w, i) => <ScrollWord key={i} w={w} i={i} n={words.length} p={scrollYProgress} />)}</p></div>;
 }
 
-/** Pinned section: vertical scroll drives a horizontal track of large service cards. */
-function HorizontalServices({ items, title }: { items: { title: string; text: string; src: string }[]; title: string }) {
-  const ref = useRef<HTMLElement>(null);
-  const reduce = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
-  const x = useTransform(scrollYProgress, [0, 1], ["0%", reduce ? "0%" : `-${Math.max(0, items.length - 1) * 72}vw`]);
+type ServiceItem = { title: string; text: string; src: string };
+const FLOAT_ICONS: Record<PreviewTheme, LucideIcon[]> = {
+  craft: [Wrench, Hammer, Cog, Ruler, Drill, Settings],
+  food: [UtensilsCrossed, Pizza, ChefHat, Wine, Coffee, Soup],
+  beauty: [Scissors, Flower2, Brush, Droplet, Sparkles, Heart],
+  health: [Stethoscope, HeartPulse, Pill, Activity, Syringe, ShieldPlus],
+};
+const FLOAT_SPOTS = [[6, 12, 1.2, 1], [78, 8, 0.7, -1], [40, 30, 1.5, 1], [88, 48, 1, -1], [14, 62, 0.8, 1], [62, 72, 1.3, -1], [30, 88, 0.9, 1], [84, 86, 1.1, -1]] as const;
+
+/** Sector-themed tools/icons that drift and rotate with scroll (transforms only, 60fps). */
+function FloatingField({ theme, p }: { theme: PreviewTheme; p: MotionValue<number> }) {
+  const icons = FLOAT_ICONS[theme];
   return (
-    <section ref={ref} aria-label="Servizi in dettaglio" className="relative bg-foreground text-background" style={{ height: `${100 + items.length * 70}vh` }}>
-      <div className="sticky top-0 flex h-[100svh] flex-col justify-center overflow-hidden">
-        <p className="px-5 text-xs font-semibold uppercase tracking-[0.25em] opacity-60 md:px-12">{title}</p>
-        <motion.div style={{ x }} className="mt-6 flex gap-6 pl-5 will-change-transform md:pl-12">
-          {items.map((it, i) => (
-            <article key={it.title} className="group relative h-[62svh] w-[78vw] shrink-0 overflow-hidden rounded-[2rem] md:w-[60vw]">
-              <img src={it.src} alt="" loading="lazy" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover transition duration-1000 group-hover:scale-105" />
-              <div className="absolute inset-0 bg-gradient-to-t from-preview-shade via-preview-shade/40 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-6 text-preview-hero md:p-10">
-                <span className="font-display text-7xl font-bold opacity-30 md:text-9xl">0{i + 1}</span>
-                <h3 className="font-display text-3xl font-bold md:text-5xl">{it.title}</h3>
-                <p className="mt-3 max-w-lg text-sm opacity-85 md:text-base">{it.text}</p>
-              </div>
-            </article>
-          ))}
+    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+      <div className="absolute -left-1/4 top-0 h-[70%] w-[70%] rounded-full bg-primary/25 blur-3xl" />
+      <div className="absolute -right-1/4 bottom-0 h-[70%] w-[70%] rounded-full bg-accent/20 blur-3xl" />
+      {FLOAT_SPOTS.map(([l, t, depth, dir], i) => <FloatIcon key={i} Icon={icons[i % icons.length]!} l={l} t={t} depth={depth} dir={dir} p={p} />)}
+    </div>
+  );
+}
+function FloatIcon({ Icon, l, t, depth, dir, p }: { Icon: LucideIcon; l: number; t: number; depth: number; dir: number; p: MotionValue<number> }) {
+  const reduce = useReducedMotion();
+  const y = useTransform(p, [0, 1], [0, reduce ? 0 : -260 * depth]);
+  const x = useTransform(p, [0, 1], [0, reduce ? 0 : 90 * dir * depth]);
+  const rotate = useTransform(p, [0, 1], [0, reduce ? 0 : 220 * dir]);
+  return <motion.div style={{ left: `${l}%`, top: `${t}%`, x, y, rotate }} className="absolute will-change-transform text-background/15"><Icon style={{ width: `${3 * depth}rem`, height: `${3 * depth}rem` }} strokeWidth={1.25} /></motion.div>;
+}
+
+/** Pinned section: vertical scroll drives two photo tracks in opposite directions; the pin length is measured so no empty screen remains. */
+function HorizontalServices({ items, extra, title, theme }: { items: ServiceItem[]; extra: ServiceItem[]; title: string; theme: PreviewTheme }) {
+  const ref = useRef<HTMLElement>(null);
+  const trackA = useRef<HTMLDivElement>(null);
+  const trackB = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
+  const [dist, setDist] = useState({ a: 0, b: 0 });
+  useEffect(() => {
+    const measure = () => {
+      const vw = window.innerWidth;
+      setDist({ a: Math.max(0, (trackA.current?.scrollWidth ?? 0) - vw), b: Math.max(0, (trackB.current?.scrollWidth ?? 0) - vw) });
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [items.length, extra.length]);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
+  const xa = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : -dist.a]);
+  const xb = useTransform(scrollYProgress, [0, 1], [reduce ? 0 : -dist.b, 0]);
+  const pin = Math.max(dist.a, dist.b);
+  return (
+    <section ref={ref} aria-label="Servizi in dettaglio" className="relative bg-foreground text-background" style={{ height: reduce ? "auto" : `calc(100svh + ${pin}px)` }}>
+      <div className="sticky top-0 flex h-[100svh] flex-col justify-center gap-4 overflow-hidden">
+        <FloatingField theme={theme} p={scrollYProgress} />
+        <p className="relative px-5 text-xs font-semibold uppercase tracking-[0.25em] opacity-60 md:px-12">{title}</p>
+        <motion.div ref={trackA} style={{ x: xa }} className="relative flex w-max gap-5 px-5 will-change-transform md:px-12">
+          {items.map((it, i) => <ServiceCard key={it.title} it={it} n={i + 1} />)}
+        </motion.div>
+        <motion.div ref={trackB} style={{ x: xb }} className="relative flex w-max gap-5 px-5 will-change-transform md:px-12">
+          {extra.map((it, i) => <ServiceCard key={i} it={it} small />)}
         </motion.div>
       </div>
     </section>
+  );
+}
+function ServiceCard({ it, n, small }: { it: ServiceItem; n?: number; small?: boolean }) {
+  return (
+    <article className={`group relative shrink-0 overflow-hidden rounded-[2rem] ${small ? "h-[24svh] w-[60vw] md:w-[30vw]" : "h-[38svh] w-[78vw] md:w-[42vw]"}`}>
+      <img src={it.src} alt="" loading="lazy" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover transition duration-1000 group-hover:scale-105" />
+      <div className="absolute inset-0 bg-gradient-to-t from-preview-shade via-preview-shade/40 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 p-5 text-preview-hero md:p-8">
+        {n && <span className="font-display text-5xl font-bold opacity-30 md:text-7xl">0{n}</span>}
+        <h3 className={`font-display font-bold ${small ? "text-lg md:text-2xl" : "text-2xl md:text-4xl"}`}>{it.title}</h3>
+        {!small && <p className="mt-2 max-w-lg text-sm opacity-85">{it.text}</p>}
+      </div>
+    </article>
   );
 }
 
@@ -666,7 +715,7 @@ function PreviewPage() {
       </section>
 
       {/* SERVIZI IN DETTAGLIO: scorrimento orizzontale */}
-      <HorizontalServices title={`I servizi di ${data.n}`} items={copy.services.slice(0, 4).map((t, i) => ({ title: t, text: SERVICE_TEXT[theme][i % 4]!, src: gallery[(i + 1) % gallery.length]! }))} />
+      <HorizontalServices theme={theme} title={`I servizi di ${data.n}`} items={copy.services.slice(0, 4).map((t, i) => ({ title: t, text: SERVICE_TEXT[theme][i % 4]!, src: gallery[(i + 1) % gallery.length]! }))} extra={[...perks, ...perks].slice(0, 6).map((t, i) => ({ title: t.title, text: t.text, src: gallery[(i + 3) % gallery.length]! }))} />
 
       {/* COME FUNZIONA (testi su misura) */}
       {ai?.steps && (
