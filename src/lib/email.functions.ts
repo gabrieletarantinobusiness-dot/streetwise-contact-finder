@@ -87,7 +87,7 @@ export const sendOutreachEmail = createServerFn({ method: 'POST' })
         leadId: z.string().trim().min(1).max(300),
         to: z.string().trim().max(200).refine((v) => EMAIL_RE.test(v), 'Indirizzo email non valido'),
         subject: z.string().trim().min(3).max(150),
-        text: z.string().trim().min(10).max(4000),
+        text: z.string().trim().min(10).max(20000),
         previewUrl: z.string().trim().max(20000).url(),
         provider: z.enum(['brevo', 'gmail']).default('brevo'),
       })
