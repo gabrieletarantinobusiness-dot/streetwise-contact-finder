@@ -1,4 +1,5 @@
 # Tasks
+- [x] Rimettere la pubblicazione su Pubblica così Lovable non blocca più l'accesso; verificato sul sito pubblicato: schermata 404 con «Accedi» funzionante, ricerca e CRM utilizzabili da autenticato, link breve del cliente apribile senza accesso.
 - [x] Sbloccare l’accesso dalla schermata 404 e verificare che l’utente possa rientrare nell’app da telefono, mantenendo pubblici solo i link brevi dei clienti; percorso autenticato e ritorno alla stessa anteprima verificati, 142 test passati.
 - [x] Chat nello Studio per modificare il lead selezionato in linguaggio naturale, con annullamento e salvataggio sullo stesso link; interfaccia mobile-first, anteprima smartphone predefinita e caricamento video più leggero. Richiesta reale, link anonimo, undo persistente e 140 test verificati.
 - [x] Studio Anteprime: selezione/importazione dal CRM, pannello di modifica con anteprima live desktop/mobile, salvataggio automatico sul lead e aggiornamento di link brevi e ZIP; 137 test e verifica autenticata/anonima end-to-end superati.
