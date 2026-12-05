@@ -14,6 +14,7 @@ import { mapsUrl, whatsappFollowUpUrl, whatsappSafe, whatsappUrl, type Lead } fr
 import { WhatsappSafeBadge } from "@/components/WhatsappSafeBadge";
 import { MockupButton } from "@/components/MockupButton";
 import { InstagramDmButton } from "@/components/InstagramDmButton";
+import { ClaudeCoach } from "@/components/ClaudeCoach";
 import { Switch } from "@/components/ui/switch";
 import { encodePreview, previewFromLead } from '@/lib/site-preview';
 import { ContactDiscovery } from '@/components/ContactDiscovery';
@@ -318,6 +319,7 @@ function LeadDetail({ lead, onClose }: { lead: CrmLead; onClose: () => void }) {
           <a href={lead.phone ? whatsappFollowUpUrl(lead) : undefined} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" />Messaggio di follow-up</a>
         </Button>
         <EmailPanel lead={lead} />
+        <ClaudeCoach lead={lead} previewUrl={previewUrl(lead)} />
         <ContactDiscovery lead={lead} onUpdate={(patch) => crm.update(lead.id, patch)} />
         <div className="grid gap-1.5">
           <Label>Stato</Label>
