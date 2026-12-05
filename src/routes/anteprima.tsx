@@ -480,7 +480,7 @@ function PreviewPage() {
   return (
     <div className={`pv-glass-bg pv-design-${design.id} pv-font-${design.font} pv-smooth min-h-screen overflow-x-clip bg-background pb-24 text-foreground md:pb-0`} style={design.palette as CSSProperties}
 >
-      <div aria-hidden className="pointer-events-none fixed inset-0 z-[15]"><FloatingField theme={theme} p={pageProgress} tone="text-primary/10" glow={false} /></div>
+      <div aria-hidden className="pointer-events-none fixed inset-0 z-0"><FloatingField theme={theme} p={pageProgress} tone="text-primary/10" glow={false} /></div>
       <motion.div className="fixed inset-x-0 top-0 z-30 h-1 origin-left bg-gradient-to-r from-primary to-accent" style={{ scaleX: pageProgress }} />
       <header className={`fixed inset-x-0 top-0 z-20 text-foreground transition-all duration-500 ${scrolled ? "border-b bg-background/85 backdrop-blur" : "bg-gradient-to-b from-background/80 to-transparent"}`}>
         <div className={`mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 transition-all duration-500 ${scrolled ? "py-2" : "py-4"}`}>
@@ -519,7 +519,7 @@ function PreviewPage() {
 
 
       {page === "storia" ? (
-        <div key="storia" className="pv-page-in">
+        <div key="storia" className="pv-page-in relative z-10">
           <section className="relative isolate flex min-h-[70vh] items-end overflow-hidden px-5 pb-16 pt-32 text-preview-hero">
             <img src={gallery[1 % gallery.length]} alt="" referrerPolicy="no-referrer" className="pv-kenburns absolute inset-0 -z-10 h-full w-full object-cover" />
             <div className="absolute inset-0 -z-10 bg-gradient-to-t from-preview-shade via-preview-shade/60 to-preview-shade/10" />
@@ -542,7 +542,7 @@ function PreviewPage() {
           </section>
         </div>
       ) : page === "menu" ? (
-        <div key="menu" className="pv-page-in">
+        <div key="menu" className="pv-page-in relative z-10">
           <section className="relative isolate overflow-hidden px-5 pb-16 pt-32 text-center text-preview-hero">
             <img src={gallery[2 % gallery.length]} alt="" referrerPolicy="no-referrer" className="pv-kenburns absolute inset-0 -z-10 h-full w-full object-cover" />
             <div className="absolute inset-0 -z-10 bg-preview-shade/70" />
@@ -581,7 +581,7 @@ function PreviewPage() {
       </VideoHero>
 
       {/* Il contenuto scorre sopra il video */}
-      <div className="relative z-10 -mt-12 overflow-clip rounded-t-[2rem] bg-background shadow-[0_-24px_60px_-30px_oklch(0_0_0/0.35)]">
+      <div className="relative z-10 -mt-12 overflow-clip rounded-t-[2rem] shadow-[0_-24px_60px_-30px_oklch(0_0_0/0.35)]">
 
       {/* BARRA RAPIDA */}
       <nav aria-label="Azioni rapide" className="border-b bg-card">
@@ -882,7 +882,7 @@ function PreviewPage() {
           </div>
         </Reveal>
       </section>
-      <footer className="py-8 text-center text-xs text-muted-foreground">© {data.n} · {data.t}</footer>
+      <footer className="relative z-10 py-8 text-center text-xs text-muted-foreground">© {data.n} · {data.t}</footer>
 
 
       {/* PRENOTAZIONE (Cal.com) */}
