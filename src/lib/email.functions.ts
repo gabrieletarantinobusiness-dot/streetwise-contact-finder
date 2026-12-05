@@ -97,7 +97,9 @@ export const sendOutreachEmail = createServerFn({ method: 'POST' })
     const { supabase, userId } = context;
     const preview = new URL(data.previewUrl);
     const origin = new URL(getRequest().url).origin;
-    if (preview.origin !== origin || preview.pathname !== '/anteprima') throw new Error("Link all'anteprima non valido.");
+    const h = preview.hostname;
+    const trusted = preview.origin === origin || (preview.protocol === 'https:' && (h.endsWith('.lovable.app') || h.endsWith('.lovableproject.com')));
+    if (!trusted || preview.pathname !== '/anteprima') throw new Error("Link all'anteprima non valido.");
 
     const { data: row, error } = await supabase.from('crm_leads').select('data').eq('user_id', userId).eq('lead_id', data.leadId).maybeSingle();
     if (error) { console.error('crm lead lookup', error); throw new Error('Lead non trovato nel CRM.'); }
