@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
-import { previewVisitId } from "@/lib/preview-views";
+import { trackPreviewOpening } from "@/lib/preview-tracking.functions";
 
 export const Route = createFileRoute("/p/$id")({
   head: () => ({ meta: [
@@ -26,20 +27,18 @@ function OpenPreview() {
   const { preview } = Route.useLoaderData();
   const { id } = Route.useParams();
   const navigate = Route.useNavigate();
+  const track = useServerFn(trackPreviewOpening);
   const started = useRef<string | null>(null);
   useEffect(() => {
     if (!preview || started.current === id) return;
     started.current = id;
     void (async () => {
       try {
-        const { data } = await supabase.rpc("register_preview_view", {
-          _id: id, _visit_id: previewVisitId(id, sessionStorage),
-        }).abortSignal(AbortSignal.timeout(1500));
-        if (data === true) window.__lovableEvents?.track?.("project.preview_opened", {});
+        if (await track({ data: { id } })) window.__lovableEvents?.track?.("project.preview_opened", {});
       } catch { /* A tracking failure must never block the public preview. */ }
       await navigate({ to: "/anteprima", search: { d: preview, pg: undefined }, replace: true });
     })();
-  }, [id, preview, navigate]);
+  }, [id, preview, navigate, track]);
   return preview ? <div className="flex min-h-screen items-center justify-center text-muted-foreground">Apertura anteprima…</div> : <Missing />;
 }
 

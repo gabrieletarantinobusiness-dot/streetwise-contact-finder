@@ -29,6 +29,13 @@
       "when": 1796484542421,
       "tag": "0003_preview_view_tracking",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796485771004,
+      "tag": "0004_protect_preview_visit_updates",
+      "breakpoints": true
     }
   ]
 }
