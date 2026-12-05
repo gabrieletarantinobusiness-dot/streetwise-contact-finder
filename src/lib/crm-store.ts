@@ -64,12 +64,7 @@ async function cloud() {
   return supabase;
 }
 
-function pushLead(id: string) {
-  if (!cloudUser) return;
-  const uid = cloudUser;
-  clearTimeout(timers.get(id));
-  timers.set(id, setTimeout(async () => {
-    timers.delete(id);
+async function syncLead(id: string, uid: string) {
     const lead = state.find((l) => l.id === id);
     const sb = await cloud();
     const { error } = lead
@@ -85,7 +80,25 @@ function pushLead(id: string) {
     } else link = await sb.from("preview_links").delete().eq("user_id", uid).eq("lead_id", id);
     if (link.error) console.error("Preview link sync failed", link.error);
     if (!lead && !link.error) previewKeys.delete(`${uid}:${id}`);
+}
+
+function pushLead(id: string) {
+  if (!cloudUser) return;
+  const uid = cloudUser;
+  clearTimeout(timers.get(id));
+  timers.set(id, setTimeout(() => {
+    timers.delete(id);
+    void syncLead(id, uid);
   }, 600));
+}
+
+/** Writes the latest lead content before its public short link is opened. */
+export async function flushCrmLead(id: string) {
+  if (!cloudUser) return;
+  const uid = cloudUser;
+  clearTimeout(timers.get(id));
+  timers.delete(id);
+  await syncLead(id, uid);
 }
 
 export async function syncCrmUser(userId: string | null) {
@@ -107,8 +120,8 @@ export async function syncCrmUser(userId: string | null) {
 }
 
 /** Short public link when signed in (synced to the cloud), otherwise the long self-contained one. */
-export function previewLink(l: Lead) {
-  if (cloudUser) return `${PUBLIC_ORIGIN}/p/${linkKey(cloudUser, l.id).token}`;
+export function previewLink(l: Lead, userId: string | null = cloudUser) {
+  if (userId) return `${PUBLIC_ORIGIN}/p/${linkKey(userId, l.id).token}`;
   return `${window.location.origin}/anteprima?d=${encodePreview(previewFromLead(l))}`;
 }
 

@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { crm, previewLink, exportCsv, STAGES, useCrm, type CrmLead, type Stage } from "@/lib/crm-store";
+import { crm, flushCrmLead, previewLink, exportCsv, STAGES, useCrm, type CrmLead, type Stage } from "@/lib/crm-store";
 import { mapsUrl, whatsappFollowUpUrl, whatsappSafe, whatsappUrl, type Lead } from "@/lib/leads-data";
 import { WhatsappSafeBadge } from "@/components/WhatsappSafeBadge";
 import { MockupButton } from "@/components/MockupButton";
@@ -478,18 +478,19 @@ function PreviewButton({ lead, label = "Anteprima sito" }: { lead: CrmLead; labe
   const load = useServerFn(fetchPlaceDetails);
   const write = useServerFn(generateSiteContent);
   const [busy, setBusy] = useState(false);
-  const href = `/anteprima?d=${encodePreview(previewFromLead(lead))}`;
+  const href = user ? previewLink(lead, user.id) : `/anteprima?d=${encodePreview(previewFromLead(lead))}`;
   const needsPlace = !lead.place && !!lead.osmId;
   const needsData = !!user && (needsPlace || !lead.aiContent);
   const onClick = async (e: React.MouseEvent) => {
-    if (!needsData || busy) return;
+    if (busy) { e.preventDefault(); return; }
+    if (!user && !needsData) return;
     e.preventDefault();
     const win = window.open("about:blank", "_blank");
     setBusy(true);
     const patch: Partial<Lead> = {};
     const [place, ai] = await Promise.allSettled([
       needsPlace && lead.osmId ? load({ data: { placeId: lead.osmId } }) : Promise.resolve(null),
-      lead.aiContent ? Promise.resolve(null) : write({ data: { name: lead.name, category: lead.category, city: (lead.city || "").split(",")[0] || lead.city, ...(lead.address ? { address: lead.address } : {}) } }),
+      lead.aiContent || !user ? Promise.resolve(null) : write({ data: { name: lead.name, category: lead.category, city: (lead.city || "").split(",")[0] || lead.city, ...(lead.address ? { address: lead.address } : {}) } }),
     ]);
     if (place.status === "fulfilled" && place.value) patch.place = place.value;
     else if (place.status === "rejected") toast.error("Dettagli OpenStreetMap non disponibili");
@@ -497,7 +498,8 @@ function PreviewButton({ lead, label = "Anteprima sito" }: { lead: CrmLead; labe
     else if (ai.status === "fulfilled" && ai.value?.error) toast.error(ai.value.error);
     else if (ai.status === "rejected") toast.error("Testi su misura non disponibili ora: uso i testi standard.");
     if (Object.keys(patch).length) { crm.update(lead.id, patch); toast.success("Anteprima personalizzata pronta"); }
-    const url = `/anteprima?d=${encodePreview(previewFromLead({ ...lead, ...patch }))}`;
+    if (user) await flushCrmLead(lead.id);
+    const url = user ? previewLink({ ...lead, ...patch }, user.id) : `/anteprima?d=${encodePreview(previewFromLead({ ...lead, ...patch }))}`;
     if (win) win.location.href = url; else window.location.href = url;
     setBusy(false);
   };
