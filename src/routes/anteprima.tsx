@@ -254,6 +254,85 @@ function Eyebrow({ children }: { children: ReactNode }) {
 
 const DAYS = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"];
 
+
+/** Statement whose words light up one by one as it scrolls through the viewport (motion values only, no React state). */
+function ScrollWord({ w, i, n, p }: { w: string; i: number; n: number; p: ReturnType<typeof useScroll>["scrollYProgress"] }) {
+  const o = useTransform(p, [i / n, (i + 1) / n], [0.15, 1]);
+  return <motion.span style={{ opacity: o }} className="mr-[0.25em] inline-block">{w}</motion.span>;
+}
+function ScrollStatement({ text }: { text: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 0.85", "end 0.4"] });
+  const words = text.split(" ");
+  return <div ref={ref}><p className="font-display text-3xl font-bold leading-tight tracking-tight md:text-6xl">{words.map((w, i) => <ScrollWord key={i} w={w} i={i} n={words.length} p={scrollYProgress} />)}</p></div>;
+}
+
+/** Pinned section: vertical scroll drives a horizontal track of large service cards. */
+function HorizontalServices({ items, title }: { items: { title: string; text: string; src: string }[]; title: string }) {
+  const ref = useRef<HTMLElement>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
+  const x = useTransform(scrollYProgress, [0, 1], ["0%", reduce ? "0%" : `-${Math.max(0, items.length - 1) * 72}vw`]);
+  return (
+    <section ref={ref} aria-label="Servizi in dettaglio" className="relative bg-foreground text-background" style={{ height: `${100 + items.length * 70}vh` }}>
+      <div className="sticky top-0 flex h-[100svh] flex-col justify-center overflow-hidden">
+        <p className="px-5 text-xs font-semibold uppercase tracking-[0.25em] opacity-60 md:px-12">{title}</p>
+        <motion.div style={{ x }} className="mt-6 flex gap-6 pl-5 will-change-transform md:pl-12">
+          {items.map((it, i) => (
+            <article key={it.title} className="group relative h-[62svh] w-[78vw] shrink-0 overflow-hidden rounded-[2rem] md:w-[60vw]">
+              <img src={it.src} alt="" loading="lazy" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover transition duration-1000 group-hover:scale-105" />
+              <div className="absolute inset-0 bg-gradient-to-t from-preview-shade via-preview-shade/40 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 p-6 text-preview-hero md:p-10">
+                <span className="font-display text-7xl font-bold opacity-30 md:text-9xl">0{i + 1}</span>
+                <h3 className="font-display text-3xl font-bold md:text-5xl">{it.title}</h3>
+                <p className="mt-3 max-w-lg text-sm opacity-85 md:text-base">{it.text}</p>
+              </div>
+            </article>
+          ))}
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+
+/** Masonry photo wall with a full-screen lightbox. */
+function Mosaic({ photos, name }: { photos: string[]; name: string }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const tiles = Array.from({ length: 6 }, (_, i) => photos[i % photos.length]!);
+  const spans = ["md:col-span-2 md:row-span-2", "", "", "md:row-span-2", "", "md:col-span-2"];
+  return (
+    <>
+      <div className="grid auto-rows-[9rem] grid-cols-2 gap-3 md:auto-rows-[12rem] md:grid-cols-4">
+        {tiles.map((src, i) => (
+          <Reveal key={i} from="zoom" delay={i * 80} className={spans[i] ?? ""}>
+            <button onClick={() => setOpen(i)} aria-label={`Apri foto ${i + 1}`} className="group relative h-full w-full overflow-hidden rounded-2xl">
+              <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover transition duration-700 group-hover:scale-110" />
+              <span className="absolute inset-0 bg-primary/0 transition group-hover:bg-primary/20" />
+            </button>
+          </Reveal>
+        ))}
+      </div>
+      {open !== null && (
+        <div role="dialog" aria-label={`Foto di ${name}`} onClick={() => setOpen(null)} className="pv-page-in fixed inset-0 z-[70] grid place-items-center bg-preview-shade/90 p-4">
+          <img src={tiles[open]} alt="" referrerPolicy="no-referrer" className="max-h-[85vh] max-w-full rounded-2xl object-contain shadow-glow" />
+          <div className="absolute inset-x-0 bottom-6 flex justify-center gap-3" onClick={(e) => e.stopPropagation()}>
+            <Button size="icon" variant="secondary" aria-label="Foto precedente" onClick={() => setOpen((open + tiles.length - 1) % tiles.length)}><ChevronLeft /></Button>
+            <Button size="icon" variant="secondary" aria-label="Chiudi foto" onClick={() => setOpen(null)}><X /></Button>
+            <Button size="icon" variant="secondary" aria-label="Foto successiva" onClick={() => setOpen((open + 1) % tiles.length)}><ChevronRight /></Button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+const SERVICE_TEXT: Record<PreviewTheme, string[]> = {
+  food: ["Ingredienti scelti ogni mattina e ricette preparate al momento.", "Porzioni generose, sapori veri, niente scorciatoie.", "Perfetto per una cena tra amici o un pranzo veloce.", "Chiedi consiglio: ti diciamo cosa provare oggi."],
+  beauty: ["Consulenza iniziale per capire cosa ti serve davvero.", "Prodotti professionali e tecniche aggiornate.", "Un ambiente rilassante, senza fretta.", "Consigli pratici per mantenere il risultato a casa."],
+  health: ["Ascolto, valutazione e un percorso spiegato con chiarezza.", "Strumenti aggiornati e protocolli seri.", "Appuntamenti puntuali e attese ridotte.", "Ti seguiamo anche dopo, passo dopo passo."],
+  craft: ["Diagnosi accurata e preventivo chiaro prima di iniziare.", "Attrezzatura professionale e ricambi di qualità.", "Tempi certi: ti aggiorniamo a ogni passaggio.", "Lavoro pulito, garantito e controllato."],
+};
+
 function PreviewPage() {
   const { d, pg } = Route.useSearch();
   const navigate = useNavigate();
@@ -479,6 +558,12 @@ function PreviewPage() {
         </div>
       </section>
 
+      {/* STATEMENT ALLO SCROLL */}
+      <section aria-label="In breve" className="mx-auto max-w-5xl px-5 py-24 md:py-32">
+        <Eyebrow>{data.c} a {town}</Eyebrow>
+        <div className="mt-6"><ScrollStatement text={`${data.n} è il posto dove ${theme === "food" ? "si mangia bene, si sta bene e si torna volentieri" : theme === "beauty" ? "prendersi cura di sé diventa un piacere" : theme === "health" ? "ti senti ascoltato e seguito davvero" : "il lavoro viene fatto bene, nei tempi giusti"}. Qui a ${town}, ogni giorno.`} /></div>
+      </section>
+
       {/* STORIA */}
       <section id="storia" className="scroll-mt-16 mx-auto grid max-w-6xl items-center gap-10 px-5 py-24 md:grid-cols-2">
         <Reveal from="left">
@@ -580,6 +665,9 @@ function PreviewPage() {
         </div>
       </section>
 
+      {/* SERVIZI IN DETTAGLIO: scorrimento orizzontale */}
+      <HorizontalServices title={`I servizi di ${data.n}`} items={copy.services.slice(0, 4).map((t, i) => ({ title: t, text: SERVICE_TEXT[theme][i % 4]!, src: gallery[(i + 1) % gallery.length]! }))} />
+
       {/* COME FUNZIONA (testi su misura) */}
       {ai?.steps && (
         <section aria-label="Come funziona" className="mx-auto max-w-6xl px-5 pt-20">
@@ -650,6 +738,12 @@ function PreviewPage() {
             </Reveal>
           ))}
         </div>
+      </section>
+
+      {/* GALLERIA A MOSAICO */}
+      <section aria-label="Galleria" className="mx-auto max-w-6xl px-5 py-24">
+        <Reveal className="mb-10 text-center"><Eyebrow>Galleria</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">Uno sguardo da vicino</h2><p className="mt-2 text-sm text-muted-foreground">Tocca una foto per ingrandirla.</p></Reveal>
+        <Mosaic photos={gallery} name={data.n} />
       </section>
 
       {/* ORARI */}
