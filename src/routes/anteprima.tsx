@@ -14,6 +14,7 @@ import food2 from "@/assets/preview-food-2.jpg";
 import beauty2 from "@/assets/preview-beauty-2.jpg";
 import health2 from "@/assets/preview-health-2.jpg";
 import craft2 from "@/assets/preview-craft-2.jpg";
+import craft3 from "@/assets/preview-craft-3.jpg";
 
 import foodVideo from "@/assets/preview-food.mp4.asset.json";
 import beautyVideo from "@/assets/preview-beauty.mp4.asset.json";
@@ -85,7 +86,7 @@ function StudioCarousel({ slides }: { slides: { src: string; title: string }[] }
   );
 }
 
-const IMAGES: Record<PreviewTheme, string[]> = { food: [food, food2], beauty: [beauty, beauty2], health: [health, health2], craft: [craft, craft2] };
+const IMAGES: Record<PreviewTheme, string[]> = { food: [food, food2], beauty: [beauty, beauty2], health: [health, health2], craft: [craft, craft2, craft3] };
 
 type Item = { name: string; desc: string; price: string };
 const EXTRA: Record<PreviewTheme, {
@@ -644,15 +645,6 @@ function PreviewPage() {
       {gallery.length > 1 && (
         <section id="studio" className="scroll-mt-16 overflow-hidden bg-foreground py-24 text-background">
           <Reveal className="px-5 text-center"><Eyebrow>Lo studio</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">Guarda dove ti aspettiamo</h2><p className="mt-2 text-sm opacity-70">Scorri le foto: trascina o usa le frecce.</p></Reveal>
-          <div className="mt-14 flex h-[340px] items-center justify-center" style={{ perspective: "1400px" }}>
-            <div className="pv-ring relative h-56 w-44 md:h-64 md:w-52" style={{ transformStyle: "preserve-3d" }}>
-              {gallery.map((src, i) => (
-                <img key={src} src={src} alt="" loading="lazy" referrerPolicy="no-referrer"
-                  className="absolute inset-0 h-full w-full rounded-2xl object-cover shadow-glow"
-                  style={{ transform: `rotateY(${(360 / gallery.length) * i}deg) translateZ(${gallery.length > 3 ? 260 : 200}px)`, backfaceVisibility: "hidden" }} />
-              ))}
-            </div>
-          </div>
           <StudioCarousel slides={slides} />
           {photos && <p className="mt-6 text-center text-xs text-background/50">Foto salvate dell’attività</p>}
         </section>
