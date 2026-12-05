@@ -58,7 +58,7 @@ export async function startApifySearch(data: { query: string; categories: Catego
       searchStringsArray: selected.map(category => `${QUERY_TERMS[category]} a ${data.query}, Italia`),
       maxCrawledPlacesPerSearch: perSearch,
       language: 'it',
-      maxImages: 0,
+      maxImages: 5,
       maxReviews: 0,
     }),
   });

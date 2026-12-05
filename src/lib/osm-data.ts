@@ -39,7 +39,9 @@ export function safeWebsite(value?: string): string | undefined {
 
 export function osmDetails(e: OsmElement): PlaceDetails {
   const t = e.tags ?? {};
-  return { photos: [], reviews: [], fetchedAt: new Date().toISOString(),
+  const img = safeWebsite(t['image']);
+  const photos = img && /^https:/.test(img) && /\.(jpe?g|png|webp)(\?|$)/i.test(img) ? [img] : [];
+  return { photos, reviews: [], fetchedAt: new Date().toISOString(),
     ...(t['opening_hours'] ? { hours: [`Orari OpenStreetMap: ${t['opening_hours']}`] } : {}),
     ...(t['description:it'] || t['description'] ? { summary: t['description:it'] ?? t['description'] ?? '' } : {}),
   };

@@ -35,3 +35,4 @@
 - Preview Prenota opens Cal.com only when configured; otherwise it goes straight to WhatsApp/phone. Fallback sector photos come in pairs ordered by a name hash so similar businesses differ; mobile drops blur/tilt/ken-burns for speed.
 
 - CRM outreach can send via Brevo or the connected Gmail account (provider field on sendOutreachEmail); both share the same lead-email check and daily cap in email_sends.
+- Real listing photos: Apify Google Maps searches request up to 5 images (imageUrl/imageUrls → Lead.place.photos) and OSM image tags become photos; previews always prefer real photos over sector stock.

@@ -17,6 +17,8 @@ export interface ApifyPlace {
   categories?: string[];
   location?: { lat?: number; lng?: number };
   permanentlyClosed?: boolean;
+  imageUrl?: string;
+  imageUrls?: string[];
 }
 
 const normalize = (value: string) => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -37,6 +39,12 @@ export function apifyCategory(place: ApifyPlace, requested: Category[]): Categor
   return matchers.find(([, pattern]) => pattern.test(text))?.[0];
 }
 
+/** Real listing photos (https only, deduplicated, max 6). */
+export function apifyPhotos(place: ApifyPlace): string[] {
+  const all = [place.imageUrl, ...(Array.isArray(place.imageUrls) ? place.imageUrls : [])];
+  return [...new Set(all.filter((u): u is string => typeof u === 'string' && /^https:\/\//.test(u)))].slice(0, 6);
+}
+
 export function apifyLead(place: ApifyPlace, query: string, requested: Category[]): Lead | null {
   if (!place.title || place.permanentlyClosed) return null;
   const lat = place.location?.lat;
@@ -45,6 +53,7 @@ export function apifyLead(place: ApifyPlace, query: string, requested: Category[
   const category = apifyCategory(place, requested);
   if (!category || !CATEGORIES.includes(category)) return null;
   const address = place.address ?? [place.street, place.postalCode, place.city].filter(Boolean).join(', ');
+  const photos = apifyPhotos(place);
   const stable = place.placeId ?? place.url ?? `${place.title}|${address}`;
   return {
     id: `apify:${stable}`,
@@ -60,6 +69,7 @@ export function apifyLead(place: ApifyPlace, query: string, requested: Category[
     ...(place.url ? { googleMapsUri: place.url } : {}),
     rating: typeof place.totalScore === 'number' ? place.totalScore : 0,
     reviews: typeof place.reviewsCount === 'number' ? place.reviewsCount : 0,
+    ...(photos.length ? { place: { photos, reviews: [], fetchedAt: new Date().toISOString() } } : {}),
   };
 }
 
