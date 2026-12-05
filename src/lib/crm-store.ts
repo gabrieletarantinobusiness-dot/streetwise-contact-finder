@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import type { Lead } from "./leads-data";
 import { supabase } from "@/integrations/supabase/client";
 import { encodePreview, previewFromLead } from "./site-preview";
-import { shortCode, PUBLIC_ORIGIN } from "./short-link";
+import { newPreviewToken, PUBLIC_ORIGIN } from "./short-link";
 
 export type Stage = "new" | "contacted" | "negotiation" | "won" | "lost";
 
@@ -50,6 +50,15 @@ function set(next: CrmLead[]) {
 // mirrored to the user's own rows so the CRM survives browser/device changes.
 let cloudUser: string | null = null;
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
+const previewKeys = new Map<string, { id: string; token: string }>();
+function linkKey(uid: string, leadId: string) {
+  const key = `${uid}:${leadId}`;
+  const existing = previewKeys.get(key);
+  if (existing) return existing;
+  const created = { id: newPreviewToken(), token: newPreviewToken() };
+  previewKeys.set(key, created);
+  return created;
+}
 
 async function cloud() {
   return supabase;
@@ -67,10 +76,15 @@ function pushLead(id: string) {
       ? await sb.from("crm_leads").upsert({ user_id: uid, lead_id: id, data: lead as never, updated_at: new Date().toISOString() })
       : await sb.from("crm_leads").delete().eq("user_id", uid).eq("lead_id", id);
     if (error) console.error("CRM cloud sync failed", error);
-    const link = lead
-      ? await sb.from("preview_links").upsert({ id: shortCode(uid, id), user_id: uid, lead_id: id, data: encodePreview(previewFromLead(lead)), updated_at: new Date().toISOString() })
-      : await sb.from("preview_links").delete().eq("user_id", uid).eq("lead_id", id);
+    const key = linkKey(uid, id);
+    let link;
+    if (lead) {
+      const values = { id: key.id, user_id: uid, lead_id: id, data: encodePreview(previewFromLead(lead)), updated_at: new Date().toISOString() };
+      link = await sb.from("preview_links").upsert({ ...values, access_token: key.token }, { ignoreDuplicates: true });
+      if (!link.error) link = await sb.from("preview_links").update({ data: values.data, updated_at: values.updated_at }).eq('id', key.id).eq('user_id', uid);
+    } else link = await sb.from("preview_links").delete().eq("user_id", uid).eq("lead_id", id);
     if (link.error) console.error("Preview link sync failed", link.error);
+    if (!lead && !link.error) previewKeys.delete(`${uid}:${id}`);
   }, 600));
 }
 
@@ -83,6 +97,9 @@ export async function syncCrmUser(userId: string | null) {
   const { data, error } = await sb.from("crm_leads").select("lead_id, data").eq("user_id", userId);
   if (error || cloudUser !== userId) { if (error) console.error(error); return; }
   const remote = (data ?? []).map((r) => r.data as unknown as CrmLead);
+  const { data: links, error: linkError } = await sb.from("preview_links").select("id,lead_id,access_token").eq("user_id", userId).order("id").limit(1000);
+  if (linkError || cloudUser !== userId) return;
+  for (const link of links ?? []) previewKeys.set(`${userId}:${link.lead_id}`, { id: link.id, token: link.access_token });
   const remoteIds = new Set(remote.map((l) => l.id));
   const localOnly = state.filter((l) => !remoteIds.has(l.id));
   set([...localOnly, ...remote].sort((a, b) => b.savedAt.localeCompare(a.savedAt)));
@@ -91,7 +108,7 @@ export async function syncCrmUser(userId: string | null) {
 
 /** Short public link when signed in (synced to the cloud), otherwise the long self-contained one. */
 export function previewLink(l: Lead) {
-  if (cloudUser) return `${PUBLIC_ORIGIN}/p/${shortCode(cloudUser, l.id)}`;
+  if (cloudUser) return `${PUBLIC_ORIGIN}/p/${linkKey(cloudUser, l.id).token}`;
   return `${window.location.origin}/anteprima?d=${encodePreview(previewFromLead(l))}`;
 }
 

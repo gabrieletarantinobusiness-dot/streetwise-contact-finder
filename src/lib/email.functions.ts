@@ -99,7 +99,9 @@ export const sendOutreachEmail = createServerFn({ method: 'POST' })
     const origin = new URL(getRequest().url).origin;
     const h = preview.hostname;
     const trusted = preview.origin === origin || (preview.protocol === 'https:' && (h.endsWith('.lovable.app') || h.endsWith('.lovableproject.com')));
-    if (!trusted || !(preview.pathname === '/anteprima' || /^\/p\/[a-z0-9]{4,16}$/.test(preview.pathname))) throw new Error("Link all'anteprima non valido.");
+    if (!trusted || !/^\/p\/[a-f0-9]{32}$/.test(preview.pathname)) throw new Error("Usa il nuovo link breve dell’anteprima dal CRM.");
+    const { data: previewRow, error: previewError } = await supabase.from('preview_links').select('lead_id').eq('user_id', userId).eq('lead_id', data.leadId).eq('access_token', preview.pathname.slice(3)).maybeSingle();
+    if (previewError || !previewRow) throw new Error("Anteprima non disponibile: riprova tra qualche secondo.");
 
     const { data: row, error } = await supabase.from('crm_leads').select('data').eq('user_id', userId).eq('lead_id', data.leadId).maybeSingle();
     if (error) { console.error('crm lead lookup', error); throw new Error('Lead non trovato nel CRM.'); }

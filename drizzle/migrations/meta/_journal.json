@@ -36,6 +36,27 @@
       "when": 1796485771004,
       "tag": "0004_protect_preview_visit_updates",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796486042055,
+      "tag": "0005_unguessable_preview_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796486104295,
+      "tag": "0006_track_internal_preview_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796486384939,
+      "tag": "0007_revoke_preview_on_crm_removal",
+      "breakpoints": true
     }
   ]
 }

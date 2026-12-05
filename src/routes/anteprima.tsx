@@ -5,6 +5,7 @@ import { motion, useScroll, useTransform, useReducedMotion, type MotionValue } f
 import useEmblaCarousel from "embla-carousel-react";
 import { Button } from "@/components/ui/button";
 import { PreviewActivation } from "@/components/PreviewActivation";
+import { useSearchAuth } from "@/components/AuthProvider";
 import { ENGINE, previewDesign, calUrl, typebotUrl, socialProof, assistantReply, openStatus, strengths } from "@/lib/site-engine";
 import { decodePreview, estimateLocalDemand, THEME_COPY, themeFor, type PreviewTheme } from "@/lib/site-preview";
 import food from "@/assets/preview-food.jpg";
@@ -167,7 +168,7 @@ export const Route = createFileRoute("/anteprima")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: PreviewPage,
+  component: PrivatePreview,
 });
 
 function Reveal({ children, className = "", delay = 0, from = "up" }: { children: ReactNode; className?: string; delay?: number; from?: "up" | "left" | "right" | "zoom" }) {
@@ -388,8 +389,15 @@ const SERVICE_TEXT: Record<PreviewTheme, string[]> = {
   craft: ["Diagnosi accurata e preventivo chiaro prima di iniziare.", "Attrezzatura professionale e ricambi di qualità.", "Tempi certi: ti aggiorniamo a ogni passaggio.", "Lavoro pulito, garantito e controllato."],
 };
 
-function PreviewPage() {
+function PrivatePreview() {
   const { d, pg } = Route.useSearch();
+  const { user, ready } = useSearchAuth();
+  if (!ready) return null;
+  if (!user) return <p className="p-10 text-center text-muted-foreground">Anteprima non disponibile. Usa il nuovo link ricevuto.</p>;
+  return <PreviewPage encoded={d} pg={pg} />;
+}
+
+export function PreviewPage({ encoded: d, pg, publicId }: { encoded: string; pg?: "storia" | "menu" | undefined; publicId?: string | undefined }) {
   const navigate = useNavigate();
   const [curtain, setCurtain] = useState(false);
   const page = pg ?? "home";
@@ -397,7 +405,11 @@ function PreviewPage() {
     if (to === page && !hash) return;
     setCurtain(true);
     setTimeout(() => {
-      navigate({ to: "/anteprima", search: { d, pg: to === "home" ? undefined : to } }).then(() => {
+      const nextPage = to === "home" ? undefined : to;
+      const navigation = publicId
+        ? navigate({ to: "/p/$id", params: { id: publicId }, search: { pg: nextPage } })
+        : navigate({ to: "/anteprima", search: { d, pg: nextPage } });
+      navigation.then(() => {
         if (hash) document.getElementById(hash)?.scrollIntoView(); else window.scrollTo(0, 0);
         setTimeout(() => setCurtain(false), 80);
       });

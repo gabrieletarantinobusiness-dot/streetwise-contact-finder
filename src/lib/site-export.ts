@@ -29,12 +29,14 @@ export function standalonePage(src: string): string {
     .replace(/import \{ ExportZipButton \} from "@\/components\/ExportZipButton";\n/, "")
     .replace(/import \{ MockupButton \} from "@\/components\/MockupButton";\n/, "")
     .replace(/import \{ PreviewActivation \} from "@\/components\/PreviewActivation";\n/, "")
+    .replace(/import \{ useSearchAuth \} from "@\/components\/AuthProvider";\n/, "")
     .replace(/\s*\{\/\* DEMO ACTIVATION CONTROL \*\/\}[\s\S]*?\{\/\* END DEMO ACTIVATION CONTROL \*\/\}/, "")
     .replace(/\s*\{\/\* LOST REVENUE PITCH \*\/\}[\s\S]*?\{\/\* END LOST REVENUE PITCH \*\/\}/, "")
     .replace(/\s*\{\/\* APP EXPORT CONTROL \*\/\}[\s\S]*?\{\/\* END APP EXPORT CONTROL \*\/\}/, "")
     .replace(/import \{ createFileRoute, useNavigate \} from "@tanstack\/react-router";/, 'import { usePreviewRoute, useNavigate } from "./router";')
     .replace(/export const Route = createFileRoute\("\/anteprima"\)\(\{[\s\S]*?\n\}\);\n/, "")
-    .replace("Route.useSearch()", "usePreviewRoute()")
+    .replace(/function PrivatePreview\(\) \{[\s\S]*?\n\}\n/, "")
+    .replace(/export function PreviewPage\(\{ encoded: d, pg, publicId \}: \{[^\n]*\}\) \{/, 'function PreviewPage() {\n  const { d, pg } = usePreviewRoute();\n  const publicId = undefined;')
     .concat("\nexport default PreviewPage;\n");
 }
 

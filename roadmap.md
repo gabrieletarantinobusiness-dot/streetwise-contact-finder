@@ -1,6 +1,6 @@
 # Tasks
 - [x] Selected security fixes: server-only visit counting with private daily network deduplication and owner exclusion; AI business data isolated from writing instructions. Eight tests passed; live anonymous preview, count read-back and denied direct mutation verified.
-- [ ] Selected security fixes: replace predictable preview codes and remove public self-contained preview access. Await confirmation: previously sent links need replacement and old embedded links require sign-in.
+- [x] Selected security fixes: random 128-bit public capabilities, no embedded public data, live revocation on navigation/reload and atomic CRM-delete cleanup. New links and CRM create/read/delete verified anonymously; old links rejected. Sent-email records unchanged.
 - [x] Pulsante «Richiedi attivazione» solo nelle anteprime demo, escluso dallo ZIP: collegato al WhatsApp di Gabriele con nome attività; verificato senza accesso su desktop/mobile e click senza invio, 5 test passati.
 - [x] Tracciare le aperture dei link brevi pubblici: conteggio, prima/ultima visita e ordine per visite recenti nel CRM; prova anonima e rilettura autenticata riuscite, reload e proprietario esclusi, 4 test passati.
 - [x] Distinguish site previews per business with four stable layouts, typography, palettes and tailored content; desktop/mobile browser checks, 89 tests and standalone ZIP production build passed.

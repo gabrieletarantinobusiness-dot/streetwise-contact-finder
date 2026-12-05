@@ -39,4 +39,4 @@
 - Preview AI instructions are static; business facts travel as untrusted JSON, preventing them from modifying the creative brief. Optional headline/subheadline/steps preserve older cached content.
 - Preview counters are service-only; a server-keyed daily network fingerprint deduplicates openings without storing addresses, and validated owners are excluded.
 - Preview home hero is a full-screen muted looping sector video (framer-motion scroll zoom 1→1.2 + fade, content overlaps it); real listing photos replace the video. Videos are lovable-assets pointers, re-bundled to public/videos in ZIP exports. Scroll/pointer never set page-wide React state (60fps).
-- Signed-out visitors get a bare 404 except /anteprima, /p/, /?accesso login; robots blocks all (only recipients see previews).
+- Random /p/ links recheck saved access; CRM deletion revokes atomically. Embedded previews need sign-in; ZIPs stay independent.

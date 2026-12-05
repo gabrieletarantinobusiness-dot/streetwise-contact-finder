@@ -63,6 +63,7 @@ export type Database = {
       }
       preview_links: {
         Row: {
+          access_token: string
           data: string
           first_viewed_at: string | null
           id: string
@@ -74,6 +75,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          access_token?: string
           data: string
           first_viewed_at?: string | null
           id: string
@@ -84,6 +86,7 @@ export type Database = {
           views_count?: number
         }
         Update: {
+          access_token?: string
           data?: string
           first_viewed_at?: string | null
           id?: string

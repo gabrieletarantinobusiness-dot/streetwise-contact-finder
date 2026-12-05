@@ -1,0 +1,2 @@
+CREATE OR REPLACE FUNCTION public.revoke_deleted_lead_preview() RETURNS trigger LANGUAGE plpgsql SECURITY INVOKER SET search_path = public AS $$ BEGIN DELETE FROM public.preview_links WHERE user_id = OLD.user_id AND lead_id = OLD.lead_id; RETURN OLD; END; $$;
+CREATE TRIGGER revoke_deleted_lead_preview AFTER DELETE ON public.crm_leads FOR EACH ROW EXECUTE FUNCTION public.revoke_deleted_lead_preview();

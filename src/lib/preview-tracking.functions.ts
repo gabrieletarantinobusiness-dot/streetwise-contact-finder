@@ -3,7 +3,7 @@ import { getRequest, getRequestIP, setResponseHeader } from '@tanstack/react-sta
 import { z } from 'zod';
 
 export const trackPreviewOpening = createServerFn({ method: 'POST' })
-  .inputValidator((input) => z.object({ id: z.string().regex(/^[a-z0-9]{4,16}$/) }).strict().parse(input))
+  .inputValidator((input) => z.object({ id: z.string().regex(/^[a-f0-9]{32}$/) }).strict().parse(input))
   .handler(async ({ data }) => {
     setResponseHeader('Cache-Control', 'no-store');
     const request = getRequest();
@@ -14,7 +14,7 @@ export const trackPreviewOpening = createServerFn({ method: 'POST' })
     if (!ip || !secret) return false;
     const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
     const { data: link, error } = await supabaseAdmin.from('preview_links')
-      .select('user_id').eq('id', data.id).maybeSingle();
+      .select('id,user_id').eq('access_token', data.id).maybeSingle();
     if (error || !link) return false;
     const bearer = request.headers.get('authorization');
     if (bearer) {
@@ -23,7 +23,7 @@ export const trackPreviewOpening = createServerFn({ method: 'POST' })
     }
     const { previewVisitFingerprint } = await import('./preview-tracking.server');
     const { data: counted, error: countError } = await supabaseAdmin.rpc('register_preview_view', {
-      _id: data.id, _visit_id: previewVisitFingerprint(secret, ip, data.id),
+      _id: link.id, _visit_id: previewVisitFingerprint(secret, ip, data.id),
     });
     return !countError && counted === true;
   });

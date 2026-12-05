@@ -1,7 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { supabase } from "@/integrations/supabase/client";
+import { readPublicPreview } from "@/lib/public-preview.functions";
+import { isPreviewToken } from "@/lib/short-link";
+import { PreviewPage } from "./anteprima";
 import { trackPreviewOpening } from "@/lib/preview-tracking.functions";
 
 export const Route = createFileRoute("/p/$id")({
@@ -14,10 +16,12 @@ export const Route = createFileRoute("/p/$id")({
     { name: "twitter:card", content: "summary" },
   ] }),
   loader: async ({ params }) => {
-    if (!/^[a-z0-9]{4,16}$/.test(params.id)) return { preview: null };
-    const { data } = await supabase.rpc("get_preview_link", { _id: params.id });
-    return { preview: typeof data === "string" && data ? data : null };
+    if (!isPreviewToken(params.id)) return { preview: null };
+    return { preview: await readPublicPreview({ data: { token: params.id } }) };
   },
+  staleTime: 0,
+  gcTime: 0,
+  validateSearch: (s: Record<string, unknown>) => ({ pg: s['pg'] === 'storia' || s['pg'] === 'menu' ? s['pg'] as 'storia' | 'menu' : undefined }),
   component: OpenPreview,
   errorComponent: Missing,
   notFoundComponent: Missing,
@@ -26,7 +30,14 @@ export const Route = createFileRoute("/p/$id")({
 function OpenPreview() {
   const { preview } = Route.useLoaderData();
   const { id } = Route.useParams();
-  const navigate = Route.useNavigate();
+  const { pg } = Route.useSearch();
+  const router = useRouter();
+  useEffect(() => {
+    const recheck = () => { void router.invalidate(); };
+    const interval = setInterval(recheck, 30_000);
+    window.addEventListener('focus', recheck);
+    return () => { clearInterval(interval); window.removeEventListener('focus', recheck); };
+  }, [router]);
   const track = useServerFn(trackPreviewOpening);
   const started = useRef<string | null>(null);
   useEffect(() => {
@@ -36,10 +47,9 @@ function OpenPreview() {
       try {
         if (await track({ data: { id } })) window.__lovableEvents?.track?.("project.preview_opened", {});
       } catch { /* A tracking failure must never block the public preview. */ }
-      await navigate({ to: "/anteprima", search: { d: preview, pg: undefined }, replace: true });
     })();
-  }, [id, preview, navigate, track]);
-  return preview ? <div className="flex min-h-screen items-center justify-center text-muted-foreground">Apertura anteprima…</div> : <Missing />;
+  }, [id, preview, track]);
+  return preview ? <PreviewPage encoded={preview} pg={pg} publicId={id} /> : <Missing />;
 }
 
 function Missing() {

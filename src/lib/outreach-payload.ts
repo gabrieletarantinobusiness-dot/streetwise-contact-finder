@@ -1,11 +1,12 @@
 import type { Lead } from './leads-data';
 import { emailDraft, htmlFromText } from './email-message';
-import { encodePreview, previewFromLead } from './site-preview';
+import { isPreviewToken } from './short-link';
 
-/** One personalized message and a self-contained preview for the selected business. */
-export function outreachPayload(lead: Lead, origin: string, link?: string) {
-  const url = link ? new URL(link) : new URL('/anteprima', origin);
-  if (!link) url.searchParams.set('d', encodePreview(previewFromLead(lead)));
+/** Outgoing messages use only revocable, saved preview capabilities. */
+export function outreachPayload(lead: Lead, _origin: string, link?: string) {
+  if (!link) throw new Error('Link anteprima non ancora disponibile.');
+  const url = new URL(link);
+  if (!url.pathname.startsWith('/p/') || !isPreviewToken(url.pathname.slice(3))) throw new Error('Usa il nuovo link breve dal CRM.');
   const draft = emailDraft(lead, url.href);
   return { ...draft, previewUrl: url.href, html: htmlFromText(draft.text, url.href, lead.name) };
 }
