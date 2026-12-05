@@ -1,6 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from "react";
-import { MapPin, Phone, Star, Clock, MessageCircle, Navigation, Check, Quote, ChevronDown, Award, Heart, Sparkles, Instagram, Facebook, CalendarDays, Bot, X, Send } from "lucide-react";
+import { MapPin, Phone, Star, Clock, MessageCircle, Navigation, Check, Quote, ChevronDown, ChevronLeft, ChevronRight, Award, Heart, Sparkles, Instagram, Facebook, CalendarDays, Bot, X, Send, Menu, Users } from "lucide-react";
+import { motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
+import useEmblaCarousel from "embla-carousel-react";
 import { Button } from "@/components/ui/button";
 import { ENGINE, previewDesign, calUrl, typebotUrl, socialProof, assistantReply, openStatus, strengths } from "@/lib/site-engine";
 import { decodePreview, estimateLocalDemand, THEME_COPY, themeFor, type PreviewTheme } from "@/lib/site-preview";
@@ -12,6 +14,76 @@ import food2 from "@/assets/preview-food-2.jpg";
 import beauty2 from "@/assets/preview-beauty-2.jpg";
 import health2 from "@/assets/preview-health-2.jpg";
 import craft2 from "@/assets/preview-craft-2.jpg";
+
+import foodVideo from "@/assets/preview-food.mp4.asset.json";
+import beautyVideo from "@/assets/preview-beauty.mp4.asset.json";
+import healthVideo from "@/assets/preview-health.mp4.asset.json";
+import craftVideo from "@/assets/preview-craft.mp4.asset.json";
+
+const VIDEOS: Record<PreviewTheme, string> = { food: foodVideo.url, beauty: beautyVideo.url, health: healthVideo.url, craft: craftVideo.url };
+const STAFF: Record<PreviewTheme, [string, string][]> = {
+  food: [["Il titolare", "Sceglie le materie prime e segue ogni piatto."], ["In cucina", "Preparazioni fresche, ogni giorno."], ["In sala", "Ti accoglie e ti consiglia cosa provare."]],
+  beauty: [["La titolare", "Cura ogni cliente come fosse l’unica."], ["Il team", "Tecniche aggiornate e prodotti selezionati."], ["Accoglienza", "Appuntamenti puntuali, niente attese."]],
+  health: [["Il titolare", "Ascolta, spiega e ti segue nel tempo."], ["Lo staff", "Professionisti aggiornati e attenti."], ["Segreteria", "Ti aiuta con orari e appuntamenti."]],
+  craft: [["Il titolare", "Diagnosi chiara e preventivo prima di iniziare."], ["I tecnici", "Attrezzatura moderna e lavoro pulito."], ["Accettazione", "Ti aggiorna su tempi e stato del lavoro."]],
+};
+
+/** Full-screen looping muted background; on scroll it zooms 1→1.2 and fades while the next content slides over it. */
+function VideoHero({ video, poster, photo, children }: { video: string; poster: string; photo?: string | undefined; children: ReactNode }) {
+  const ref = useRef<HTMLElement>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
+  const scale = useTransform(scrollYProgress, [0, 1], [1, reduce ? 1 : 1.2]);
+  const opacity = useTransform(scrollYProgress, [0, 0.85], [1, 0]);
+  const y = useTransform(scrollYProgress, [0, 1], ["0%", reduce ? "0%" : "22%"]);
+  const textY = useTransform(scrollYProgress, [0, 1], ["0%", reduce ? "0%" : "-35%"]);
+  return (
+    <section ref={ref} className="relative isolate h-[100svh] min-h-[560px] overflow-hidden">
+      <motion.div style={{ scale, opacity, y }} className="absolute inset-0 -z-10 will-change-transform">
+        {photo ? <img src={photo} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" />
+          : <video autoPlay muted loop playsInline preload="auto" poster={poster} src={video} className="h-full w-full object-cover" />}
+      </motion.div>
+      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-background via-background/60 to-background/5" />
+      <motion.div style={{ y: textY, opacity }} className="mx-auto flex h-full max-w-6xl flex-col justify-end px-5 pb-20 pt-28 will-change-transform">{children}</motion.div>
+    </section>
+  );
+}
+
+/** Swipeable 3D coverflow carousel (embla): side slides tilt back, the centred one comes forward. */
+function StudioCarousel({ slides }: { slides: { src: string; title: string }[] }) {
+  const [ref, api] = useEmblaCarousel({ loop: true, align: "center" });
+  const [sel, setSel] = useState(0);
+  useEffect(() => {
+    if (!api) return;
+    const on = () => setSel(api.selectedScrollSnap());
+    on(); api.on("select", on);
+    return () => { api.off("select", on); };
+  }, [api]);
+  return (
+    <div className="relative mx-auto mt-12 max-w-5xl" style={{ perspective: "1200px" }}>
+      <div ref={ref} className="overflow-hidden">
+        <div className="flex touch-pan-y">
+          {slides.map((s, i) => {
+            const d = ((i - sel + slides.length + slides.length / 2) % slides.length) - slides.length / 2;
+            return (
+              <div key={i} className="min-w-0 shrink-0 grow-0 basis-[82%] px-2 md:basis-[56%]">
+                <div className="relative overflow-hidden rounded-2xl shadow-card transition-[transform,opacity] duration-500 ease-out" style={{ transform: d === 0 ? "none" : `rotateY(${d < 0 ? 14 : -14}deg) scale(.88)`, opacity: d === 0 ? 1 : 0.55 }}>
+                  <img src={s.src} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-[4/3] w-full object-cover" />
+                  <p className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-preview-shade/80 to-transparent p-5 font-display text-lg font-semibold text-preview-hero">{s.title}</p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      <div className="mt-6 flex items-center justify-center gap-4">
+        <button aria-label="Precedente" onClick={() => api?.scrollPrev()} className="grid h-11 w-11 place-items-center rounded-full border bg-card text-card-foreground transition hover:border-primary hover:text-primary"><ChevronLeft className="h-5 w-5" /></button>
+        <div className="flex gap-2">{slides.map((_, i) => <button key={i} aria-label={`Vai alla foto ${i + 1}`} onClick={() => api?.scrollTo(i)} className={`h-1.5 rounded-full bg-primary transition-all duration-300 ${i === sel ? "w-8" : "w-3 opacity-30"}`} />)}</div>
+        <button aria-label="Successiva" onClick={() => api?.scrollNext()} className="grid h-11 w-11 place-items-center rounded-full border bg-card text-card-foreground transition hover:border-primary hover:text-primary"><ChevronRight className="h-5 w-5" /></button>
+      </div>
+    </div>
+  );
+}
 
 const IMAGES: Record<PreviewTheme, string[]> = { food: [food, food2], beauty: [beauty, beauty2], health: [health, health2], craft: [craft, craft2] };
 
@@ -200,10 +272,10 @@ function PreviewPage() {
   const data = decodePreview(d);
   const [tab, setTab] = useState(0);
   const [faq, setFaq] = useState<number | null>(0);
-  const [scrollY, setScrollY] = useState(0);
-  const [slide, setSlide] = useState(0);
+  const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { scrollYProgress: pageProgress } = useScroll();
   const [today, setToday] = useState<string | null>(null);
-  const [mouse, setMouse] = useState({ x: 0.5, y: 0.5 });
   const [bookOpen, setBookOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [chat, setChat] = useState<{ me: boolean; t: string }[]>([]);
@@ -212,17 +284,12 @@ function PreviewPage() {
   const [req, setReq] = useState({ name: "", when: "", msg: "" });
   useEffect(() => { setNow(new Date()); const t = setInterval(() => setNow(new Date()), 60000); return () => clearInterval(t); }, []);
   useEffect(() => {
-    const on = () => setScrollY(window.scrollY);
+    const on = () => setScrolled(window.scrollY > 40);
     window.addEventListener("scroll", on, { passive: true });
     setToday(DAYS[new Date().getDay()] ?? null);
     return () => window.removeEventListener("scroll", on);
   }, []);
   const photos = data?.ph?.length ? data.ph : null;
-  useEffect(() => {
-    if (!photos || photos.length < 2) return;
-    const t = setInterval(() => setSlide((s) => (s + 1) % photos.length), 5000);
-    return () => clearInterval(t);
-  }, [photos]);
 
   if (!data) return <p className="p-10 text-center text-muted-foreground">Anteprima non valida.</p>;
   const theme = themeFor(data.c);
@@ -252,13 +319,18 @@ function PreviewPage() {
   const wa = tel ? `https://wa.me/${tel.replace(/^\+/, "").replace(/^(?!39)/, "39")}` : undefined;
   const directions = `https://www.openstreetmap.org/?mlat=${data.lat}&mlon=${data.lng}#map=16/${data.lat}/${data.lng}`;
   const mapSrc = `https://www.openstreetmap.org/export/embed.html?bbox=${data.lng-0.01},${data.lat-0.006},${data.lng+0.01},${data.lat+0.006}&layer=mapnik&marker=${data.lat},${data.lng}`;
-  const progress = typeof document === "undefined" ? 0 : Math.min(1, scrollY / Math.max(1, document.documentElement.scrollHeight - window.innerHeight));
   const todayLine = today ? data.h?.find((l) => l.toLowerCase().startsWith(today)) : undefined;
   const live = now ? openStatus(data.h, now) : null;
   const perks = strengths(data);
   const reqText = `Ciao ${data.n}, sono ${req.name || "…"}.${req.when ? ` Vorrei ${theme === "food" ? "prenotare per" : "un appuntamento il"} ${req.when}.` : ""} ${req.msg}`.trim();
-  const imageHero = design.hero === "immersive" || design.hero === "poster";
-  const badgeTone = imageHero ? "border-preview-hero/25 bg-preview-hero/15 text-preview-hero backdrop-blur-md" : "bg-card text-card-foreground shadow-card";
+  const badgeTone = "bg-card/90 text-card-foreground shadow-card";
+  const jump = (hash?: string) => {
+    setMenuOpen(false);
+    if (page !== "home") return go("home", hash);
+    if (hash) document.getElementById(hash)?.scrollIntoView({ behavior: "smooth" }); else window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  const links: [string, () => void][] = [["Home", () => jump()], ["Chi siamo", () => jump("storia")], ["Lo studio", () => jump("studio")], ["Lo staff", () => jump("staff")], ["Servizi", () => jump("servizi")], [extra.menuTitle, () => { setMenuOpen(false); go("menu"); }], ["La nostra storia", () => { setMenuOpen(false); go("storia"); }], ["Contattaci", () => jump("contatti")]];
+  const slides = Array.from({ length: Math.max(4, gallery.length) }, (_, i) => ({ src: gallery[i % gallery.length]!, title: copy.services[i % copy.services.length] ?? data.n }));
   const heroBadges = (
     <div className={`mt-6 flex flex-wrap gap-3 ${design.hero === "poster" ? "justify-center" : ""}`}>
       {data.v > 0 && <div className={`pv-float flex w-fit items-center gap-3 rounded-2xl border px-4 py-3 text-sm ${badgeTone}`}><Stars r={data.r} /><span className="font-semibold">{data.r.toFixed(1)}</span><span className="opacity-80">· {data.v} recensioni</span></div>}
@@ -276,37 +348,43 @@ function PreviewPage() {
 
   return (
     <div className={`pv-glass-bg pv-design-${design.id} pv-font-${design.font} pv-smooth min-h-screen overflow-x-hidden bg-background pb-24 text-foreground md:pb-0`} style={design.palette as CSSProperties}
-      onPointerMove={(e) => setMouse({ x: e.clientX / window.innerWidth, y: e.clientY / window.innerHeight })}>
-      <div className="fixed inset-x-0 top-0 z-30 h-1 origin-left bg-gradient-to-r from-primary to-accent" style={{ transform: `scaleX(${progress})` }} />
-      <header className={`fixed inset-x-0 top-0 z-20 transition-all duration-500 ${scrollY > 40 ? "border-b bg-background/80 text-foreground backdrop-blur" : design.hero === "immersive" || design.hero === "poster" ? "bg-transparent text-preview-hero" : "border-b bg-background/75 text-foreground backdrop-blur"}`}>
-        <div className={`mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 transition-all duration-500 ${scrollY > 40 ? "py-2" : "py-4"}`}>
-          <span className="truncate font-display text-lg font-bold">{data.n}</span>
-          <nav className="hidden gap-6 text-sm md:flex">
-            {([["home", "Home"], ["storia", "La nostra storia"], ["menu", extra.menuTitle]] as const).map(([k, l]) => (
-              <button key={k} onClick={() => go(k)} className={`pv-link ${page === k ? "font-bold text-primary" : ""}`}>{l}</button>
-            ))}
-            <button onClick={() => go("home", "contatti")} className="pv-link">Contatti</button>
-          </nav>
-          <div className="flex shrink-0 gap-2">
+>
+      <motion.div className="fixed inset-x-0 top-0 z-30 h-1 origin-left bg-gradient-to-r from-primary to-accent" style={{ scaleX: pageProgress }} />
+      <header className={`fixed inset-x-0 top-0 z-20 text-foreground transition-all duration-500 ${scrolled ? "border-b bg-background/85 backdrop-blur" : "bg-gradient-to-b from-background/80 to-transparent"}`}>
+        <div className={`mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 transition-all duration-500 ${scrolled ? "py-2" : "py-4"}`}>
+          <button onClick={() => jump()} className="min-w-0 truncate text-left font-display text-lg font-bold">{data.n}</button>
+          <div className="flex shrink-0 items-center gap-2">
             <Button size="sm" className="pv-pulse" onClick={book}><CalendarDays />Prenota</Button>
             {tel && <Button asChild size="sm" variant="secondary" className="hidden sm:inline-flex"><a href={`tel:${tel}`}><Phone />Chiama</a></Button>}
+            <button aria-label="Apri menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)} className="grid h-10 w-10 place-items-center rounded-full border bg-card/80 text-card-foreground transition hover:border-primary hover:text-primary"><Menu className="h-5 w-5" /></button>
           </div>
         </div>
       </header>
+
+      {/* MENU A TRE LINEE */}
+      <div role="dialog" aria-label="Menu" aria-hidden={!menuOpen} className={`fixed inset-0 z-[55] transition-[visibility] duration-500 ${menuOpen ? "visible" : "invisible"}`}>
+        <div onClick={() => setMenuOpen(false)} className={`absolute inset-0 bg-preview-shade/50 transition-opacity duration-500 ${menuOpen ? "opacity-100" : "opacity-0"}`} />
+        <nav className={`absolute inset-y-0 right-0 flex w-[min(24rem,88vw)] flex-col bg-background p-6 shadow-glow transition-transform duration-500 ease-[cubic-bezier(.77,0,.18,1)] ${menuOpen ? "translate-x-0" : "translate-x-full"}`}>
+          <div className="flex items-center justify-between"><span className="truncate font-display text-lg font-bold">{data.n}</span><button aria-label="Chiudi menu" onClick={() => setMenuOpen(false)} className="grid h-10 w-10 place-items-center rounded-full border"><X className="h-5 w-5" /></button></div>
+          <ul className="mt-8 grid gap-1">
+            {links.map(([l, fn], i) => (
+              <li key={l} className={`transition-all duration-500 ${menuOpen ? "translate-x-0 opacity-100" : "translate-x-8 opacity-0"}`} style={{ transitionDelay: menuOpen ? `${120 + i * 50}ms` : "0ms" }}>
+                <button onClick={fn} className="group flex w-full items-center justify-between rounded-xl px-3 py-3 text-left font-display text-2xl font-semibold transition hover:bg-muted hover:text-primary">{l}<ChevronRight className="h-5 w-5 opacity-0 transition group-hover:translate-x-1 group-hover:opacity-100" /></button>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-auto grid gap-2">
+            {wa && <Button asChild variant="whatsapp"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle />WhatsApp</a></Button>}
+            {tel && <Button asChild variant="secondary"><a href={`tel:${tel}`}><Phone />{data.p}</a></Button>}
+          </div>
+        </nav>
+      </div>
 
       {/* TRANSIZIONE TRA PAGINE */}
       <div aria-hidden className={`pointer-events-none fixed inset-0 z-50 grid place-items-center bg-primary text-primary-foreground transition-transform duration-500 ease-[cubic-bezier(.77,0,.18,1)] ${curtain ? "translate-y-0" : "-translate-y-full"}`}>
         <span className={`font-display text-3xl font-bold transition-all duration-500 ${curtain ? "scale-100 opacity-100" : "scale-75 opacity-0"}`}>{data.n}</span>
       </div>
 
-      {/* MENU MOBILE TRA PAGINE */}
-      <div className="fixed inset-x-3 top-14 z-20 flex justify-center gap-1 md:hidden">
-        <div className="flex gap-1 rounded-full border bg-background/85 p-1 text-xs shadow-card backdrop-blur">
-          {([["home", "Home"], ["storia", "Storia"], ["menu", extra.menuTitle]] as const).map(([k, l]) => (
-            <button key={k} onClick={() => go(k)} className={`rounded-full px-3 py-1.5 font-medium transition ${page === k ? "bg-primary text-primary-foreground" : ""}`}>{l}</button>
-          ))}
-        </div>
-      </div>
 
       {page === "storia" ? (
         <div key="storia" className="pv-page-in">
@@ -359,55 +437,19 @@ function PreviewPage() {
           </div>
         </div>
       ) : (<div key="home" className="pv-page-in">
-      {/* HERO: quattro art direction stabili per attività */}
-      <section className="relative isolate overflow-hidden" style={{ perspective: "1200px" }}>
-        {design.hero === "split" ? (
-          <div className="mx-auto grid min-h-[92svh] max-w-6xl items-center gap-12 px-5 pb-20 pt-32 md:grid-cols-[1.05fr_.95fr]">
-            <div>
-              <Eyebrow>{data.c} · {data.t}</Eyebrow>
-              <h1 className="mt-5 font-display text-5xl font-bold leading-[0.98] md:text-7xl"><SplitTitle text={data.n} /></h1>
-              <p className="pv-drop mt-6 max-w-xl text-lg text-muted-foreground md:text-xl">{heroText}</p>
-              {heroBadges}{heroActions}
-            </div>
-            <Tilt max={7} className="relative">
-              <div className="absolute -inset-5 -z-10 rotate-3 rounded-[var(--radius)] bg-primary/15" />
-              <img src={gallery[0]} alt={data.n} referrerPolicy="no-referrer" className="aspect-[4/5] w-full rounded-[var(--radius)] object-cover shadow-glow" />
-              <p className="absolute bottom-5 left-5 rounded-full bg-background/90 px-4 py-2 text-xs font-semibold uppercase tracking-widest text-foreground backdrop-blur">{town}</p>
-            </Tilt>
-          </div>
-        ) : design.hero === "editorial" ? (
-          <div className="mx-auto max-w-7xl px-5 pb-16 pt-32 md:pt-40">
-            <div className="grid items-end gap-8 md:grid-cols-[1.5fr_1fr]">
-              <div><Eyebrow>{data.c} · {data.t}</Eyebrow><h1 className="mt-5 font-display text-6xl font-bold leading-[0.9] md:text-8xl"><SplitTitle text={data.n} /></h1></div>
-              <p className="pv-drop max-w-md text-lg leading-relaxed text-muted-foreground">{heroText}</p>
-            </div>
-            {heroActions}
-            <div className="relative mt-12 overflow-hidden rounded-[var(--radius)]">
-              <img src={gallery[0]} alt={data.n} referrerPolicy="no-referrer" className="pv-kenburns h-[52svh] min-h-80 w-full object-cover" />
-              <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-preview-shade/55 to-transparent" />
-              <p className="absolute bottom-5 left-5 font-display text-lg font-semibold text-preview-hero md:text-2xl">{data.a}</p>
-            </div>
-            {heroBadges}
-          </div>
-        ) : (
-          <>
-            <div className="absolute inset-0 -z-10 overflow-hidden">
-              {gallery.map((src, i) => <img key={src} src={src} alt={i === 0 ? data.n : ""} referrerPolicy="no-referrer" className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-[1500ms] ${i === slide ? "pv-kenburns opacity-100" : "opacity-0"}`} style={{ translate: `${(mouse.x - 0.5) * -24}px ${(mouse.y - 0.5) * -24}px` }} />)}
-            </div>
-            <div className="absolute inset-0 -z-10 bg-gradient-to-t from-preview-shade via-preview-shade/60 to-preview-shade/20" />
-            <div className="pv-orb pointer-events-none absolute -left-20 top-1/4 -z-10 h-72 w-72 rounded-full bg-primary/40 blur-3xl" />
-            <div className="pv-orb pointer-events-none absolute -right-16 bottom-10 -z-10 h-80 w-80 rounded-full bg-accent/40 blur-3xl" />
-            <div className={`mx-auto flex min-h-[100svh] max-w-6xl flex-col px-5 pb-16 pt-28 text-preview-hero ${design.hero === "poster" ? "items-center justify-center text-center" : "justify-end"}`}>
-              <span className="pv-drop w-fit rounded-full border border-preview-hero/30 bg-preview-hero/10 px-3 py-1 text-xs font-medium uppercase tracking-[0.2em] backdrop-blur">{data.c} · {data.t}</span>
-              <h1 className="mt-4 max-w-4xl font-display text-5xl font-bold leading-[0.95] md:text-8xl" style={{ textShadow: "0 12px 40px oklch(0 0 0 / 0.45)" }}><SplitTitle text={data.n} /></h1>
-              <p className="pv-drop mt-4 max-w-xl text-lg text-preview-hero/85 md:text-xl">{heroText}</p>
-              {heroBadges}{heroActions}
-              {gallery.length > 1 && <div className="mt-8 flex gap-2">{gallery.map((_, i) => <button key={i} aria-label={`Foto ${i + 1}`} onClick={() => setSlide(i)} className={`h-1.5 rounded-full bg-preview-hero transition-all duration-500 ${i === slide ? "w-10" : "w-3 opacity-40"}`} />)}</div>}
-              <a href="#storia" className="mx-auto mt-10 animate-bounce text-preview-hero/70" aria-label="Scorri"><ChevronDown className="h-7 w-7" /></a>
-            </div>
-          </>
-        )}
-      </section>
+      {/* HERO: video a schermo intero con zoom e dissolvenza allo scroll */}
+      <VideoHero video={VIDEOS[theme]} poster={gallery[0]!} photo={photos?.[0]}>
+        <div className={design.hero === "poster" ? "text-center [&>*]:mx-auto" : ""}>
+          <span className="pv-drop block w-fit rounded-full border bg-card/80 px-3 py-1 text-xs font-medium uppercase tracking-[0.2em] text-card-foreground">{data.c} · {data.t}</span>
+          <h1 className="mt-4 max-w-4xl font-display text-5xl font-bold leading-[0.95] md:text-8xl"><SplitTitle text={data.n} /></h1>
+          <p className="pv-drop mt-4 max-w-xl text-lg text-muted-foreground md:text-xl">{heroText}</p>
+          {heroBadges}{heroActions}
+          <button onClick={() => jump("storia")} className="mt-10 block animate-bounce text-muted-foreground" aria-label="Scorri"><ChevronDown className="h-7 w-7" /></button>
+        </div>
+      </VideoHero>
+
+      {/* Il contenuto scorre sopra il video */}
+      <div className="relative z-10 -mt-12 overflow-hidden rounded-t-[2rem] bg-background shadow-[0_-24px_60px_-30px_oklch(0_0_0/0.35)]">
 
       {/* BARRA RAPIDA */}
       <nav aria-label="Azioni rapide" className="border-b bg-card">
@@ -438,7 +480,7 @@ function PreviewPage() {
       </section>
 
       {/* STORIA */}
-      <section id="storia" className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-24 md:grid-cols-2">
+      <section id="storia" className="scroll-mt-16 mx-auto grid max-w-6xl items-center gap-10 px-5 py-24 md:grid-cols-2">
         <Reveal from="left">
           <Eyebrow>Chi siamo</Eyebrow>
           <h2 className="mt-2 text-3xl font-bold md:text-5xl">{data.n}: la nostra passione, ogni giorno.</h2>
@@ -462,8 +504,8 @@ function PreviewPage() {
 
       {/* GALLERIA 3D */}
       {gallery.length > 1 && (
-        <section id="galleria" className="overflow-hidden bg-foreground py-24 text-background">
-          <Reveal className="px-5 text-center"><Eyebrow>Galleria</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">Guarda dove ti aspettiamo</h2></Reveal>
+        <section id="studio" className="scroll-mt-16 overflow-hidden bg-foreground py-24 text-background">
+          <Reveal className="px-5 text-center"><Eyebrow>Lo studio</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">Guarda dove ti aspettiamo</h2><p className="mt-2 text-sm opacity-70">Scorri le foto: trascina o usa le frecce.</p></Reveal>
           <div className="mt-14 flex h-[340px] items-center justify-center" style={{ perspective: "1400px" }}>
             <div className="pv-ring relative h-56 w-44 md:h-64 md:w-52" style={{ transformStyle: "preserve-3d" }}>
               {gallery.map((src, i) => (
@@ -473,18 +515,27 @@ function PreviewPage() {
               ))}
             </div>
           </div>
-          <div className="mx-auto mt-10 grid max-w-6xl grid-cols-2 gap-3 px-5 md:grid-cols-3">
-            {gallery.map((src, i) => (
-              <Reveal key={src} from="zoom" delay={i * 90} className={i === 0 ? "col-span-2 row-span-2" : ""}>
-                <div className="group h-full overflow-hidden rounded-2xl">
-                  <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-square h-full w-full object-cover transition duration-700 group-hover:scale-110 group-hover:rotate-1" />
-                </div>
-              </Reveal>
-            ))}
-          </div>
+          <StudioCarousel slides={slides} />
           {photos && <p className="mt-6 text-center text-xs text-background/50">Foto salvate dell’attività</p>}
         </section>
       )}
+
+      {/* STAFF */}
+      <section id="staff" className="mx-auto max-w-6xl scroll-mt-16 px-5 py-24">
+        <Reveal><Eyebrow>Lo staff</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">Le persone di {data.n}</h2></Reveal>
+        <div className="mt-10 grid gap-5 md:grid-cols-3">
+          {STAFF[theme].map(([role, text], i) => (
+            <Reveal key={role} delay={i * 120} from="up">
+              <Tilt max={10} className="pv-glass h-full rounded-[var(--radius)] p-7 text-center">
+                <span className="mx-auto grid h-20 w-20 place-items-center rounded-full bg-primary/12 text-primary"><Users className="h-8 w-8" /></span>
+                <p className="mt-5 font-display text-xl font-semibold">{role}</p>
+                <p className="mt-2 text-sm text-muted-foreground">{text}</p>
+              </Tilt>
+            </Reveal>
+          ))}
+        </div>
+        <p className="mt-6 text-center text-xs text-muted-foreground">Nomi e foto del team li inseriamo insieme a te.</p>
+      </section>
 
       {/* LOST REVENUE PITCH */}
       <section aria-label="Clienti persi senza sito" className="relative bg-foreground px-3 py-16 md:px-6 md:py-20">
@@ -512,9 +563,9 @@ function PreviewPage() {
 
 
       {/* SERVIZI */}
-      <section className="bg-muted/40 px-5 py-24">
+      <section id="servizi" className="scroll-mt-16 bg-muted/40 px-5 py-24">
         <div className="mx-auto max-w-6xl">
-          <Reveal><Eyebrow>Perché sceglierci</Eyebrow><h2 className="mt-2 max-w-2xl text-3xl font-bold md:text-4xl">Cosa puoi trovare da {data.n}.</h2></Reveal>
+          <Reveal><Eyebrow>Servizi</Eyebrow><h2 className="mt-2 max-w-2xl text-3xl font-bold md:text-4xl">Cosa puoi trovare da {data.n}.</h2></Reveal>
           <div className={design.services === "bento" ? "mt-10 grid auto-rows-[minmax(11rem,auto)] gap-5 md:grid-cols-4" : design.services === "rows" ? "mt-10 border-t" : "mt-10 grid gap-5 md:grid-cols-3"}>
             {copy.services.map((s, i) => (
               <Reveal key={s} delay={i * 140} from={design.services === "rows" ? "left" : "zoom"} className={design.services === "bento" ? i === 0 ? "md:col-span-2 md:row-span-2" : "md:col-span-2" : ""}>
@@ -669,6 +720,7 @@ function PreviewPage() {
         </div>
       </section>
 
+      </div>
       </div>)}
 
       {/* CTA */}

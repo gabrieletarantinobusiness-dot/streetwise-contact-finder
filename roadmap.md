@@ -34,3 +34,4 @@
 - [x] Add explicit Apify Google Maps lead search with bounded results and CRM/preview compatibility; no managed Google Maps or Lovable AI usage; live actor run returned real leads.
 - [x] Add personal free SerpApi (search) and ScraperAPI (page reader) to the email chain with quota checks; Outscraper skipped (free tier needs a card), Snov.io declined by user.
 - [x] Coach vendita Claude nel dettaglio lead CRM (risposte, script chiamata, consigli pitch)
+- [x] Anteprime: video hero, menu a 3 linee, Lo studio carosello, Lo staff, Servizi

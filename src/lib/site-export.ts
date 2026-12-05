@@ -14,6 +14,12 @@ import food2 from "@/assets/preview-food-2.jpg?url";
 import beauty2 from "@/assets/preview-beauty-2.jpg?url";
 import health2 from "@/assets/preview-health-2.jpg?url";
 import craft2 from "@/assets/preview-craft-2.jpg?url";
+import foodVideo from "@/assets/preview-food.mp4.asset.json";
+import beautyVideo from "@/assets/preview-beauty.mp4.asset.json";
+import healthVideo from "@/assets/preview-health.mp4.asset.json";
+import craftVideo from "@/assets/preview-craft.mp4.asset.json";
+
+const VIDEO_URLS = { food: foodVideo.url, beauty: beautyVideo.url, health: healthVideo.url, craft: craftVideo.url };
 
 /** Turns the in-app preview route into a standalone page component (no TanStack Router). */
 export function standalonePage(src: string): string {
@@ -37,7 +43,7 @@ export async function buildSiteZip(name: string, encoded: string): Promise<{ blo
   zip.file("package.json", JSON.stringify({
     name: s, private: true, version: "1.0.0", type: "module",
     scripts: { dev: "vite", build: "vite build", preview: "vite preview" },
-    dependencies: { "@radix-ui/react-slot": "^1.2.4", "class-variance-authority": "^0.7.1", clsx: "^2.1.1", "lucide-react": "^0.575.0", react: "^19.2.0", "react-dom": "^19.2.0", "tailwind-merge": "^3.5.0", zod: "^3.25.76" },
+    dependencies: { "@radix-ui/react-slot": "^1.2.4", "class-variance-authority": "^0.7.1", "embla-carousel-react": "^8.6.0", "framer-motion": "^12.0.0", clsx: "^2.1.1", "lucide-react": "^0.575.0", react: "^19.2.0", "react-dom": "^19.2.0", "tailwind-merge": "^3.5.0", zod: "^3.25.76" },
     devDependencies: { "@tailwindcss/vite": "^4.2.1", "@vitejs/plugin-react": "^5.2.0", tailwindcss: "^4.2.1", "tw-animate-css": "^1.3.4", typescript: "^5.8.3", vite: "^7.1.0", "@types/react": "^19.2.0", "@types/react-dom": "^19.2.0" },
   }, null, 2));
   zip.file("vite.config.ts", `import { defineConfig } from "vite";\nimport react from "@vitejs/plugin-react";\nimport tailwindcss from "@tailwindcss/vite";\nimport path from "node:path";\n\nexport default defineConfig({\n  plugins: [react(), tailwindcss()],\n  resolve: { alias: { "@": path.resolve(__dirname, "src") } },\n  server: { host: "::", port: 8080 },\n});\n`);
@@ -56,6 +62,11 @@ export async function buildSiteZip(name: string, encoded: string): Promise<{ blo
   zip.file("src/styles.css", stylesSrc);
   const imgs: [string, string][] = [["preview-food.jpg", food], ["preview-beauty.jpg", beauty], ["preview-health.jpg", health], ["preview-craft.jpg", craft], ["preview-food-2.jpg", food2], ["preview-beauty-2.jpg", beauty2], ["preview-health-2.jpg", health2], ["preview-craft-2.jpg", craft2]];
   await Promise.all(imgs.map(async ([f, url]) => zip.file(`src/assets/${f}`, await (await fetch(url)).blob())));
+  // Background videos: bundled as static files, with pointer JSON matching the app's imports.
+  await Promise.all(Object.entries(VIDEO_URLS).map(async ([t, url]) => {
+    zip.file(`public/videos/${t}.mp4`, await (await fetch(url)).blob());
+    zip.file(`src/assets/preview-${t}.mp4.asset.json`, JSON.stringify({ url: `/videos/${t}.mp4` }));
+  }));
   const blob = await zip.generateAsync({ type: "blob" });
   return { blob, filename: `${s}-sito.zip` };
 }
