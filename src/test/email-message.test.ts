@@ -33,9 +33,9 @@ describe("outreach email drafts", () => {
     expect(d.subject).toContain("Pizzeria rossi");
   });
 
-  it("sends the owner's first email: no link, offers link or 5-minute call, signed", () => {
+  it("sends the owner's first email: with preview link and 5-minute call, signed", () => {
     const d = emailDraft(lead("bianchi"), PREVIEW);
-    expect(d.text).not.toContain(PREVIEW);
+    expect(d.text).toContain(PREVIEW);
     expect(d.text).toContain("Mi chiamo Gabriele");
     expect(d.text).toContain("chiamata di 5 minuti");
     expect(d.text).toContain("Gabriele Tarantino\nSviluppatore Web & Consulente Digitale");

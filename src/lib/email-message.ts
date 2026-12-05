@@ -88,14 +88,14 @@ export function htmlFromText(text: string, previewUrl: string, name: string) {
 
 function toHtml(paragraphs: string[], previewUrl: string, name: string) {
   const paras = paragraphs
-    .map((p) => `<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#1c1917">${escapeHtml(p).replace(/\n/g, "<br>")}</p>`)
+    .map((p) => `<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#1c1917">${escapeHtml(p).replace(/\n/g, "<br>").replace(/(https?:\/\/[^\s<]+)/g, (u) => `<a href="${u}" style="color:#1d4ed8">${u}</a>`)}</p>`)
     .join("");
-  void previewUrl; void name;
   return [
     `<!doctype html><html><body style="margin:0;padding:24px 12px;background:#f6f5f2;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">`,
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">`,
     `<table role="presentation" width="100%" style="max-width:560px;background:#ffffff;border-radius:16px;padding:28px 24px;border:1px solid #e7e5e4">`,
-        `<tr><td style="padding-top:16px">${paras}</td></tr>`,
+    `<tr><td style="padding-top:16px">${paras}</td></tr>`,
+    `<tr><td style="padding:8px 0 8px"><a href="${escapeHtml(previewUrl)}" style="display:inline-block;background:#1c1917;color:#ffffff;text-decoration:none;padding:14px 22px;border-radius:999px;font-size:16px;font-weight:600">Vedi l'anteprima del sito di ${escapeHtml(name)}</a></td></tr>`,
     `</table></td></tr></table></body></html>`,
   ].join("");
 }
@@ -113,12 +113,12 @@ export function emailDraft(l: Lead, previewUrl: string, variant = emailVariantIn
     who: owner ? ` ${owner}` : "",
   };
   const subject = SUBJECTS[v]?.(x) ?? `Una bozza per ${x.n}`;
-  return { to: l.emails?.[0] ?? "", subject, text: firstEmailText(l) };
+  return { to: l.emails?.[0] ?? "", subject, text: firstEmailText(l, previewUrl) };
 }
 
 /** The owner's fixed first-contact email. The Google-reviews compliment appears only
  *  when the lead really has Google reviews (never for OSM/directory leads). */
-export function firstEmailText(l: Lead) {
+export function firstEmailText(l: Lead, previewUrl: string) {
   const hasReviews = !l.source && l.reviews > 0;
   return [
     "Buongiorno,",
@@ -129,7 +129,8 @@ export function firstEmailText(l: Lead) {
     "Per questo motivo, ho preparato una bozza d'esempio di un sito web pensato su misura per voi al prezzo più basso sul mercato.",
     "Inclusa nel sito c'è una funzione che permette al paziente di richiedere un appuntamento da smartphone in 30 secondi: la richiesta arriva istantaneamente via email alla vostra segreteria che deve solo ricontattare il paziente per confermare l'orario. Zero perdite di tempo per il vostro personale e zero pazienti persi.",
     "Sareste aperti a dare un'occhiata senza alcun impegno a una breve anteprima di come verrebbe il vostro sito?",
-    "Nel caso, vi mando un link o ci facciamo una chiamata di 5 minuti.",
+    `Ecco l'anteprima: ${previewUrl}`,
+    "Se preferite, ci facciamo una chiamata di 5 minuti.",
     "Un cordiale saluto,",
     EMAIL_SIGNATURE,
   ].join("\n\n");

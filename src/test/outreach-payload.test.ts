@@ -14,13 +14,13 @@ describe('one-click Brevo payload', () => {
     expect(outreachPayload(lead, 'https://app.test').to).toBe('attivita@example.it');
   });
 
-  it('prepares the selected business’s preview but keeps the link out of the first email', () => {
+  it('prepares the selected business’s preview and links it in both email formats', () => {
     const payload = outreachPayload(lead, 'https://app.test');
     const encoded = new URL(payload.previewUrl).searchParams.get('d');
     if (!encoded) throw new Error('Missing preview link');
     expect(decodePreview(encoded)).toMatchObject({ n: 'Pizzeria del Centro', a: 'Via Roma 12', t: 'Roma' });
-    expect(payload.text).not.toContain(payload.previewUrl);
-    expect(payload.html).not.toContain('href=');
+    expect(payload.text).toContain(payload.previewUrl);
+    expect(payload.html).toContain(`href="${payload.previewUrl}"`);
   });
 
   it('generates a different business preview for each recipient', () => {
