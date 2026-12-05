@@ -14,14 +14,13 @@ describe('one-click Brevo payload', () => {
     expect(outreachPayload(lead, 'https://app.test').to).toBe('attivita@example.it');
   });
 
-  it('embeds the selected business’s site draft in both email formats', () => {
+  it('prepares the selected business’s preview but keeps the link out of the first email', () => {
     const payload = outreachPayload(lead, 'https://app.test');
-    const match = payload.text.match(/https:\/\/app\.test\/anteprima\?d=([^\s]+)/);
-    expect(match).not.toBeNull();
-    const encoded = match?.[1];
+    const encoded = new URL(payload.previewUrl).searchParams.get('d');
     if (!encoded) throw new Error('Missing preview link');
     expect(decodePreview(encoded)).toMatchObject({ n: 'Pizzeria del Centro', a: 'Via Roma 12', t: 'Roma' });
-    expect(payload.html).toContain(`href="https://app.test/anteprima?d=${encoded}"`);
+    expect(payload.text).not.toContain(payload.previewUrl);
+    expect(payload.html).not.toContain('href=');
   });
 
   it('generates a different business preview for each recipient', () => {
@@ -29,7 +28,6 @@ describe('one-click Brevo payload', () => {
     const a = outreachPayload(lead, 'https://app.test');
     const b = outreachPayload(other, 'https://app.test');
     expect(b.to).toBe('due@example.it');
-    expect(b.text).not.toBe(a.text);
-    expect(b.html).not.toBe(a.html);
+    expect(b.previewUrl).not.toBe(a.previewUrl);
   });
 });

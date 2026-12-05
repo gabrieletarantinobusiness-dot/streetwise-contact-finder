@@ -2,7 +2,7 @@ import type { Lead } from "./leads-data";
 import { variantIndex } from "./messages";
 
 // Change this one line to sign every outreach email with your own name/role.
-export const EMAIL_SIGNATURE = "Gabriele\nSiti web per attività locali";
+export const EMAIL_SIGNATURE = "Gabriele Tarantino\nSviluppatore Web & Consulente Digitale";
 
 export const EMAIL_DAILY_LIMIT = 300; // Brevo free plan: 300 emails per day.
 
@@ -88,20 +88,14 @@ export function htmlFromText(text: string, previewUrl: string, name: string) {
 
 function toHtml(paragraphs: string[], previewUrl: string, name: string) {
   const paras = paragraphs
-    .map((p) => `<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#1c1917">${escapeHtml(p)}</p>`)
+    .map((p) => `<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#1c1917">${escapeHtml(p).replace(/\n/g, "<br>")}</p>`)
     .join("");
-  const signature = EMAIL_SIGNATURE.split("\n")
-    .map((line, i) => `<div style="${i ? "color:#78716c;font-size:14px" : "font-weight:600;color:#1c1917"}">${escapeHtml(line)}</div>`)
-    .join("");
+  void previewUrl; void name;
   return [
     `<!doctype html><html><body style="margin:0;padding:24px 12px;background:#f6f5f2;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">`,
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">`,
     `<table role="presentation" width="100%" style="max-width:560px;background:#ffffff;border-radius:16px;padding:28px 24px;border:1px solid #e7e5e4">`,
-    `<tr><td style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#a8a29e">Bozza gratuita per ${escapeHtml(name)}</td></tr>`,
-    `<tr><td style="padding-top:16px">${paras}</td></tr>`,
-    `<tr><td style="padding:8px 0 24px"><a href="${escapeHtml(previewUrl)}" style="display:inline-block;background:#1c1917;color:#ffffff;text-decoration:none;padding:14px 22px;border-radius:999px;font-size:16px;font-weight:600">Vedi l'anteprima del tuo sito</a></td></tr>`,
-    `<tr><td style="border-top:1px solid #e7e5e4;padding-top:16px">${signature}</td></tr>`,
-    `<tr><td style="padding-top:10px;font-size:12px;color:#a8a29e">Se non ti interessa, ignora questa email: non ne riceverai altre.</td></tr>`,
+        `<tr><td style="padding-top:16px">${paras}</td></tr>`,
     `</table></td></tr></table></body></html>`,
   ].join("");
 }
@@ -118,12 +112,27 @@ export function emailDraft(l: Lead, previewUrl: string, variant = emailVariantIn
     s: l.rating.toLocaleString("it-IT"),
     who: owner ? ` ${owner}` : "",
   };
-  const paragraphs = l.source
-    ? [`Buongiorno${x.who},`, `ho trovato ${x.n} su OpenStreetMap a ${x.c}. Ho preparato una bozza gratuita del vostro sito: potete guardarla senza impegno. I dati non presenti nella scheda sono esempi da personalizzare insieme.`, ["Se vi interessa, rispondete a questa email.", "Mi piacerebbe sapere cosa ne pensate.", "La bozza è un punto di partenza, non richiede alcun pagamento.", "Possiamo adattarla ai vostri contenuti e contatti."][v % 4] ?? "Fatemi sapere."]
-    : (BODIES[v]?.(x) ?? []);
   const subject = SUBJECTS[v]?.(x) ?? `Una bozza per ${x.n}`;
-  const text = `${paragraphs.join("\n\n")}\n\nAnteprima del sito: ${previewUrl}\n\n${EMAIL_SIGNATURE}\n\nSe non ti interessa, ignora questa email: non ne riceverai altre.`;
-  return { to: l.emails?.[0] ?? "", subject, text };
+  return { to: l.emails?.[0] ?? "", subject, text: firstEmailText(l) };
+}
+
+/** The owner's fixed first-contact email. The Google-reviews compliment appears only
+ *  when the lead really has Google reviews (never for OSM/directory leads). */
+export function firstEmailText(l: Lead) {
+  const hasReviews = !l.source && l.reviews > 0;
+  return [
+    "Buongiorno,",
+    "Mi chiamo Gabriele e mi occupo di sviluppo web per studi medici e professionali a Palermo.",
+    hasReviews
+      ? "Vi contatto perché ho notato che lo studio ha un'ottima reputazione su Google (complimenti per le recensioni!), ma non ha ancora un sito web ufficiale."
+      : "Vi contatto perché ho notato che lo studio non ha ancora un sito web ufficiale.",
+    "Per questo motivo, ho preparato una bozza d'esempio di un sito web pensato su misura per voi al prezzo più basso sul mercato.",
+    "Inclusa nel sito c'è una funzione che permette al paziente di richiedere un appuntamento da smartphone in 30 secondi: la richiesta arriva istantaneamente via email alla vostra segreteria che deve solo ricontattare il paziente per confermare l'orario. Zero perdite di tempo per il vostro personale e zero pazienti persi.",
+    "Sareste aperti a dare un'occhiata senza alcun impegno a una breve anteprima di come verrebbe il vostro sito?",
+    "Nel caso, vi mando un link o ci facciamo una chiamata di 5 minuti.",
+    "Un cordiale saluto,",
+    EMAIL_SIGNATURE,
+  ].join("\n\n");
 }
 
 /** Next variant in the rotation, so the user can ask for a different text. */
