@@ -1,4 +1,5 @@
 # Tasks
+- [x] Sbloccare l’accesso dalla schermata 404 e verificare che l’utente possa rientrare nell’app da telefono, mantenendo pubblici solo i link brevi dei clienti; percorso autenticato e ritorno alla stessa anteprima verificati, 142 test passati.
 - [x] Chat nello Studio per modificare il lead selezionato in linguaggio naturale, con annullamento e salvataggio sullo stesso link; interfaccia mobile-first, anteprima smartphone predefinita e caricamento video più leggero. Richiesta reale, link anonimo, undo persistente e 140 test verificati.
 - [x] Studio Anteprime: selezione/importazione dal CRM, pannello di modifica con anteprima live desktop/mobile, salvataggio automatico sul lead e aggiornamento di link brevi e ZIP; 137 test e verifica autenticata/anonima end-to-end superati.
 - [x] Selected security fixes: server-only visit counting with private daily network deduplication and owner exclusion; AI business data isolated from writing instructions. Eight tests passed; live anonymous preview, count read-back and denied direct mutation verified.

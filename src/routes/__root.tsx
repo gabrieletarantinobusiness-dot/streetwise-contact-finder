@@ -143,7 +143,7 @@ function HeaderUnlessPreview() {
   return (path.startsWith("/anteprima") || path.startsWith("/p/")) ? null : <AppHeader />;
 }
 
-// Signed-out visitors see only a bare 404, except client preview links and the hidden login at /?accesso.
+// Signed-out visitors see a discreet 404 with owner access; client preview links stay public.
 function PrivateGate({ children }: { children: ReactNode }) {
   const { user, ready } = useSearchAuth();
   const loc = useRouterState({ select: (s) => s.location });
@@ -156,5 +156,15 @@ function PrivateGate({ children }: { children: ReactNode }) {
     return <>{children}</>;
   }
   if (path === "/" && loc.searchStr.includes("accesso")) return <div className="mx-auto max-w-md px-4 py-10"><SearchAccess /></div>;
-  return <div className="flex min-h-screen items-center justify-center bg-white text-neutral-500"><p>404 — Not found</p></div>;
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-background px-4 text-muted-foreground">
+      <p>404 — Not found</p>
+      <a
+        href="/?accesso"
+        className="rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
+      >
+        Accedi
+      </a>
+    </div>
+  );
 }

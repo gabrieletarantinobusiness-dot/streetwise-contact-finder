@@ -4,15 +4,17 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { lovable } from '@/integrations/lovable';
 import { supabase } from '@/integrations/supabase/client';
+import { authReturnUrl as buildAuthReturnUrl } from '@/lib/auth-return';
 
 export function SearchAccess() {
   const [signup, setSignup] = useState(false);
   const [busy, setBusy] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const authReturnUrl = () => buildAuthReturnUrl(window.location.origin, window.location.pathname, window.location.search);
   async function social(provider: 'google' | 'lovable') {
     setBusy(true);
-    try { const result = await lovable.auth.signInWithOAuth(provider, { redirect_uri: window.location.origin }); if (result.error) toast.error(result.error.message); }
+    try { const result = await lovable.auth.signInWithOAuth(provider, { redirect_uri: authReturnUrl() }); if (result.error) toast.error(result.error.message); }
     catch { toast.error('Accesso non riuscito. Riprova.'); } finally { setBusy(false); }
   }
   return <section className="mt-6 max-w-md space-y-4">
@@ -24,7 +26,7 @@ export function SearchAccess() {
     <form className="space-y-3" onSubmit={async e => {
       e.preventDefault(); setBusy(true);
       try {
-        const { error } = signup ? await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } }) : await supabase.auth.signInWithPassword({ email, password });
+        const { error } = signup ? await supabase.auth.signUp({ email, password, options: { emailRedirectTo: authReturnUrl() } }) : await supabase.auth.signInWithPassword({ email, password });
         if (error) toast.error(error.message); else if (signup) toast.success('Controlla la tua email per confermare l’account.');
       } catch { toast.error('Accesso non riuscito.'); } finally { setBusy(false); }
     }}>
