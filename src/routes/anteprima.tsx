@@ -15,6 +15,7 @@ import beauty2 from "@/assets/preview-beauty-2.jpg";
 import health2 from "@/assets/preview-health-2.jpg";
 import craft2 from "@/assets/preview-craft-2.jpg";
 import craft3 from "@/assets/preview-craft-3.jpg";
+import food3 from "@/assets/preview-food-3.jpg";
 
 import foodVideo from "@/assets/preview-food.mp4.asset.json";
 import beautyVideo from "@/assets/preview-beauty.mp4.asset.json";
@@ -86,7 +87,7 @@ function StudioCarousel({ slides }: { slides: { src: string; title: string }[] }
   );
 }
 
-const IMAGES: Record<PreviewTheme, string[]> = { food: [food, food2], beauty: [beauty, beauty2], health: [health, health2], craft: [craft, craft2, craft3] };
+const IMAGES: Record<PreviewTheme, string[]> = { food: [food, food2, food3], beauty: [beauty, beauty2], health: [health, health2], craft: [craft, craft2, craft3] };
 
 type Item = { name: string; desc: string; price: string };
 const EXTRA: Record<PreviewTheme, {

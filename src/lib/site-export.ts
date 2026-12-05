@@ -15,6 +15,7 @@ import beauty2 from "@/assets/preview-beauty-2.jpg?url";
 import health2 from "@/assets/preview-health-2.jpg?url";
 import craft2 from "@/assets/preview-craft-2.jpg?url";
 import craft3 from "@/assets/preview-craft-3.jpg?url";
+import food3 from "@/assets/preview-food-3.jpg?url";
 import foodVideo from "@/assets/preview-food.mp4.asset.json";
 import beautyVideo from "@/assets/preview-beauty.mp4.asset.json";
 import healthVideo from "@/assets/preview-health.mp4.asset.json";
@@ -61,7 +62,7 @@ export async function buildSiteZip(name: string, encoded: string): Promise<{ blo
   zip.file("src/lib/utils.ts", utilsSrc);
   zip.file("src/components/ui/button.tsx", buttonSrc);
   zip.file("src/styles.css", stylesSrc);
-  const imgs: [string, string][] = [["preview-food.jpg", food], ["preview-beauty.jpg", beauty], ["preview-health.jpg", health], ["preview-craft.jpg", craft], ["preview-food-2.jpg", food2], ["preview-beauty-2.jpg", beauty2], ["preview-health-2.jpg", health2], ["preview-craft-2.jpg", craft2], ["preview-craft-3.jpg", craft3]];
+  const imgs: [string, string][] = [["preview-food.jpg", food], ["preview-beauty.jpg", beauty], ["preview-health.jpg", health], ["preview-craft.jpg", craft], ["preview-food-2.jpg", food2], ["preview-beauty-2.jpg", beauty2], ["preview-health-2.jpg", health2], ["preview-craft-2.jpg", craft2], ["preview-craft-3.jpg", craft3], ["preview-food-3.jpg", food3]];
   await Promise.all(imgs.map(async ([f, url]) => zip.file(`src/assets/${f}`, await (await fetch(url)).blob())));
   // Background videos: bundled as static files, with pointer JSON matching the app's imports.
   await Promise.all(Object.entries(VIDEO_URLS).map(async ([t, url]) => {
