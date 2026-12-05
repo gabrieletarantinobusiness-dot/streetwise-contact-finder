@@ -324,9 +324,9 @@ function HorizontalServices({ items, extra, title, theme }: { items: ServiceItem
   const xb = useTransform(scrollYProgress, [0, 1], [reduce ? 0 : -dist.b, 0]);
   const pin = Math.max(dist.a, dist.b);
   return (
-    <section ref={ref} aria-label="Servizi in dettaglio" className="relative bg-foreground text-background" style={{ height: reduce ? "auto" : `calc(100svh + ${pin}px)` }}>
+    <section ref={ref} aria-label="Servizi in dettaglio" className="relative bg-muted text-foreground" style={{ height: reduce ? "auto" : `calc(100svh + ${pin}px)` }}>
       <div className="sticky top-0 flex h-[100svh] flex-col justify-center gap-4 overflow-hidden">
-        <FloatingField theme={theme} p={scrollYProgress} />
+        <FloatingField theme={theme} p={scrollYProgress} tone="text-muted-foreground/15" glow={false} />
         <p className="relative px-5 text-xs font-semibold uppercase tracking-[0.25em] opacity-60 md:px-12">{title}</p>
         <motion.div ref={trackA} style={{ x: xa }} className="relative flex w-max gap-5 px-5 will-change-transform md:px-12">
           {items.map((it, i) => <ServiceCard key={it.title} it={it} n={i + 1} />)}
@@ -551,9 +551,9 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
 
       {page === "storia" ? (
         <div key="storia" className="pv-page-in relative z-10">
-          <section className="relative isolate flex min-h-[70vh] items-end overflow-hidden px-5 pb-16 pt-32 text-preview-hero">
+          <section className="relative isolate flex min-h-[70vh] items-end overflow-hidden px-5 pb-16 pt-32 text-foreground">
             <img src={gallery[1 % gallery.length]} alt="" referrerPolicy="no-referrer" className="pv-kenburns absolute inset-0 -z-10 h-full w-full object-cover" />
-            <div className="absolute inset-0 -z-10 bg-gradient-to-t from-preview-shade via-preview-shade/60 to-preview-shade/10" />
+            <div className="absolute inset-0 -z-10 bg-gradient-to-t from-background via-background/80 to-background/30" />
             <div className="mx-auto w-full max-w-5xl"><Eyebrow>La nostra storia</Eyebrow><h1 className="mt-3 font-display text-5xl font-bold md:text-7xl"><SplitTitle text={data.n} /></h1><p className="mt-4 max-w-xl text-lg opacity-90">{data.s ?? extra.story}</p></div>
           </section>
           <section className="mx-auto max-w-4xl px-5 py-14 md:py-24">
@@ -574,11 +574,11 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
         </div>
       ) : page === "menu" ? (
         <div key="menu" className="pv-page-in relative z-10">
-          <section className="relative isolate overflow-hidden px-5 pb-16 pt-32 text-center text-preview-hero">
+          <section className="relative isolate overflow-hidden px-5 pb-16 pt-32 text-center text-foreground">
             <img src={gallery[2 % gallery.length]} alt="" referrerPolicy="no-referrer" className="pv-kenburns absolute inset-0 -z-10 h-full w-full object-cover" />
-            <div className="absolute inset-0 -z-10 bg-preview-shade/70" />
+            <div className="absolute inset-0 -z-10 bg-background/85" />
             <Eyebrow>{extra.menuTitle}</Eyebrow><h1 className="mt-3 font-display text-5xl font-bold md:text-7xl"><SplitTitle text={extra.menuTitle} /></h1>
-            <div className="mt-8 flex flex-wrap justify-center gap-2">{tabs.map((t) => <a key={t} href={`#m-${t}`} className="rounded-full border border-preview-hero/40 px-4 py-1.5 text-sm transition hover:bg-preview-hero hover:text-preview-shade">{t}</a>)}</div>
+            <div className="mt-8 flex flex-wrap justify-center gap-2">{tabs.map((t) => <a key={t} href={`#m-${t}`} className="rounded-full border border-border bg-card/80 px-4 py-1.5 text-sm transition hover:bg-muted hover:text-foreground">{t}</a>)}</div>
           </section>
           <div className="mx-auto max-w-4xl px-5 py-12 md:py-20">
             {tabs.map((t, ti) => (
@@ -612,7 +612,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       </VideoHero>
 
       {/* Il contenuto scorre sopra il video */}
-      <div className="relative z-10 -mt-12 overflow-clip rounded-t-[2rem] shadow-[0_-24px_60px_-30px_oklch(0_0_0/0.35)]">
+      <div className="pv-content-overlap relative z-10 -mt-12 overflow-clip rounded-t-[2rem]">
 
       {/* BARRA RAPIDA */}
       <nav aria-label="Azioni rapide" className="border-b bg-card">
@@ -625,7 +625,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       </nav>
 
       {/* MARQUEE */}
-      <div className="hidden overflow-hidden md:block border-y bg-primary py-4 text-primary-foreground">
+      <div className="hidden overflow-hidden md:block border-y bg-muted py-4 text-foreground">
         <div className="pv-marquee flex w-max gap-10 whitespace-nowrap font-display text-2xl font-bold">
           {Array.from({ length: 2 }, (_, k) => (
             <div key={k} className="flex gap-10">{[data.n, ...copy.services, data.t.split(",")[0] ?? data.t].map((t, i) => <span key={i} className="flex items-center gap-10">{t}<Sparkles className="h-5 w-5" /></span>)}</div>
@@ -673,10 +673,10 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
 
       {/* GALLERIA 3D */}
       {gallery.length > 1 && (
-        <section id="studio" className="scroll-mt-16 overflow-hidden bg-foreground py-14 md:py-24 text-background">
+        <section id="studio" className="scroll-mt-16 overflow-hidden bg-muted py-14 md:py-24 text-foreground">
           <Reveal className="px-5 text-center"><Eyebrow>Lo studio</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">Guarda dove ti aspettiamo</h2><p className="mt-2 text-sm opacity-70">Scorri le foto: trascina o usa le frecce.</p></Reveal>
           <StudioCarousel slides={slides} />
-          {photos && <p className="mt-6 text-center text-xs text-background/50">Foto salvate dell’attività</p>}
+          {photos && <p className="mt-6 text-center text-xs text-muted-foreground">Foto salvate dell’attività</p>}
         </section>
       )}
 
@@ -698,21 +698,21 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       </section>
 
       {/* LOST REVENUE PITCH */}
-      <section aria-label="Clienti persi senza sito" className="relative bg-foreground px-3 py-16 md:px-6 md:py-20">
-        <div className="mx-auto max-w-6xl overflow-hidden rounded-3xl border border-destructive/40 bg-foreground text-background shadow-glow">
+      <section aria-label="Clienti persi senza sito" className="relative bg-muted/60 px-3 py-16 md:px-6 md:py-20">
+        <div className="mx-auto max-w-6xl overflow-hidden rounded-3xl border border-destructive/25 bg-card text-foreground shadow-glow">
           <div className="grid gap-0 md:grid-cols-[1.2fr_1fr]">
             <div className="p-6 md:p-8">
               <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-destructive"><span className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-destructive opacity-75" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-destructive" /></span>Senza un sito web, in questo momento</p>
               <h2 className="mt-3 text-2xl font-bold leading-tight md:text-4xl">Ogni mese circa <span className="text-destructive">~{loss.lostCustomers} {loss.unit}</span> scelgono un concorrente al posto di {data.n}.</h2>
               <p className="mt-3 text-sm opacity-80 md:text-base">A {town} si fanno circa <b>{loss.searches.toLocaleString("it-IT")}</b> ricerche Google al mese per «{data.c.toLowerCase()}». Chi cerca guarda i risultati vicini, prova i siti che trova e prenota lì: chi non ha un sito semplicemente non viene scelto.</p>
             </div>
-            <div className="grid grid-cols-2 gap-px bg-background/15">
+            <div className="grid grid-cols-2 gap-px bg-border">
               {[["Ricerche al mese a " + town, loss.searches.toLocaleString("it-IT")], ["Ricerche nella tua zona", `~${loss.reach.toLocaleString("it-IT")}`], [`${loss.unit[0]?.toUpperCase()}${loss.unit.slice(1)} persi al mese`, `~${loss.lostCustomers}`], ["Fatturato perso all'anno", `€${loss.yearly.toLocaleString("it-IT")}`]].map(([k, v], i) => (
-                <div key={k} className={`bg-foreground p-5 ${i === 3 ? "bg-destructive/20" : ""}`}><p className={`font-display text-2xl font-bold md:text-3xl ${i === 3 ? "text-destructive" : ""}`}>{v}</p><p className="mt-1 text-xs opacity-75">{k}</p></div>
+                <div key={k} className={`p-5 ${i === 3 ? "bg-destructive/10" : "bg-card"}`}><p className={`font-display text-2xl font-bold md:text-3xl ${i === 3 ? "text-destructive" : ""}`}>{v}</p><p className="mt-1 text-xs opacity-75">{k}</p></div>
               ))}
             </div>
           </div>
-          <div className="flex flex-col gap-3 border-t border-background/15 px-6 py-4 sm:flex-row sm:items-center sm:justify-between md:px-8">
+          <div className="flex flex-col gap-3 border-t border-border px-6 py-4 sm:flex-row sm:items-center sm:justify-between md:px-8">
             <p className="text-xs opacity-60">Stima indicativa: domanda media di settore per abitante a {town}, ~{Math.min(loss.competitors, 20)} concorrenti vicini, 40% delle ricerche va a chi ha un sito, spesa media €{loss.ticket}. Non sono dati reali dell'attività.</p>
             <Button size="sm" className="shrink-0 bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => document.getElementById("contatti")?.scrollIntoView({ behavior: "smooth" })}>Voglio recuperarli →</Button>
           </div>

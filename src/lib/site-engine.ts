@@ -33,28 +33,28 @@ export type PreviewDesign = {
 const DESIGN_BASE: Record<PreviewDesignId, Omit<PreviewDesign, "palette"> & { base: Record<string, string> }> = {
   immersive: {
     id: "immersive", hero: "immersive", services: "bento", font: "modern", storyFirst: false,
-    base: { "--background": "oklch(0.975 0.006 85)", "--foreground": "oklch(0.2 0.02 60)", "--card": "oklch(1 0 0)", "--muted": "oklch(0.94 0.01 80)", "--radius": "0.75rem" },
+    base: { "--background": "var(--preview-paper)", "--foreground": "var(--preview-ink)", "--card": "var(--preview-surface)", "--muted": "var(--preview-silver)", "--radius": "0.75rem" },
   },
   split: {
     id: "split", hero: "split", services: "cards", font: "soft", storyFirst: true,
-    base: { "--background": "oklch(0.96 0.025 85)", "--foreground": "oklch(0.24 0.035 45)", "--card": "oklch(0.99 0.012 85)", "--muted": "oklch(0.91 0.035 80)", "--radius": "1.5rem" },
+    base: { "--background": "var(--preview-mist)", "--foreground": "var(--preview-ink)", "--card": "var(--preview-paper)", "--muted": "var(--preview-silver)", "--radius": "1.5rem" },
   },
   editorial: {
     id: "editorial", hero: "editorial", services: "rows", font: "editorial", storyFirst: true,
-    base: { "--background": "oklch(0.985 0.012 75)", "--foreground": "oklch(0.19 0.025 50)", "--card": "oklch(0.96 0.018 75)", "--muted": "oklch(0.925 0.025 70)", "--radius": "0.2rem" },
+    base: { "--background": "var(--preview-paper)", "--foreground": "var(--preview-ink)", "--card": "var(--preview-mist)", "--muted": "var(--preview-silver)", "--radius": "0.2rem" },
   },
-  // Modern product-site look (crafted by a senior front-end dev, not "luxury"): light and dark variants.
+  // Keep legacy design IDs compatible with saved previews; all surfaces use light neutral tokens.
   product: {
     id: "product", hero: "split", services: "bento", font: "product", storyFirst: false,
-    base: { "--background": "oklch(0.985 0.004 250)", "--foreground": "oklch(0.2 0.02 260)", "--card": "oklch(1 0 0)", "--muted": "oklch(0.95 0.008 250)", "--radius": "0.75rem" },
+    base: { "--background": "var(--preview-paper)", "--foreground": "var(--preview-ink)", "--card": "var(--preview-surface)", "--muted": "var(--preview-silver)", "--radius": "0.75rem" },
   },
   productDark: {
     id: "productDark", hero: "immersive", services: "cards", font: "product", storyFirst: true,
-    base: { "--background": "oklch(0.19 0.02 260)", "--foreground": "oklch(0.97 0.005 250)", "--card": "oklch(0.24 0.022 260)", "--muted": "oklch(0.27 0.02 260)", "--radius": "0.75rem" },
+    base: { "--background": "var(--preview-mist)", "--foreground": "var(--preview-ink)", "--card": "var(--preview-surface)", "--muted": "var(--preview-silver)", "--radius": "0.75rem" },
   },
   poster: {
     id: "poster", hero: "poster", services: "cards", font: "technical", storyFirst: false,
-    base: { "--background": "oklch(0.16 0.025 250)", "--foreground": "oklch(0.96 0.012 85)", "--card": "oklch(0.21 0.03 250)", "--muted": "oklch(0.25 0.03 250)", "--radius": "1rem" },
+    base: { "--background": "var(--preview-silver)", "--foreground": "var(--preview-ink)", "--card": "var(--preview-paper)", "--muted": "var(--preview-silver)", "--radius": "1rem" },
   },
 };
 
@@ -62,19 +62,23 @@ const DESIGN_BASE: Record<PreviewDesignId, Omit<PreviewDesign, "palette"> & { ba
 export function previewDesign(d: Pick<PreviewData, "n" | "c" | "t" | "custom">): PreviewDesign {
   const ids = Object.keys(DESIGN_BASE) as PreviewDesignId[];
   let hash = 0;
-  for (const ch of `${d.n}|${d.c}|${d.t}`.toLowerCase()) hash = (Math.imul(hash, 31) + ch.codePointAt(0)!) >>> 0;
-  const automaticId = ids[hash % ids.length]!;
+  for (const ch of `${d.n}|${d.c}|${d.t}`.toLowerCase()) hash = (Math.imul(hash, 31) + (ch.codePointAt(0) ?? 0)) >>> 0;
+  const automaticId = ids[hash % ids.length] ?? "immersive";
   const id = d.custom?.design && PREVIEW_DESIGN_IDS.includes(d.custom.design) ? d.custom.design : automaticId;
   const { base, ...design } = DESIGN_BASE[id];
-  const dark = id === "poster" || id === "productDark";
-  const mutedForeground = dark ? "oklch(0.76 0.025 240)" : "oklch(0.48 0.025 60)";
   return {
     ...design,
     palette: {
       ...base,
-      "--card-foreground": base["--foreground"]!,
-      "--muted-foreground": mutedForeground,
-      "--border": dark ? "oklch(1 0 0 / 14%)" : "oklch(0.25 0.02 60 / 14%)",
+      "--card-foreground": "var(--preview-ink)",
+      "--muted-foreground": "var(--preview-quiet)",
+      "--border": "var(--preview-line)",
+      "--input": "var(--preview-line)",
+      "--secondary": "var(--preview-silver)",
+      "--secondary-foreground": "var(--preview-ink)",
+      "--popover": "var(--preview-surface)",
+      "--popover-foreground": "var(--preview-ink)",
+      "--primary-foreground": "var(--preview-surface)",
       ...PALETTES[themeFor(d.c)],
       ...(d.custom?.accent ? { "--primary": d.custom.accent, "--ring": d.custom.accent } : {}),
     },

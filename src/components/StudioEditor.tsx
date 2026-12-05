@@ -44,7 +44,7 @@ const DESIGN_LABELS: Record<PreviewDesignId, string> = {
   split: "Diviso",
   editorial: "Editoriale",
   product: "Prodotto chiaro",
-  productDark: "Prodotto scuro",
+  productDark: "Prodotto grigio",
   poster: "Poster tecnico",
 };
 
