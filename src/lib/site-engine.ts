@@ -93,3 +93,45 @@ export function assistantReply(d: PreviewData, q: string): string {
   if (/telefon|chiam|numer|whatsapp|contatt/.test(s)) return d.p ? `Il nostro numero è ${d.p}.` : "Scrivici dal modulo contatti in fondo alla pagina.";
   return d.p ? `Per questa domanda è meglio sentirci: chiama il ${d.p}.` : "Per questa domanda contattaci dalla sezione Contatti.";
 }
+
+export type OpenStatus = { open: boolean; label: string };
+const WEEK = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"];
+
+/** Live "Aperto adesso" badge from the published hours (e.g. "lunedì: 09:00–13:00, 15:00–19:00"). Null when hours are unknown. */
+export function openStatus(hours: string[] | undefined, now: Date): OpenStatus | null {
+  if (!hours?.length) return null;
+  const slots = (day: number) => {
+    const line = hours.find((l) => l.toLowerCase().startsWith(WEEK[day]!));
+    if (!line) return null;
+    return [...line.matchAll(/(\d{1,2})[:.](\d{2})\s*[–-]\s*(\d{1,2})[:.](\d{2})/g)].map((m) => {
+      const a = +m[1]! * 60 + +m[2]!; let b = +m[3]! * 60 + +m[4]!;
+      if (b <= a) b += 24 * 60;
+      return { a, b, from: `${m[1]!.padStart(2, "0")}:${m[2]}` };
+    });
+  };
+  const day = now.getDay(), min = now.getHours() * 60 + now.getMinutes();
+  const today = slots(day);
+  if (!today) return null;
+  const cur = today.find((s) => min >= s.a && min < s.b);
+  if (cur) { const e = cur.b % (24 * 60); return { open: true, label: `Aperto adesso · fino alle ${String(Math.floor(e / 60)).padStart(2, "0")}:${String(e % 60).padStart(2, "0")}` }; }
+  const later = today.find((s) => s.a > min);
+  if (later) return { open: false, label: `Chiuso · apre oggi alle ${later.from}` };
+  for (let k = 1; k <= 7; k++) {
+    const s = slots((day + k) % 7)?.[0];
+    if (s) return { open: false, label: `Chiuso · apre ${k === 1 ? "domani" : WEEK[(day + k) % 7]} alle ${s.from}` };
+  }
+  return null;
+}
+
+/** Strength badges from real data first (WhatsApp, hours, rating, address); sector promises are phrased as what the site offers. */
+export function strengths(d: PreviewData): { title: string; text: string }[] {
+  const t = themeFor(d.c);
+  const out: { title: string; text: string }[] = [];
+  if (d.v > 0 && d.r >= 4) out.push({ title: `${d.r.toFixed(1)}★ dai clienti`, text: `Media di ${d.v} recensioni pubbliche.` });
+  if (d.p) out.push({ title: "Risposta diretta", text: "Chiami o scrivi e parli subito con noi." });
+  if (d.h?.length) out.push({ title: "Orari chiari", text: "Sai sempre quando trovarci aperti." });
+  out.push({ title: "Nel cuore della zona", text: `Ci trovi in ${d.a}.` });
+  const sector = { food: ["Prenoti in un attimo", "Tavolo o asporto, scegli tu."], beauty: ["Appuntamento su misura", "Scegli giorno e ora che preferisci."], health: ["Percorso personalizzato", "Ti ascoltiamo prima di proporre."], craft: ["Preventivo chiaro", "Sai prima quanto spendi."] }[t];
+  out.push({ title: sector[0]!, text: sector[1]! });
+  return out.slice(0, 4);
+}

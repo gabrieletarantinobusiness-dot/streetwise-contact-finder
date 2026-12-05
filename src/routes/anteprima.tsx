@@ -4,7 +4,7 @@ import { MapPin, Phone, Star, Clock, MessageCircle, Navigation, Check, Quote, Ch
 import { Button } from "@/components/ui/button";
 import { ExportZipButton } from "@/components/ExportZipButton";
 import { MockupButton } from "@/components/MockupButton";
-import { ENGINE, previewDesign, calUrl, typebotUrl, socialProof, assistantReply } from "@/lib/site-engine";
+import { ENGINE, previewDesign, calUrl, typebotUrl, socialProof, assistantReply, openStatus, strengths } from "@/lib/site-engine";
 import { decodePreview, estimateLocalDemand, THEME_COPY, themeFor, type PreviewTheme } from "@/lib/site-preview";
 import food from "@/assets/preview-food.jpg";
 import beauty from "@/assets/preview-beauty.jpg";
@@ -124,6 +124,14 @@ function Tilt({ children, className = "", max = 16 }: { children: ReactNode; cla
   );
 }
 
+function Spot({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return (
+    <div className={`pv-spot ${className}`} onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty("--sx", `${e.clientX - r.left}px`); e.currentTarget.style.setProperty("--sy", `${e.clientY - r.top}px`); }}>
+      {children}
+    </div>
+  );
+}
+
 function Counter({ to, decimals = 0 }: { to: number; decimals?: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [v, setV] = useState(0);
@@ -197,6 +205,9 @@ function PreviewPage() {
   const [chatOpen, setChatOpen] = useState(false);
   const [chat, setChat] = useState<{ me: boolean; t: string }[]>([]);
   const [ask, setAsk] = useState("");
+  const [now, setNow] = useState<Date | null>(null);
+  const [req, setReq] = useState({ name: "", when: "", msg: "" });
+  useEffect(() => { setNow(new Date()); const t = setInterval(() => setNow(new Date()), 60000); return () => clearInterval(t); }, []);
   useEffect(() => {
     const on = () => setScrollY(window.scrollY);
     window.addEventListener("scroll", on, { passive: true });
@@ -238,12 +249,16 @@ function PreviewPage() {
   const mapSrc = `https://www.openstreetmap.org/export/embed.html?bbox=${data.lng-0.01},${data.lat-0.006},${data.lng+0.01},${data.lat+0.006}&layer=mapnik&marker=${data.lat},${data.lng}`;
   const progress = typeof document === "undefined" ? 0 : Math.min(1, scrollY / Math.max(1, document.documentElement.scrollHeight - window.innerHeight));
   const todayLine = today ? data.h?.find((l) => l.toLowerCase().startsWith(today)) : undefined;
+  const live = now ? openStatus(data.h, now) : null;
+  const perks = strengths(data);
+  const reqText = `Ciao ${data.n}, sono ${req.name || "…"}.${req.when ? ` Vorrei ${theme === "food" ? "prenotare per" : "un appuntamento il"} ${req.when}.` : ""} ${req.msg}`.trim();
   const imageHero = design.hero === "immersive" || design.hero === "poster";
   const badgeTone = imageHero ? "border-preview-hero/25 bg-preview-hero/15 text-preview-hero backdrop-blur-md" : "bg-card text-card-foreground shadow-card";
   const heroBadges = (
     <div className={`mt-6 flex flex-wrap gap-3 ${design.hero === "poster" ? "justify-center" : ""}`}>
       {data.v > 0 && <div className={`pv-float flex w-fit items-center gap-3 rounded-2xl border px-4 py-3 text-sm ${badgeTone}`}><Stars r={data.r} /><span className="font-semibold">{data.r.toFixed(1)}</span><span className="opacity-80">· {data.v} recensioni</span></div>}
-      {todayLine && <div className={`flex w-fit items-center gap-2 rounded-2xl border px-4 py-3 text-sm ${badgeTone}`}><span className="h-2.5 w-2.5 rounded-full bg-success" />Oggi: {todayLine.split(": ").slice(1).join(": ") || todayLine}</div>}
+      {live ? <div className={`flex w-fit items-center gap-2 rounded-2xl border px-4 py-3 text-sm ${badgeTone}`}><span className="relative flex h-2.5 w-2.5"><span className={`absolute inset-0 rounded-full ${live.open ? "animate-ping bg-success" : ""}`} /><span className={`relative h-2.5 w-2.5 rounded-full ${live.open ? "bg-success" : "bg-warning"}`} /></span>{live.label}</div>
+        : todayLine && <div className={`flex w-fit items-center gap-2 rounded-2xl border px-4 py-3 text-sm ${badgeTone}`}><span className="h-2.5 w-2.5 rounded-full bg-success" />Oggi: {todayLine.split(": ").slice(1).join(": ") || todayLine}</div>}
     </div>
   );
   const heroActions = (
@@ -255,11 +270,11 @@ function PreviewPage() {
   );
 
   return (
-    <div className={`pv-glass-bg pv-design-${design.id} pv-font-${design.font} min-h-screen overflow-x-hidden bg-background pb-24 text-foreground md:pb-0`} style={design.palette as CSSProperties}
+    <div className={`pv-glass-bg pv-design-${design.id} pv-font-${design.font} pv-smooth min-h-screen overflow-x-hidden bg-background pb-24 text-foreground md:pb-0`} style={design.palette as CSSProperties}
       onPointerMove={(e) => setMouse({ x: e.clientX / window.innerWidth, y: e.clientY / window.innerHeight })}>
       <div className="fixed inset-x-0 top-0 z-30 h-1 origin-left bg-gradient-to-r from-primary to-accent" style={{ transform: `scaleX(${progress})` }} />
       <header className={`fixed inset-x-0 top-0 z-20 transition-all duration-500 ${scrollY > 40 ? "border-b bg-background/80 text-foreground backdrop-blur" : design.hero === "immersive" || design.hero === "poster" ? "bg-transparent text-preview-hero" : "border-b bg-background/75 text-foreground backdrop-blur"}`}>
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-3">
+        <div className={`mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 transition-all duration-500 ${scrollY > 40 ? "py-2" : "py-4"}`}>
           <span className="truncate font-display text-lg font-bold">{data.n}</span>
           <nav className="hidden gap-6 text-sm md:flex">
             {([["home", "Home"], ["storia", "La nostra storia"], ["menu", extra.menuTitle]] as const).map(([k, l]) => (
@@ -499,6 +514,21 @@ function PreviewPage() {
         </div>
       </section>
 
+      {/* PUNTI DI FORZA */}
+      <section aria-label="Punti di forza" className="mx-auto max-w-6xl px-5 pt-20">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {perks.map((k, i) => (
+            <Reveal key={k.title} delay={i * 110} from="up">
+              <Spot className="pv-glass h-full rounded-[var(--radius)] p-6">
+                <span className="grid h-11 w-11 place-items-center rounded-2xl bg-primary/12 text-primary">{[<Award key="a" className="h-5 w-5" />, <Heart key="h" className="h-5 w-5" />, <Clock key="c" className="h-5 w-5" />, <Sparkles key="s" className="h-5 w-5" />][i % 4]}</span>
+                <p className="mt-4 font-display text-lg font-semibold">{k.title}</p>
+                <p className="mt-1 text-sm text-muted-foreground">{k.text}</p>
+              </Spot>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
       {/* MENU */}
       <section id="menu" className="mx-auto max-w-4xl px-5 py-24">
         <Reveal className="text-center"><Eyebrow>{extra.menuTitle}</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">Scopri {extra.menuTitle.toLowerCase()} di {data.n}</h2><p className="mt-2 text-xs text-muted-foreground">{ai ? "Prezzi indicativi: li confermiamo insieme." : "Esempio: il listino definitivo lo inseriamo insieme."}</p></Reveal>
@@ -527,12 +557,12 @@ function PreviewPage() {
         <div className="mx-auto mt-12 grid max-w-6xl gap-5 px-5 md:grid-cols-3">
           {proof.map((r, i) => (
             <Reveal key={i} delay={i * 120} from="zoom" className={i === 0 ? "md:col-span-2" : ""}>
-              <div className="pv-glass h-full rounded-3xl p-6 transition hover:-translate-y-1">
+              <Spot className="pv-glass h-full rounded-3xl p-6 transition hover:-translate-y-1">
                 <Quote className="h-6 w-6 text-primary/50" />
                 <p className="mt-3 font-display text-lg font-semibold">{r.title}</p>
                 <p className="mt-1 line-clamp-5 whitespace-pre-line text-sm text-muted-foreground">{r.text}</p>
                 {r.r ? <div className="mt-3"><Stars r={r.r} /></div> : null}
-              </div>
+              </Spot>
             </Reveal>
           ))}
         </div>
@@ -588,6 +618,15 @@ function PreviewPage() {
                 {data.fb && <a href={data.fb} target="_blank" rel="noreferrer" aria-label="Facebook" className="rounded-full border bg-card p-3 transition hover:-translate-y-1 hover:-rotate-12 hover:text-primary"><Facebook className="h-5 w-5" /></a>}
               </div>
             </div>
+            {wa && (
+              <form className="pv-glass mt-8 grid gap-3 rounded-[var(--radius)] p-5" onSubmit={(e) => { e.preventDefault(); window.open(`${wa}?text=${encodeURIComponent(reqText)}`, "_blank", "noopener"); }}>
+                <p className="font-display text-lg font-semibold">Richiesta rapida</p>
+                <input required value={req.name} onChange={(e) => setReq({ ...req, name: e.target.value })} placeholder="Il tuo nome" aria-label="Il tuo nome" className="rounded-xl border bg-background/70 px-4 py-2.5 text-sm outline-hidden transition focus:border-primary focus:ring-2 focus:ring-primary/30" />
+                <input value={req.when} onChange={(e) => setReq({ ...req, when: e.target.value })} placeholder={theme === "food" ? "Quando? es. sabato sera, 4 persone" : "Quando ti farebbe comodo?"} aria-label="Quando" className="rounded-xl border bg-background/70 px-4 py-2.5 text-sm outline-hidden transition focus:border-primary focus:ring-2 focus:ring-primary/30" />
+                <textarea value={req.msg} onChange={(e) => setReq({ ...req, msg: e.target.value })} rows={2} placeholder="Scrivi la tua richiesta" aria-label="Messaggio" className="resize-none rounded-xl border bg-background/70 px-4 py-2.5 text-sm outline-hidden transition focus:border-primary focus:ring-2 focus:ring-primary/30" />
+                <Button type="submit" variant="whatsapp" className="pv-shine"><Send />Invia su WhatsApp</Button>
+              </form>
+            )}
           </Reveal>
           <Reveal from="right" delay={150}>
             <Tilt max={6} className="overflow-hidden rounded-3xl border shadow-card">

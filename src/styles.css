@@ -211,3 +211,13 @@
 .pv-design-poster .pv-glass { background: color-mix(in oklab, var(--card) 82%, transparent); }
 .pv-design-editorial .pv-glass { backdrop-filter: none; box-shadow: none; }
 .pv-service-row { border-radius: 0; border-left: 0; border-right: 0; background: transparent; box-shadow: none; }
+
+/* Anteprima: fluidità */
+.pv-smooth { scroll-behavior: smooth; }
+html:has(.pv-smooth) { scroll-behavior: smooth; }
+.pv-spot { position: relative; isolation: isolate; transition: transform .4s cubic-bezier(.2,.8,.2,1), box-shadow .4s; }
+.pv-spot::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .35s; background: radial-gradient(280px circle at var(--sx, 50%) var(--sy, 50%), color-mix(in oklab, var(--primary) 18%, transparent), transparent 70%); }
+.pv-spot:hover::after { opacity: 1; }
+.pv-spot:hover { transform: translateY(-4px); }
+.pv-reveal { will-change: opacity, transform; }
+@media (prefers-reduced-motion: reduce) { html:has(.pv-smooth), .pv-smooth { scroll-behavior: auto; } .pv-spot:hover { transform: none; } }
