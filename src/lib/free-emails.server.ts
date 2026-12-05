@@ -1,6 +1,6 @@
 import { extractPublishedEmails, type FoundEmail } from './free-emails';
 import {
-  emailsInResults, parseExaResults, parseFirecrawlResults, parseHunterEmails, parseSerperResults,
+  emailsInResults, parseExaResults, parseSerpApiResults, parseFirecrawlResults, parseHunterEmails, parseSerperResults,
   parseTavilyResults, publicHttpsUrl, websiteDomain,
   type EmailDiscoveryResult, type ProviderAttempt, type ProviderStatus, type SearchResult,
 } from './email-discovery';
@@ -16,6 +16,8 @@ interface DiscoveryKeys {
   exaKey?: string | undefined;
   serperKey?: string | undefined;
   hunterKey?: string | undefined;
+  serpApiKey?: string | undefined;
+  scraperApiKey?: string | undefined;
 }
 interface ProviderResponse { response: Response; body: unknown }
 interface DiscoveryInput { name: string; city: string; category?: string | undefined; website?: string | undefined; skipProviders?: string[] | undefined }
@@ -145,6 +147,48 @@ async function serperSearch(query: string, name: string, keys: DiscoveryKeys, at
   return result ? parseSerperResults(result.body, name) : null;
 }
 
+const numberField = (body: unknown, field: string) => {
+  if (!body || typeof body !== 'object' || !(field in body)) return 0;
+  const v = (body as Record<string, unknown>)[field];
+  return typeof v === 'number' ? v : 0;
+};
+
+async function serpApiSearch(query: string, name: string, keys: DiscoveryKeys, attempts: ProviderAttempt[], fetcher: Fetcher) {
+  if (!keys.serpApiKey) return null;
+  const allowed = await quotaAllows('SerpApi', 'udc_serpapi_2', keys.serpApiKey, keys, attempts, fetcher, '/account.json', b => numberField(b, 'total_searches_left'));
+  if (!allowed) return null;
+  const q = new URLSearchParams({ engine: 'google', q: query, gl: 'it', hl: 'it', num: '5' }).toString();
+  const result = await gatewayCall('SerpApi', 'udc_serpapi_2', keys.serpApiKey, keys, attempts, fetcher, `/search.json?${q}`, { method: 'GET' });
+  return result ? parseSerpApiResults(result.body, name) : null;
+}
+
+/** ScraperAPI renders pages that block simple readers; checked against the account's remaining credits first. */
+async function scraperApiEmails(url: string, keys: DiscoveryKeys, attempts: ProviderAttempt[], fetcher: Fetcher): Promise<{ found: FoundEmail[]; ok: boolean }> {
+  const provider = 'ScraperAPI';
+  if (!keys.scraperApiKey || !keys.lovableKey || attempts.some(a => a.provider === provider && a.status === 'exhausted')) return { found: [], ok: false };
+  const safe = publicHttpsUrl(url);
+  if (!safe) return { found: [], ok: false };
+  const allowed = await quotaAllows(provider, 'udc_scraperapi', keys.scraperApiKey, keys, attempts, fetcher, '/account', b => numberField(b, 'creditsLeft'));
+  if (!allowed) return { found: [], ok: false };
+  try {
+    const response = await fetcher(`https://connector-gateway.lovable.dev/udc_scraperapi/?${new URLSearchParams({ url: safe, country_code: 'it' })}`, {
+      headers: { Authorization: `Bearer ${keys.lovableKey}`, 'X-Connection-Api-Key': keys.scraperApiKey },
+      signal: AbortSignal.timeout(60000), redirect: 'manual',
+    });
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => {});
+      attempts.push({ provider, status: statusFor(response.status) });
+      return { found: [], ok: false };
+    }
+    const text = (await response.text()).slice(0, 600000);
+    attempts.push({ provider, status: 'ok' });
+    return { found: extractPublishedEmails(text).map(email => ({ email, source: url })), ok: true };
+  } catch {
+    attempts.push({ provider, status: 'error' });
+    return { found: [], ok: false };
+  }
+}
+
 async function hunterEmails(website: string | undefined, keys: DiscoveryKeys, attempts: ProviderAttempt[], fetcher: Fetcher): Promise<FoundEmail[] | null> {
   const domain = websiteDomain(website);
   if (!domain || !keys.hunterKey) return null;
@@ -220,6 +264,7 @@ export async function discoverWebEmails(
   const searches: [string, () => Promise<SearchResult[] | null>][] = [
     ['Exa', () => exaSearch(query, d.name, keys, attempts, fetcher)],
     ['Serper', () => serperSearch(query, d.name, keys, attempts, fetcher)],
+    ['SerpApi', () => serpApiSearch(query, d.name, keys, attempts, fetcher)],
     ['Tavily gratuito', () => tavilySearch(query, d.name, undefined, attempts, fetcher)],
     ['Tavily (chiave personale)', () => tavilySearch(query, d.name, keys.tavilyKey, attempts, fetcher)],
     ['Firecrawl personale', () => firecrawlSearch(query, d.name, keys, attempts, fetcher)],
@@ -246,6 +291,14 @@ export async function discoverWebEmails(
   if (!found.length) {
     for (const result of results.slice(0, 2)) {
       const page = await jinaEmails(result.url, attempts, fetcher);
+      if (page.ok) successfulPageReads++;
+      found.push(...page.found);
+      if (found.length) break;
+    }
+  }
+  if (!found.length) {
+    for (const result of results.slice(0, 2)) {
+      const page = await scraperApiEmails(result.url, keys, attempts, fetcher);
       if (page.ok) successfulPageReads++;
       found.push(...page.found);
       if (found.length) break;

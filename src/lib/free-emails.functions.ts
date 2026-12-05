@@ -25,5 +25,7 @@ export const findLeadEmailsFree = createServerFn({ method: 'POST' })
       exaKey: process.env['EXA_CONNECTION_KEY'],
       serperKey: process.env['UDC_SERPER_API_KEY'],
       hunterKey: process.env['UDC_HUNTER_API_KEY'],
+      serpApiKey: process.env['UDC_SERPAPI_2_API_KEY'],
+      scraperApiKey: process.env['UDC_SCRAPERAPI_API_KEY'],
     });
   });

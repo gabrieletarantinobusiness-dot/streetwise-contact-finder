@@ -32,3 +32,4 @@
 - [x] Connect personal free-tier Exa and Apify accounts; create personal Serper and Hunter custom connectors; all credentials verified.
 - [x] Add Exa and Serper to the sourced email-discovery fallback chain; add Hunter only for leads with a website, with quota fallback and the existing 300 leads/day cap.
 - [x] Add explicit Apify Google Maps lead search with bounded results and CRM/preview compatibility; no managed Google Maps or Lovable AI usage; live actor run returned real leads.
+- [x] Add personal free SerpApi (search) and ScraperAPI (page reader) to the email chain with quota checks; Outscraper skipped (free tier needs a card), Snov.io declined by user.

@@ -70,6 +70,12 @@ export function parseSerperResults(value: unknown, name: string): SearchResult[]
   return parseResults({ results }, name);
 }
 
+/** SerpApi returns Google results under organic_results with the same link/title/snippet fields. */
+export function parseSerpApiResults(value: unknown, name: string): SearchResult[] {
+  if (!value || typeof value !== 'object' || !('organic_results' in value) || !Array.isArray(value.organic_results)) return [];
+  return parseSerperResults({ organic: value.organic_results }, name);
+}
+
 export function websiteDomain(raw: string | undefined): string | undefined {
   if (!raw) return undefined;
   try {

@@ -98,3 +98,14 @@ describe('no-card email discovery', () => {
     } finally { vi.unstubAllGlobals(); }
   });
 });
+
+import { parseSerpApiResults as _serpApi } from '@/lib/email-discovery';
+describe('SerpApi results', () => {
+  it('keeps only results mentioning the business', () => {
+    const r = _serpApi({ organic_results: [
+      { link: 'https://example.it/contatti', title: 'Pizzeria Bella Napoli contatti', snippet: 'info@bellanapoli.it' },
+      { link: 'https://other.it', title: 'Altro', snippet: 'x@other.it' },
+    ] }, 'Pizzeria Bella Napoli');
+    expect(r.map(x => x.url)).toEqual(['https://example.it/contatti']);
+  });
+});
