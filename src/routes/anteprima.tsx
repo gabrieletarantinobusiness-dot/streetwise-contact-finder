@@ -394,7 +394,12 @@ function PrivatePreview() {
   const { d, pg } = Route.useSearch();
   const { user, ready } = useSearchAuth();
   if (!ready) return null;
-  if (!user) return <p className="p-10 text-center text-muted-foreground">Anteprima non disponibile. Usa il nuovo link ricevuto.</p>;
+  if (!user) return (
+    <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-10 text-center text-muted-foreground">
+      <p>Questo è un vecchio link privato: per vederlo accedi al tuo account. I clienti devono usare il link breve /p/… ricevuto.</p>
+      <a href={`/?accesso&next=${encodeURIComponent(typeof window !== "undefined" ? window.location.pathname + window.location.search : "/anteprima")}`} className="rounded-md bg-primary px-5 py-2 font-medium text-primary-foreground">Accedi e apri l'anteprima</a>
+    </div>
+  );
   return <PreviewPage encoded={d} pg={pg} />;
 }
 

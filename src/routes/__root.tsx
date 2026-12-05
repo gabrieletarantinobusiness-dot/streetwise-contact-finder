@@ -150,7 +150,11 @@ function PrivateGate({ children }: { children: ReactNode }) {
   const path = loc.pathname;
   if (path.startsWith("/anteprima") || path.startsWith("/p/") || path.startsWith("/reset-password")) return <>{children}</>;
   if (!ready) return null;
-  if (user) return <>{children}</>;
+  if (user) {
+    const next = path === "/" ? new URLSearchParams(loc.searchStr).get("next") : null;
+    if (next && next.startsWith("/anteprima")) { window.location.replace(next); return null; }
+    return <>{children}</>;
+  }
   if (path === "/" && loc.searchStr.includes("accesso")) return <div className="mx-auto max-w-md px-4 py-10"><SearchAccess /></div>;
   return <div className="flex min-h-screen items-center justify-center bg-white text-neutral-500"><p>404 — Not found</p></div>;
 }
