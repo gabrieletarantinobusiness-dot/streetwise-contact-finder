@@ -18,7 +18,7 @@
 - Paid web lookups (Firecrawl) never run on their own: they start only from an explicit user action, are bounded by the lookup budgets in `src/lib/site-cache.ts`, and every result is cached so a business is looked up at most once.
 - Outreach email is sent only from an explicit click, through the Brevo connector gateway inside an authenticated server function, and is bounded by the daily budget in `src/lib/email-quota.ts`.
 - CRM one-click outreach payloads embed the selected lead’s self-contained site preview through a browser-safe shared helper so recipient and preview always refer to the same business.
-- CRM cards, lead details and previews share ExportZipButton; standalone exports strip app-only export controls to avoid recursive app dependencies.
+- CRM cards/details share ExportZipButton; standalone exports strip demo activation and app-only controls to keep client sites independent.
 
 - OpenStreetMap tags map to shared leads in osm-data.ts; absent reviews stay unavailable, OSM outreach never invents Google reputation, and Nominatim reads are cached and serialized per worker for low-volume personal use.
 - Overpass reads try a list of free public instances in order (osm.server.ts); single instances time out often, and a paid provider is never a fallback.

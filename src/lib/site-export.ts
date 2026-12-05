@@ -28,6 +28,8 @@ export function standalonePage(src: string): string {
   return src
     .replace(/import \{ ExportZipButton \} from "@\/components\/ExportZipButton";\n/, "")
     .replace(/import \{ MockupButton \} from "@\/components\/MockupButton";\n/, "")
+    .replace(/import \{ PreviewActivation \} from "@\/components\/PreviewActivation";\n/, "")
+    .replace(/\s*\{\/\* DEMO ACTIVATION CONTROL \*\/\}[\s\S]*?\{\/\* END DEMO ACTIVATION CONTROL \*\/\}/, "")
     .replace(/\s*\{\/\* LOST REVENUE PITCH \*\/\}[\s\S]*?\{\/\* END LOST REVENUE PITCH \*\/\}/, "")
     .replace(/\s*\{\/\* APP EXPORT CONTROL \*\/\}[\s\S]*?\{\/\* END APP EXPORT CONTROL \*\/\}/, "")
     .replace(/import \{ createFileRoute, useNavigate \} from "@tanstack\/react-router";/, 'import { usePreviewRoute, useNavigate } from "./router";')

@@ -4,6 +4,7 @@ import { MapPin, Phone, Star, Clock, MessageCircle, Navigation, Check, Quote, Ch
 import { motion, useScroll, useTransform, useReducedMotion, type MotionValue } from "framer-motion";
 import useEmblaCarousel from "embla-carousel-react";
 import { Button } from "@/components/ui/button";
+import { PreviewActivation } from "@/components/PreviewActivation";
 import { ENGINE, previewDesign, calUrl, typebotUrl, socialProof, assistantReply, openStatus, strengths } from "@/lib/site-engine";
 import { decodePreview, estimateLocalDemand, THEME_COPY, themeFor, type PreviewTheme } from "@/lib/site-preview";
 import food from "@/assets/preview-food.jpg";
@@ -875,6 +876,9 @@ function PreviewPage() {
           </div>
         </Reveal>
       </section>
+      {/* DEMO ACTIVATION CONTROL */}
+      <PreviewActivation name={data.n} />
+      {/* END DEMO ACTIVATION CONTROL */}
       <footer className="relative z-10 py-8 text-center text-xs text-muted-foreground">© {data.n} · {data.t}</footer>
 
 

@@ -1,4 +1,5 @@
 # Tasks
+- [x] Pulsante «Richiedi attivazione» solo nelle anteprime demo, escluso dallo ZIP: collegato al WhatsApp di Gabriele con nome attività; verificato senza accesso su desktop/mobile e click senza invio, 5 test passati.
 - [x] Tracciare le aperture dei link brevi pubblici: conteggio, prima/ultima visita e ordine per visite recenti nel CRM; prova anonima e rilettura autenticata riuscite, reload e proprietario esclusi, 4 test passati.
 - [x] Distinguish site previews per business with four stable layouts, typography, palettes and tailored content; desktop/mobile browser checks, 89 tests and standalone ZIP production build passed.
 - [x] Replace Google search/details with OpenStreetMap; source-aware IDs/links, contacts/hours, missing reviews and neutral outreach, OSM preview map, 65 tests passed, desktop/mobile UI verified with no Google API calls.
