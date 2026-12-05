@@ -14,7 +14,8 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppHeader } from "@/components/AppHeader";
-import { AuthProvider } from "@/components/AuthProvider";
+import { AuthProvider, useSearchAuth } from "@/components/AuthProvider";
+import { SearchAccess } from "@/components/SearchAccess";
 import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
@@ -84,6 +85,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "LeadHunter — Trova attività senza sito web" },
       { name: "description", content: "Lead generation B2B locale con CRM integrato per chi vende siti web." },
+      { name: "robots", content: "noindex, nofollow, noarchive" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -124,10 +126,12 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
+      <PrivateGate>
       <HeaderUnlessPreview />
       <main className="pb-20 md:pb-0">
         <Outlet />
       </main>
+      </PrivateGate>
       <Toaster position="top-center" richColors />
       </AuthProvider>
     </QueryClientProvider>
@@ -137,4 +141,16 @@ function RootComponent() {
 function HeaderUnlessPreview() {
   const path = useRouterState({ select: (s) => s.location.pathname });
   return (path.startsWith("/anteprima") || path.startsWith("/p/")) ? null : <AppHeader />;
+}
+
+// Signed-out visitors see only a bare 404, except client preview links and the hidden login at /?accesso.
+function PrivateGate({ children }: { children: ReactNode }) {
+  const { user, ready } = useSearchAuth();
+  const loc = useRouterState({ select: (s) => s.location });
+  const path = loc.pathname;
+  if (path.startsWith("/anteprima") || path.startsWith("/p/") || path.startsWith("/reset-password")) return <>{children}</>;
+  if (!ready) return null;
+  if (user) return <>{children}</>;
+  if (path === "/" && loc.searchStr.includes("accesso")) return <div className="mx-auto max-w-md px-4 py-10"><SearchAccess /></div>;
+  return <div className="flex min-h-screen items-center justify-center bg-white text-neutral-500"><p>404 — Not found</p></div>;
 }
