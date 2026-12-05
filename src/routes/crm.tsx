@@ -114,22 +114,22 @@ function CrmPage() {
     if (stage === "won") toast.success("Sito venduto! 🎉");
   };
 
-  const sendLead = async (lead: CrmLead) => {
+  const sendLead = async (lead: CrmLead, provider: 'brevo' | 'gmail' = 'brevo') => {
     if (sending.current || bulk) return;
     if (!user) { toast.error("Accedi per inviare email"); return; }
     if (!lead.emails?.[0]) { toast.error("Nessuna email disponibile: cerca prima i contatti del lead."); return; }
     if (lead.emailSentAt) { toast.info("L’email è già stata inviata a questo lead."); return; }
     if (remainingEmailsToday() < 1) { toast.error(`Limite di ${EMAIL_DAILY_LIMIT} email raggiunto: riprova domani.`); return; }
     sending.current = true;
-    setSendingId(lead.id);
+    setSendingId(`${provider}:${lead.id}`);
     try {
       const p = outreachPayload(lead, window.location.origin);
-      const data = { leadId: lead.id, to: p.to, subject: p.subject, text: p.text, previewUrl: p.previewUrl };
+      const data = { leadId: lead.id, to: p.to, subject: p.subject, text: p.text, previewUrl: p.previewUrl, provider };
       await sendEmail({ data });
       recordEmailsSent(1);
       setLeft(remainingEmailsToday());
       crm.update(lead.id, { emailSentAt: new Date().toISOString() });
-      toast.success(`Email con bozza del sito inviata a ${data.to}`);
+      toast.success(`Email con bozza del sito inviata a ${data.to}${provider === 'gmail' ? ' da Gmail' : ''}`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Invio non riuscito");
     } finally {
@@ -265,10 +265,21 @@ function CrmPage() {
                           className="mb-2 h-auto min-h-8 w-full whitespace-normal py-2"
                           disabled={!user || !l.emails?.[0] || !!l.emailSentAt || !!sendingId || !!bulk || left < 1}
                           title={!user ? "Accedi per inviare email" : !l.emails?.[0] ? "Cerca contatti per trovare l’email" : l.emailSentAt ? "Email già inviata" : left < 1 ? "Limite giornaliero raggiunto" : `Invia a ${l.emails[0]} con la bozza del sito`}
-                          onClick={() => sendLead(l)}
+                          onClick={() => sendLead(l, "brevo")}
                         >
-                          <Send className={sendingId === l.id ? "animate-pulse" : ""} />
-                          {sendingId === l.id ? "Invio in corso…" : "Manda email con Brevo"}
+                          <Send className={sendingId === `brevo:${l.id}` ? "animate-pulse" : ""} />
+                          {sendingId === `brevo:${l.id}` ? "Invio in corso…" : "Manda email con Brevo"}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="mb-2 h-auto min-h-8 w-full whitespace-normal py-2"
+                          disabled={!user || !l.emails?.[0] || !!l.emailSentAt || !!sendingId || !!bulk || left < 1}
+                          title={!user ? "Accedi per inviare email" : !l.emails?.[0] ? "Cerca contatti per trovare l’email" : l.emailSentAt ? "Email già inviata" : left < 1 ? "Limite giornaliero raggiunto" : `Invia a ${l.emails[0]} con la bozza del sito`}
+                          onClick={() => sendLead(l, "gmail")}
+                        >
+                          <Send className={sendingId === `gmail:${l.id}` ? "animate-pulse" : ""} />
+                          {sendingId === `gmail:${l.id}` ? "Invio in corso…" : "Manda email con Gmail"}
                         </Button>
                         {!l.emails?.[0] && <p className="mb-2 text-xs text-muted-foreground">Email non disponibile</p>}
                         <Select value={l.stage} onValueChange={(v) => move(l.id, v as Stage)}>

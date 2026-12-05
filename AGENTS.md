@@ -33,3 +33,5 @@
 - Personal free-tier discovery never uses managed Firecrawl, Google Maps Platform, Brave or Lovable AI: CRM email lookup tries free sources, Hunter only for website domains, Exa, Serper, SerpApi, Tavily, anonymous Jina, personal ScraperAPI and personal Firecrawl with quota checks/fallback and sourced literal emails; explicit Apify Google Maps searches are capped at 100 places, cached 24h in worker/browser, and capped at 300 CRM email scans/day.
 - The CRM sales coach (ClaudeCoach → claude.functions.ts → claude.server.ts) calls anthropic/claude-sonnet-5-5 via the Lovable AI Gateway only on an explicit Genera click, using only lead facts so nothing is invented.
 - Preview Prenota opens Cal.com only when configured; otherwise it goes straight to WhatsApp/phone. Fallback sector photos come in pairs ordered by a name hash so similar businesses differ; mobile drops blur/tilt/ken-burns for speed.
+
+- CRM outreach can send via Brevo or the connected Gmail account (provider field on sendOutreachEmail); both share the same lead-email check and daily cap in email_sends.

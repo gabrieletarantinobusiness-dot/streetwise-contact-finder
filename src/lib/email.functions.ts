@@ -44,6 +44,39 @@ async function pickSender() {
   return { email: sender.email, name: raw && raw !== 'None' ? raw : 'Siti web per attività locali' };
 }
 
+const b64 = (v: string) => btoa(Array.from(new TextEncoder().encode(v), (b) => String.fromCharCode(b)).join(''));
+const mimeHeader = (v: string) => (/^[\x00-\x7F]*$/.test(v) ? v : `=?UTF-8?B?${b64(v)}?=`);
+
+// Sends from the connected Gmail account through the connector gateway.
+async function gmailSend(to: string, subject: string, html: string, text: string) {
+  const lovableKey = process.env['LOVABLE_API_KEY'];
+  const gmailKey = process.env['GOOGLE_MAIL_API_KEY'];
+  if (!lovableKey || !gmailKey) throw new Error('Gmail non è collegato a questo progetto.');
+  const boundary = `lh_${crypto.randomUUID()}`;
+  const mime = [
+    `To: ${to}`,
+    `Subject: ${mimeHeader(subject)}`,
+    'MIME-Version: 1.0',
+    `Content-Type: multipart/alternative; boundary="${boundary}"`,
+    '',
+    `--${boundary}`, 'Content-Type: text/plain; charset="UTF-8"', 'Content-Transfer-Encoding: base64', '', b64(text),
+    `--${boundary}`, 'Content-Type: text/html; charset="UTF-8"', 'Content-Transfer-Encoding: base64', '', b64(html),
+    `--${boundary}--`, '',
+  ].join('\r\n');
+  const raw = b64(mime).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const res = await fetch('https://connector-gateway.lovable.dev/google_mail/gmail/v1/users/me/messages/send', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${lovableKey}`, 'X-Connection-Api-Key': gmailKey },
+    body: JSON.stringify({ raw }),
+  });
+  if (!res.ok) {
+    console.error(`Gmail send [${res.status}]: ${await res.text()}`);
+    throw new Error(`Gmail ha rifiutato l'invio (${res.status}).`);
+  }
+  const json = (await res.json().catch(() => ({}))) as { id?: string };
+  return typeof json.id === 'string' ? json.id : null;
+}
+
 // The server builds the HTML itself (escaped) and only sends to an address
 // saved on one of the caller's own CRM leads, within a server-side daily cap.
 export const sendOutreachEmail = createServerFn({ method: 'POST' })
@@ -56,6 +89,7 @@ export const sendOutreachEmail = createServerFn({ method: 'POST' })
         subject: z.string().trim().min(3).max(150),
         text: z.string().trim().min(10).max(4000),
         previewUrl: z.string().trim().max(20000).url(),
+        provider: z.enum(['brevo', 'gmail']).default('brevo'),
       })
       .parse(input),
   )
@@ -77,6 +111,11 @@ export const sendOutreachEmail = createServerFn({ method: 'POST' })
     if (countErr) { console.error('email quota', countErr); throw new Error('Impossibile verificare il limite giornaliero.'); }
     if ((count ?? 0) >= EMAIL_DAILY_LIMIT) throw new Error(`Limite di ${EMAIL_DAILY_LIMIT} email raggiunto: riprova domani.`);
 
+    if (data.provider === 'gmail') {
+      const messageId = await gmailSend(data.to, data.subject, htmlFromText(data.text, preview.href, name), data.text);
+      await supabase.from('email_sends').insert({ user_id: userId, lead_id: data.leadId, recipient: data.to });
+      return { ok: true as const, messageId };
+    }
     const sender = await pickSender();
     const res = await brevoFetch('/smtp/email', {
       method: 'POST',
