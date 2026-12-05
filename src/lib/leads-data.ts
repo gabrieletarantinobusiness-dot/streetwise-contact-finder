@@ -1,6 +1,7 @@
 import { personalizedMessage } from "./messages";
 import type { AiContent } from "./ai-content";
 import type { PreviewCustomization } from "./preview-custom";
+import type { VercelPublication } from "./vercel";
 export type Category =
   | "Ristoranti & Pizzerie"
   | "Bar"
@@ -67,6 +68,8 @@ export interface Lead {
   aiContent?: AiContent;
   // Manual Studio overrides: style, contacts, booking and optional custom gallery.
   customPreview?: PreviewCustomization;
+  vercel?: VercelPublication;
+  outreachLinkType?: "preview" | "vercel";
 }
 
 export interface PlaceDetails {
@@ -155,9 +158,9 @@ export function whatsappSafe(l: Lead): { phone: string; verified: boolean } | un
 
 const waNumber = (p: string) => (/^[03]/.test(p) ? `39${p}` : p);
 
-export function whatsappUrl(l: Lead) {
+export function whatsappUrl(l: Lead, siteLink?: string) {
   const best = bestWhatsappPhone(l);
-  const text = personalizedMessage(l);
+  const text = `${personalizedMessage(l)}${siteLink ? `\n\nEcco il sito preparato per voi: ${siteLink}` : ""}`;
   return `https://wa.me/${best ? waNumber(best.phone) : ""}?text=${encodeURIComponent(text)}`;
 }
 

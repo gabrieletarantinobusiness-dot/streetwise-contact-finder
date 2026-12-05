@@ -1,0 +1,11 @@
+CREATE TABLE public.vercel_publish_access (user_id uuid PRIMARY KEY, created_at timestamptz NOT NULL DEFAULT now());
+GRANT SELECT ON public.vercel_publish_access TO authenticated;
+GRANT ALL ON public.vercel_publish_access TO service_role;
+ALTER TABLE public.vercel_publish_access ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Read own Vercel access" ON public.vercel_publish_access FOR SELECT TO authenticated USING ((select auth.uid()) = user_id);
+INSERT INTO public.vercel_publish_access (user_id) VALUES ('1288a11d-a5a5-4563-a0c7-b3ddf3a2809b');
+CREATE TABLE public.vercel_publications (user_id uuid NOT NULL, lead_id text NOT NULL, deployment_id text, team_id text, project_name text NOT NULL, state text NOT NULL DEFAULT 'UPLOADING', url text, published_url text, error_message text, updated_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (user_id,lead_id), FOREIGN KEY (user_id,lead_id) REFERENCES public.crm_leads(user_id,lead_id) ON DELETE CASCADE, CHECK (state IN ('UPLOADING','QUEUED','INITIALIZING','BUILDING','READY','ERROR','CANCELED')));
+GRANT SELECT ON public.vercel_publications TO authenticated;
+GRANT ALL ON public.vercel_publications TO service_role;
+ALTER TABLE public.vercel_publications ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Read own Vercel publication" ON public.vercel_publications FOR SELECT TO authenticated USING ((select auth.uid()) = user_id);

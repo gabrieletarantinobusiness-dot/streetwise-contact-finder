@@ -33,6 +33,8 @@ import { findLeadEmailsFree } from '@/lib/free-emails.functions';
 import { EMAIL_LOOKUP_DAILY_LIMIT, emailLookupsToday, remainingEmailLookupsToday } from '@/lib/email-scan-quota';
 import { discoverLeadEmailAutomatically } from '@/lib/auto-email';
 import { ExportZipButton } from '@/components/ExportZipButton';
+import { VercelPublishButton } from '@/components/VercelPublishButton';
+import { publishedSiteLink } from '@/lib/vercel';
 
 export const Route = createFileRoute("/crm")({
   head: () => ({
@@ -149,7 +151,8 @@ function CrmPage() {
     sending.current = true;
     setSendingId(`${provider}:${lead.id}`);
     try {
-      const p = outreachPayload(lead, window.location.origin, previewLink(lead));
+      await flushCrmLead(lead.id);
+      const p = outreachPayload(lead, window.location.origin, previewUrl(lead));
       const data = { leadId: lead.id, to: p.to, subject: p.subject, text: p.text, previewUrl: p.previewUrl, provider };
       await sendEmail({ data });
       recordEmailsSent(1);
@@ -274,7 +277,7 @@ function CrmPage() {
                       {whatsappSafe(l) && (
                         <div className="mt-1 flex flex-wrap items-center gap-1" onClick={(e) => e.stopPropagation()}>
                           <WhatsappSafeBadge lead={l} />
-                          <a href={whatsappUrl(l)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full bg-whatsapp px-2 py-0.5 text-xs font-semibold text-whatsapp-foreground" aria-label={`WhatsApp a ${l.name}`}><MessageCircle className="h-3 w-3" />WhatsApp</a>
+                          <a href={whatsappUrl(l, previewUrl(l))} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full bg-whatsapp px-2 py-0.5 text-xs font-semibold text-whatsapp-foreground" aria-label={`WhatsApp a ${l.name}`}><MessageCircle className="h-3 w-3" />WhatsApp</a>
                         </div>
                       )}
                       {l.followUp && (
@@ -295,6 +298,7 @@ function CrmPage() {
                           <InstagramDmButton lead={l} previewUrl={previewUrl(l)} />
                           <Button variant="ghost" size="sm" aria-label={`Modifica ${l.name}`} onClick={() => setOpenId(l.id)}><Pencil />Modifica</Button>
                           <ExportZipButton name={l.name} encoded={encodePreview(previewFromLead(l))} className="h-auto min-h-8 w-full whitespace-normal py-2" />
+                          <VercelPublishButton lead={l} className="w-full" />
                         </div>
                         <Button
                           variant="success"
@@ -356,13 +360,14 @@ function LeadDetail({ lead, stats, onClose }: { lead: CrmLead; stats: PreviewVie
           <Button asChild variant="outline" size="sm" className="col-span-2"><Link to="/studio" search={{ lead: lead.id }}><LayoutTemplate className="h-4 w-4" />Modifica anteprima nello Studio</Link></Button>
           <Button variant="outline" size="sm" onClick={() => { navigator.clipboard.writeText(previewUrl(lead)); toast.success("Link anteprima copiato"); }}><Copy className="h-4 w-4" />Copia link</Button>
           <ExportZipButton name={lead.name} encoded={encodePreview(previewFromLead(lead))} className="col-span-2 h-auto whitespace-normal py-2" />
+          <VercelPublishButton lead={lead} className="col-span-2" />
         </div>
         <div className="grid grid-cols-2 gap-2">
           <Button asChild variant="outline" size="sm" disabled={!lead.phone}>
             <a href={lead.phone ? `tel:${lead.phone.replace(/\s/g, "")}` : undefined}><Phone className="h-4 w-4" />{lead.phone ?? "No tel."}</a>
           </Button>
           <Button asChild variant="whatsapp" size="sm" disabled={!lead.phone}>
-            <a href={lead.phone ? whatsappUrl(lead) : undefined} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" />WhatsApp</a>
+            <a href={lead.phone ? whatsappUrl(lead, previewUrl(lead)) : undefined} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" />WhatsApp</a>
           </Button>
         </div>
         <Button asChild variant="outline" size="sm" disabled={!lead.phone}>
@@ -403,7 +408,7 @@ function LeadDetail({ lead, stats, onClose }: { lead: CrmLead; stats: PreviewVie
   );
 }
 
-const previewUrl = (l: Lead) => previewLink(l);
+const previewUrl = (l: Lead) => publishedSiteLink(l, previewLink(l));
 
 function EmailPanel({ lead }: { lead: CrmLead }) {
   const sendEmail = useServerFn(sendOutreachEmail);

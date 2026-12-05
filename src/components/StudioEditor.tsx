@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ExportZipButton } from "@/components/ExportZipButton";
+import { VercelPublishButton } from "@/components/VercelPublishButton";
 import { StudioChat } from "@/components/StudioChat";
 import { crm, previewLink, type CrmLead } from "@/lib/crm-store";
 import { aiContentSchema, type AiContent } from "@/lib/ai-content";
@@ -163,6 +164,7 @@ export function StudioEditor({ lead }: { lead: CrmLead }) {
             <Button size="sm" variant="outline" onClick={() => { void navigator.clipboard.writeText(publicUrl); toast.success("Link breve copiato"); }}><Copy />Copia link</Button>
             <Button asChild size="sm" variant="outline"><a href={publicUrl} target="_blank" rel="noreferrer"><ExternalLink />Apri pubblico</a></Button>
             <ExportZipButton name={lead.name} encoded={encoded} className="h-9" />
+            <VercelPublishButton lead={previewLead} className="w-full" />
           </div>
           <p className={`mt-2 text-xs text-muted-foreground ${panel === "chat" ? "hidden lg:block" : ""}`}>Il link breve e lo ZIP usano queste modifiche. Testi e prezzi restano bozze da confermare con l’attività.</p>
         </div>

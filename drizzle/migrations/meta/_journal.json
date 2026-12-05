@@ -57,6 +57,13 @@
       "when": 1796486384939,
       "tag": "0007_revoke_preview_on_crm_removal",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796494944318,
+      "tag": "0008_vercel_publication",
+      "breakpoints": true
     }
   ]
 }

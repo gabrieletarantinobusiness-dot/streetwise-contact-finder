@@ -20,7 +20,7 @@ describe("site export", () => {
   });
 
   it("includes the customization schema in the standalone project", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => ({ blob: async () => new window.Blob(["image"]) })));
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, arrayBuffer: async () => new TextEncoder().encode("image").buffer })));
     const { blob } = await buildSiteZip("Nonna Marì", "encoded-data");
     const zip = await JSZip.loadAsync(blob);
     expect(zip.file("src/lib/preview-custom.ts")).not.toBeNull();
@@ -28,11 +28,13 @@ describe("site export", () => {
   });
 
   it("includes the AI content schema and its dependency in the standalone project", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => ({ blob: async () => new window.Blob(["image"]) })));
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, arrayBuffer: async () => new TextEncoder().encode("image").buffer })));
     const { blob } = await buildSiteZip("Nonna Marì", "encoded-data");
     const zip = await JSZip.loadAsync(blob);
     expect(zip.file("src/lib/ai-content.ts")).not.toBeNull();
-    const pkg = JSON.parse(await zip.file("package.json")!.async("string"));
+    const file = zip.file("package.json");
+    if (!file) throw new Error("package.json missing");
+    const pkg = JSON.parse(await file.async("string"));
     expect(pkg.dependencies.zod).toBe("^3.25.76");
     vi.unstubAllGlobals();
   });

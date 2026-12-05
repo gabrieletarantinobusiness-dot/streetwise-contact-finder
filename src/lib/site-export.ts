@@ -45,6 +45,12 @@ const slug = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u
 
 /** Builds a self-contained Vite + React project for one lead's preview, ready to import into Lovable. */
 export async function buildSiteZip(name: string, encoded: string): Promise<{ blob: Blob; filename: string }> {
+  const zip = await buildSiteArchive(name, encoded);
+  return { blob: await zip.generateAsync({ type: "blob" }), filename: `${slug(name)}-sito.zip` };
+}
+
+/** The server uses the same independent site files, never client-supplied code. */
+export async function buildSiteArchive(name: string, encoded: string, assetOrigin?: string): Promise<JSZip> {
   const zip = new JSZip();
   const s = slug(name);
   zip.file("package.json", JSON.stringify({
@@ -69,14 +75,18 @@ export async function buildSiteZip(name: string, encoded: string): Promise<{ blo
   zip.file("src/components/ui/button.tsx", buttonSrc);
   zip.file("src/styles.css", stylesSrc);
   const imgs: [string, string][] = [["preview-food.jpg", food], ["preview-beauty.jpg", beauty], ["preview-health.jpg", health], ["preview-craft.jpg", craft], ["preview-food-2.jpg", food2], ["preview-beauty-2.jpg", beauty2], ["preview-health-2.jpg", health2], ["preview-craft-2.jpg", craft2], ["preview-craft-3.jpg", craft3], ["preview-food-3.jpg", food3]];
-  await Promise.all(imgs.map(async ([f, url]) => zip.file(`src/assets/${f}`, await (await fetch(url)).blob())));
+  const asset = async (url: string) => {
+    const response = await fetch(assetOrigin ? new URL(url, assetOrigin).href : url);
+    if (!response.ok) throw new Error("Una foto o un video del sito non è disponibile. Riprova.");
+    return response.arrayBuffer();
+  };
+  await Promise.all(imgs.map(async ([f, url]) => zip.file(`src/assets/${f}`, await asset(url))));
   // Background videos: bundled as static files, with pointer JSON matching the app's imports.
   await Promise.all(Object.entries(VIDEO_URLS).map(async ([t, url]) => {
-    zip.file(`public/videos/${t}.mp4`, await (await fetch(url)).blob());
+    zip.file(`public/videos/${t}.mp4`, await asset(url));
     zip.file(`src/assets/preview-${t}.mp4.asset.json`, JSON.stringify({ url: `/videos/${t}.mp4` }));
   }));
-  const blob = await zip.generateAsync({ type: "blob" });
-  return { blob, filename: `${s}-sito.zip` };
+  return zip;
 }
 
 export function downloadBlob(blob: Blob, filename: string) {

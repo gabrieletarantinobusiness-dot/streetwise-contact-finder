@@ -125,6 +125,70 @@ export type Database = {
           },
         ]
       }
+      vercel_publications: {
+        Row: {
+          deployment_id: string | null
+          error_message: string | null
+          lead_id: string
+          project_name: string
+          published_url: string | null
+          state: string
+          team_id: string | null
+          updated_at: string
+          url: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          deployment_id?: string | null
+          error_message?: string | null
+          lead_id: string
+          project_name: string
+          published_url?: string | null
+          state?: string
+          team_id?: string | null
+          updated_at?: string
+          url?: string | null
+          user_id: string
+        }
+        Update: {
+          deployment_id?: string | null
+          error_message?: string | null
+          lead_id?: string
+          project_name?: string
+          published_url?: string | null
+          state?: string
+          team_id?: string | null
+          updated_at?: string
+          url?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vercel_publications_user_id_lead_id_fkey"
+            columns: ["user_id", "lead_id"]
+            isOneToOne: true
+            referencedRelation: "crm_leads"
+            referencedColumns: ["user_id", "lead_id"]
+          },
+        ]
+      }
+      vercel_publish_access: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

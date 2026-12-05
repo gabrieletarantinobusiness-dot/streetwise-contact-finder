@@ -15,7 +15,8 @@
 - [x] Send authorized owner test email directly via Brevo; provider confirmed delivered. Preview payload validated, local preview rendered, 15 email tests passed. Public preview URL is unavailable until app publication.
 - [x] Free PagineGialle directory search (town + category, phones, WhatsApp, listed website), saved to CRM and previewable; parser tested on a real Palermo page.
 - [ ] Verify CRM green-button real send: waiting for an explicitly authorized real recipient; persistent delivery status and server quota are already implemented.
-- [ ] Collegare Vercel e aggiungere «Pubblica su Vercel» in CRM/dettaglio/Studio, salvare URL e stato sul lead e consentire il link nell’outreach; collegamento in attesa del token personale.
+- [ ] Collegare Vercel e aggiungere «Pubblica su Vercel» in CRM/dettaglio/Studio, salvare URL e stato sul lead e consentire il link nell’outreach; collegamento autorizzato e verificato.
+- [ ] Verificare pubblicazione Vercel reale e rilettura URL nel CRM su un’attività a scelta, autorizzata dall’utente.
 - [x] Finish ZIP export on CRM cards, lead details and previews; authenticated CRM and preview downloads verified, ZIP contents checked, mobile placement confirmed, 4 tests passed.
 - [x] Add green one-click Brevo email buttons to CRM cards with personalized site previews; 18 tests passed, authenticated click and failed-send retry verified without emailing customers.
 - [x] Replace fictional search results with authenticated Google Places searches.
