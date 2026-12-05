@@ -10,8 +10,12 @@ import food from "@/assets/preview-food.jpg";
 import beauty from "@/assets/preview-beauty.jpg";
 import health from "@/assets/preview-health.jpg";
 import craft from "@/assets/preview-craft.jpg";
+import food2 from "@/assets/preview-food-2.jpg";
+import beauty2 from "@/assets/preview-beauty-2.jpg";
+import health2 from "@/assets/preview-health-2.jpg";
+import craft2 from "@/assets/preview-craft-2.jpg";
 
-const IMAGES: Record<PreviewTheme, string> = { food, beauty, health, craft };
+const IMAGES: Record<PreviewTheme, string[]> = { food: [food, food2], beauty: [beauty, beauty2], health: [health, health2], craft: [craft, craft2] };
 
 type Item = { name: string; desc: string; price: string };
 const EXTRA: Record<PreviewTheme, {
@@ -98,7 +102,8 @@ function Reveal({ children, className = "", delay = 0, from = "up" }: { children
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { el.classList.add("pv-in"); io.disconnect(); } }, { threshold: 0.12 });
+    if (el.getBoundingClientRect().top < window.innerHeight) { el.classList.add("pv-in"); return; }
+    const io = new IntersectionObserver(([e]) => { if (e?.isIntersecting || (e && e.boundingClientRect.top < 0)) { el.classList.add("pv-in"); io.disconnect(); } }, { threshold: 0, rootMargin: "0px 0px 15% 0px" });
     io.observe(el);
     return () => io.disconnect();
   }, []);
@@ -228,10 +233,12 @@ function PreviewPage() {
   const copy = ai ? { ...THEME_COPY[theme], tagline: ai.tagline, services: ai.services } : THEME_COPY[theme];
   const extra = ai ? { story: ai.story, menuTitle: ai.menuTitle, menu: Object.fromEntries(ai.menu.map((s) => [s.title, s.items])), faq: ai.faq.map((f) => [f.q, f.a] as [string, string]) } : EXTRA[theme];
   const story: [string, string][] = ai ? ai.timeline.map((s) => [s.title, s.text]) : STORY[theme];
-  const gallery = photos ?? [IMAGES[theme]];
+  const nameHash = Array.from(data.n).reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
+  const gallery = photos ?? (nameHash % 2 ? [...IMAGES[theme]].reverse() : IMAGES[theme]);
   const proof = socialProof(data);
   const cal = calUrl(ENGINE.calLink);
   const bot = typebotUrl(ENGINE.typebotId);
+  const book = () => { if (cal || !(wa || tel)) setBookOpen(true); else window.open(wa ?? `tel:${tel}`, wa ? "_blank" : "_self", "noopener"); };
   const send = () => { const q = ask.trim(); if (!q) return; setChat((c) => [...c, { me: true, t: q }, { me: false, t: assistantReply(data, q) }]); setAsk(""); };
   const tabs = Object.keys(extra.menu);
   const loss = estimateLocalDemand(data.c, data.t);
@@ -263,7 +270,7 @@ function PreviewPage() {
   );
   const heroActions = (
     <div className={`pv-drop mt-8 flex flex-wrap gap-3 ${design.hero === "poster" ? "justify-center" : ""}`} style={{ animationDelay: "1100ms" }}>
-      <Button size="lg" className="pv-shine shadow-glow" onClick={() => setBookOpen(true)}><CalendarDays />{copy.cta}</Button>
+      <Button size="lg" className="pv-shine shadow-glow" onClick={book}><CalendarDays />{copy.cta}</Button>
       {wa && <Button asChild size="lg" variant="whatsapp" className="pv-shine"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle />WhatsApp</a></Button>}
       <Button asChild size="lg" variant="secondary" className="hidden md:inline-flex"><a href={directions} target="_blank" rel="noreferrer"><Navigation />Indicazioni</a></Button>
     </div>
@@ -283,7 +290,7 @@ function PreviewPage() {
             <button onClick={() => go("home", "contatti")} className="pv-link">Contatti</button>
           </nav>
           <div className="flex shrink-0 gap-2">
-            <Button size="sm" className="pv-pulse" onClick={() => setBookOpen(true)}><CalendarDays />Prenota</Button>
+            <Button size="sm" className="pv-pulse" onClick={book}><CalendarDays />Prenota</Button>
             {tel && <Button asChild size="sm" variant="secondary" className="hidden sm:inline-flex"><a href={`tel:${tel}`}><Phone />Chiama</a></Button>}
           </div>
         </div>
@@ -404,8 +411,18 @@ function PreviewPage() {
         )}
       </section>
 
+      {/* BARRA RAPIDA */}
+      <nav aria-label="Azioni rapide" className="border-b bg-card">
+        <div className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 py-3 text-sm [scrollbar-width:none]">
+          <button onClick={() => document.getElementById("menu")?.scrollIntoView()} className="shrink-0 rounded-full border bg-card px-4 py-2 font-medium transition hover:border-primary hover:text-primary">{extra.menuTitle}</button>
+          {tel && <a href={`tel:${tel}`} className="flex shrink-0 items-center gap-1.5 rounded-full border bg-card px-4 py-2 font-medium transition hover:border-primary hover:text-primary"><Phone className="h-4 w-4" />Chiama</a>}
+          <a href={directions} target="_blank" rel="noreferrer" className="flex shrink-0 items-center gap-1.5 rounded-full border bg-card px-4 py-2 font-medium transition hover:border-primary hover:text-primary"><Navigation className="h-4 w-4" />Indicazioni</a>
+          <button onClick={() => document.getElementById("contatti")?.scrollIntoView()} className="flex shrink-0 items-center gap-1.5 rounded-full border bg-card px-4 py-2 font-medium transition hover:border-primary hover:text-primary"><Clock className="h-4 w-4" />Orari e contatti</button>
+        </div>
+      </nav>
+
       {/* MARQUEE */}
-      <div className="overflow-hidden border-y bg-primary py-4 text-primary-foreground">
+      <div className="hidden overflow-hidden md:block border-y bg-primary py-4 text-primary-foreground">
         <div className="pv-marquee flex w-max gap-10 whitespace-nowrap font-display text-2xl font-bold">
           {Array.from({ length: 2 }, (_, k) => (
             <div key={k} className="flex gap-10">{[data.n, ...copy.services, data.t.split(",")[0] ?? data.t].map((t, i) => <span key={i} className="flex items-center gap-10">{t}<Sparkles className="h-5 w-5" /></span>)}</div>

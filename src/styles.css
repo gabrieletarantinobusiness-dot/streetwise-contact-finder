@@ -186,12 +186,12 @@
 .pv-link { position: relative; opacity: .85; }
 .pv-link::after { content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 2px; background: currentColor; transform: scaleX(0); transition: transform .35s; transform-origin: left; }
 .pv-link:hover::after { transform: scaleX(1); }
-.pv-reveal { opacity: 0; transition: opacity .9s ease, transform 1s cubic-bezier(.2,.7,.2,1), filter .9s; filter: blur(6px); }
-.pv-from-up { transform: perspective(900px) rotateX(18deg) translateY(60px); }
-.pv-from-left { transform: perspective(900px) rotateY(18deg) translateX(-70px); }
-.pv-from-right { transform: perspective(900px) rotateY(-18deg) translateX(70px); }
-.pv-from-zoom { transform: scale(.8) rotate(-3deg); }
-.pv-reveal.pv-in { opacity: 1; transform: none; filter: none; }
+.pv-reveal { opacity: 0; transition: opacity .55s ease, transform .6s cubic-bezier(.2,.7,.2,1); }
+.pv-from-up { transform: translateY(28px); }
+.pv-from-left { transform: translateX(-32px); }
+.pv-from-right { transform: translateX(32px); }
+.pv-from-zoom { transform: scale(.94); }
+.pv-reveal.pv-in { opacity: 1; transform: none; }
 .pv-tilt { transform-style: preserve-3d; transition: transform .25s ease-out; will-change: transform; }
 .pv-glare { position: relative; }
 .pv-glare::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2; opacity: 0; transition: opacity .3s; background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), color-mix(in oklab, var(--background) 35%, transparent), transparent 55%); }
@@ -221,3 +221,13 @@ html:has(.pv-smooth) { scroll-behavior: smooth; }
 .pv-spot:hover { transform: translateY(-4px); }
 .pv-reveal { will-change: opacity, transform; }
 @media (prefers-reduced-motion: reduce) { html:has(.pv-smooth), .pv-smooth { scroll-behavior: auto; } .pv-spot:hover { transform: none; } }
+
+/* Anteprima: leggera sul telefono */
+@media (max-width: 767px) {
+  .pv-glass { backdrop-filter: none; background: var(--card); }
+  .pv-orb, .pv-shine::after { display: none; }
+  .pv-letter { animation-duration: .45s; filter: none; }
+  .pv-glass-bg { background-attachment: scroll; }
+  .pv-tilt { transform: none !important; }
+  .pv-kenburns { animation: none; transform: scale(1.05); }
+}

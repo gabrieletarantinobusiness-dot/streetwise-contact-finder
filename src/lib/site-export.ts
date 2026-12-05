@@ -10,6 +10,10 @@ import food from "@/assets/preview-food.jpg?url";
 import beauty from "@/assets/preview-beauty.jpg?url";
 import health from "@/assets/preview-health.jpg?url";
 import craft from "@/assets/preview-craft.jpg?url";
+import food2 from "@/assets/preview-food-2.jpg?url";
+import beauty2 from "@/assets/preview-beauty-2.jpg?url";
+import health2 from "@/assets/preview-health-2.jpg?url";
+import craft2 from "@/assets/preview-craft-2.jpg?url";
 
 /** Turns the in-app preview route into a standalone page component (no TanStack Router). */
 export function standalonePage(src: string): string {
@@ -50,7 +54,7 @@ export async function buildSiteZip(name: string, encoded: string): Promise<{ blo
   zip.file("src/lib/utils.ts", utilsSrc);
   zip.file("src/components/ui/button.tsx", buttonSrc);
   zip.file("src/styles.css", stylesSrc);
-  const imgs: [string, string][] = [["preview-food.jpg", food], ["preview-beauty.jpg", beauty], ["preview-health.jpg", health], ["preview-craft.jpg", craft]];
+  const imgs: [string, string][] = [["preview-food.jpg", food], ["preview-beauty.jpg", beauty], ["preview-health.jpg", health], ["preview-craft.jpg", craft], ["preview-food-2.jpg", food2], ["preview-beauty-2.jpg", beauty2], ["preview-health-2.jpg", health2], ["preview-craft-2.jpg", craft2]];
   await Promise.all(imgs.map(async ([f, url]) => zip.file(`src/assets/${f}`, await (await fetch(url)).blob())));
   const blob = await zip.generateAsync({ type: "blob" });
   return { blob, filename: `${s}-sito.zip` };
