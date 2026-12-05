@@ -247,7 +247,7 @@ function PreviewPage() {
     health: `Professionalità e cura per te, a ${town}.`,
     craft: `Interventi rapidi a ${town}, lavoro garantito.`,
   };
-  const heroText = data.s ?? (ai ? ai.tagline : localTaglines[theme]);
+  const heroText = ai?.headline ? <><span className="block font-display text-2xl font-semibold tracking-tight md:text-3xl">{ai.headline}</span><span className="mt-2 block">{ai.subheadline ?? data.s ?? ai.tagline}</span></> : data.s ?? (ai ? ai.tagline : localTaglines[theme]);
   const tel = data.p?.replace(/\s/g, "");
   const wa = tel ? `https://wa.me/${tel.replace(/^\+/, "").replace(/^(?!39)/, "39")}` : undefined;
   const directions = `https://www.openstreetmap.org/?mlat=${data.lat}&mlon=${data.lng}#map=16/${data.lat}/${data.lng}`;
@@ -528,6 +528,24 @@ function PreviewPage() {
           </div>
         </div>
       </section>
+
+      {/* COME FUNZIONA (testi su misura) */}
+      {ai?.steps && (
+        <section aria-label="Come funziona" className="mx-auto max-w-6xl px-5 pt-20">
+          <Eyebrow>Come funziona</Eyebrow>
+          <ol className="mt-8 grid gap-px overflow-hidden rounded-[var(--radius)] border bg-border md:grid-cols-3">
+            {ai.steps.map((s, i) => (
+              <li key={s.title} className="bg-card p-7">
+                <Reveal delay={i * 120} from="up">
+                  <span className="font-display text-sm font-semibold text-primary">0{i + 1}</span>
+                  <p className="mt-3 font-display text-xl font-semibold tracking-tight">{s.title}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{s.text}</p>
+                </Reveal>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       {/* PUNTI DI FORZA */}
       <section aria-label="Punti di forza" className="mx-auto max-w-6xl px-5 pt-20">

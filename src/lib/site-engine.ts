@@ -17,17 +17,18 @@ export const PALETTES: Record<PreviewTheme, Record<string, string>> = {
 };
 
 export type PreviewHero = "immersive" | "split" | "editorial" | "poster";
+export type PreviewDesignId = PreviewHero | "luxe" | "luxeLight";
 export type PreviewDesign = {
-  id: PreviewHero;
+  id: PreviewDesignId;
   hero: PreviewHero;
   services: "bento" | "cards" | "rows";
-  font: "modern" | "editorial" | "soft" | "technical";
+  font: "modern" | "editorial" | "soft" | "technical" | "luxe";
   storyFirst: boolean;
   palette: Record<string, string>;
 };
 
 /** Base semantic tokens for genuinely different art directions; sector colors are merged in below. */
-const DESIGN_BASE: Record<PreviewHero, Omit<PreviewDesign, "palette"> & { base: Record<string, string> }> = {
+const DESIGN_BASE: Record<PreviewDesignId, Omit<PreviewDesign, "palette"> & { base: Record<string, string> }> = {
   immersive: {
     id: "immersive", hero: "immersive", services: "bento", font: "modern", storyFirst: false,
     base: { "--background": "oklch(0.975 0.006 85)", "--foreground": "oklch(0.2 0.02 60)", "--card": "oklch(1 0 0)", "--muted": "oklch(0.94 0.01 80)", "--radius": "0.75rem" },
@@ -40,6 +41,15 @@ const DESIGN_BASE: Record<PreviewHero, Omit<PreviewDesign, "palette"> & { base: 
     id: "editorial", hero: "editorial", services: "rows", font: "editorial", storyFirst: true,
     base: { "--background": "oklch(0.985 0.012 75)", "--foreground": "oklch(0.19 0.025 50)", "--card": "oklch(0.96 0.018 75)", "--muted": "oklch(0.925 0.025 70)", "--radius": "0.2rem" },
   },
+  // Luxury editorial minimalism (owner's Awwwards/Linear brief): dark and light variants.
+  luxe: {
+    id: "luxe", hero: "editorial", services: "bento", font: "luxe", storyFirst: false,
+    base: { "--background": "oklch(0.13 0.003 285)", "--foreground": "oklch(0.97 0.002 286)", "--card": "oklch(0.18 0.004 285)", "--muted": "oklch(0.2 0.004 285)", "--radius": "1rem" },
+  },
+  luxeLight: {
+    id: "luxeLight", hero: "split", services: "bento", font: "luxe", storyFirst: true,
+    base: { "--background": "oklch(0.985 0 0)", "--foreground": "oklch(0.17 0 0)", "--card": "oklch(1 0 0)", "--muted": "oklch(0.955 0 0)", "--radius": "0.9rem" },
+  },
   poster: {
     id: "poster", hero: "poster", services: "cards", font: "technical", storyFirst: false,
     base: { "--background": "oklch(0.16 0.025 250)", "--foreground": "oklch(0.96 0.012 85)", "--card": "oklch(0.21 0.03 250)", "--muted": "oklch(0.25 0.03 250)", "--radius": "1rem" },
@@ -48,19 +58,20 @@ const DESIGN_BASE: Record<PreviewHero, Omit<PreviewDesign, "palette"> & { base: 
 
 /** Stable per-business design: a shared link keeps the same look, while different leads get different layouts. */
 export function previewDesign(d: Pick<PreviewData, "n" | "c" | "t">): PreviewDesign {
-  const ids = Object.keys(DESIGN_BASE) as PreviewHero[];
+  const ids = Object.keys(DESIGN_BASE) as PreviewDesignId[];
   let hash = 0;
   for (const ch of `${d.n}|${d.c}|${d.t}`.toLowerCase()) hash = (Math.imul(hash, 31) + ch.codePointAt(0)!) >>> 0;
   const id = ids[hash % ids.length]!;
   const { base, ...design } = DESIGN_BASE[id];
-  const mutedForeground = id === "poster" ? "oklch(0.76 0.025 240)" : "oklch(0.48 0.025 60)";
+  const dark = id === "poster" || id === "luxe";
+  const mutedForeground = id === "luxe" ? "oklch(0.72 0.005 286)" : id === "luxeLight" ? "oklch(0.47 0 0)" : dark ? "oklch(0.76 0.025 240)" : "oklch(0.48 0.025 60)";
   return {
     ...design,
     palette: {
       ...base,
       "--card-foreground": base["--foreground"]!,
       "--muted-foreground": mutedForeground,
-      "--border": id === "poster" ? "oklch(1 0 0 / 14%)" : "oklch(0.25 0.02 60 / 14%)",
+      "--border": id === "luxe" ? "oklch(1 0 0 / 8%)" : id === "luxeLight" ? "oklch(0 0 0 / 8%)" : dark ? "oklch(1 0 0 / 14%)" : "oklch(0.25 0.02 60 / 14%)",
       ...PALETTES[themeFor(d.c)],
     },
   };
