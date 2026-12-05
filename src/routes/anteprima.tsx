@@ -277,22 +277,22 @@ const FLOAT_ICONS: Record<PreviewTheme, LucideIcon[]> = {
 const FLOAT_SPOTS = [[6, 12, 1.2, 1], [78, 8, 0.7, -1], [40, 30, 1.5, 1], [88, 48, 1, -1], [14, 62, 0.8, 1], [62, 72, 1.3, -1], [30, 88, 0.9, 1], [84, 86, 1.1, -1]] as const;
 
 /** Sector-themed tools/icons that drift and rotate with scroll (transforms only, 60fps). */
-function FloatingField({ theme, p }: { theme: PreviewTheme; p: MotionValue<number> }) {
+function FloatingField({ theme, p, tone = "text-background/15", glow = true }: { theme: PreviewTheme; p: MotionValue<number>; tone?: string; glow?: boolean }) {
   const icons = FLOAT_ICONS[theme];
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-      <div className="absolute -left-1/4 top-0 h-[70%] w-[70%] rounded-full bg-primary/25 blur-3xl" />
-      <div className="absolute -right-1/4 bottom-0 h-[70%] w-[70%] rounded-full bg-accent/20 blur-3xl" />
-      {FLOAT_SPOTS.map(([l, t, depth, dir], i) => <FloatIcon key={i} Icon={icons[i % icons.length]!} l={l} t={t} depth={depth} dir={dir} p={p} />)}
+      {glow && <div className="absolute -left-1/4 top-0 h-[70%] w-[70%] rounded-full bg-primary/25 blur-3xl" />}
+      {glow && <div className="absolute -right-1/4 bottom-0 h-[70%] w-[70%] rounded-full bg-accent/20 blur-3xl" />}
+      {FLOAT_SPOTS.map(([l, t, depth, dir], i) => <FloatIcon key={i} Icon={icons[i % icons.length]!} l={l} t={t} depth={depth} dir={dir} p={p} tone={tone} />)}
     </div>
   );
 }
-function FloatIcon({ Icon, l, t, depth, dir, p }: { Icon: LucideIcon; l: number; t: number; depth: number; dir: number; p: MotionValue<number> }) {
+function FloatIcon({ Icon, l, t, depth, dir, p, tone }: { Icon: LucideIcon; l: number; t: number; depth: number; dir: number; p: MotionValue<number>; tone: string }) {
   const reduce = useReducedMotion();
   const y = useTransform(p, [0, 1], [0, reduce ? 0 : -260 * depth]);
   const x = useTransform(p, [0, 1], [0, reduce ? 0 : 90 * dir * depth]);
   const rotate = useTransform(p, [0, 1], [0, reduce ? 0 : 220 * dir]);
-  return <motion.div style={{ left: `${l}%`, top: `${t}%`, x, y, rotate }} className="absolute will-change-transform text-background/15"><Icon style={{ width: `${3 * depth}rem`, height: `${3 * depth}rem` }} strokeWidth={1.25} /></motion.div>;
+  return <motion.div style={{ left: `${l}%`, top: `${t}%`, x, y, rotate }} className={`absolute will-change-transform ${tone}`}><Icon style={{ width: `${3 * depth}rem`, height: `${3 * depth}rem` }} strokeWidth={1.25} /></motion.div>;
 }
 
 /** Pinned section: vertical scroll drives two photo tracks in opposite directions; the pin length is measured so no empty screen remains. */
@@ -308,8 +308,11 @@ function HorizontalServices({ items, extra, title, theme }: { items: ServiceItem
       setDist({ a: Math.max(0, (trackA.current?.scrollWidth ?? 0) - vw), b: Math.max(0, (trackB.current?.scrollWidth ?? 0) - vw) });
     };
     measure();
+    const ro = new ResizeObserver(measure);
+    if (trackA.current) ro.observe(trackA.current);
+    if (trackB.current) ro.observe(trackB.current);
     window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
+    return () => { ro.disconnect(); window.removeEventListener("resize", measure); };
   }, [items.length, extra.length]);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
   const xa = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : -dist.a]);
@@ -475,8 +478,9 @@ function PreviewPage() {
   );
 
   return (
-    <div className={`pv-glass-bg pv-design-${design.id} pv-font-${design.font} pv-smooth min-h-screen overflow-x-hidden bg-background pb-24 text-foreground md:pb-0`} style={design.palette as CSSProperties}
+    <div className={`pv-glass-bg pv-design-${design.id} pv-font-${design.font} pv-smooth min-h-screen overflow-x-clip bg-background pb-24 text-foreground md:pb-0`} style={design.palette as CSSProperties}
 >
+      <div aria-hidden className="pointer-events-none fixed inset-0 z-[15]"><FloatingField theme={theme} p={pageProgress} tone="text-primary/10" glow={false} /></div>
       <motion.div className="fixed inset-x-0 top-0 z-30 h-1 origin-left bg-gradient-to-r from-primary to-accent" style={{ scaleX: pageProgress }} />
       <header className={`fixed inset-x-0 top-0 z-20 text-foreground transition-all duration-500 ${scrolled ? "border-b bg-background/85 backdrop-blur" : "bg-gradient-to-b from-background/80 to-transparent"}`}>
         <div className={`mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 transition-all duration-500 ${scrolled ? "py-2" : "py-4"}`}>
@@ -577,7 +581,7 @@ function PreviewPage() {
       </VideoHero>
 
       {/* Il contenuto scorre sopra il video */}
-      <div className="relative z-10 -mt-12 overflow-hidden rounded-t-[2rem] bg-background shadow-[0_-24px_60px_-30px_oklch(0_0_0/0.35)]">
+      <div className="relative z-10 -mt-12 overflow-clip rounded-t-[2rem] bg-background shadow-[0_-24px_60px_-30px_oklch(0_0_0/0.35)]">
 
       {/* BARRA RAPIDA */}
       <nav aria-label="Azioni rapide" className="border-b bg-card">
