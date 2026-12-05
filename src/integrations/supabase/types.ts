@@ -64,27 +64,63 @@ export type Database = {
       preview_links: {
         Row: {
           data: string
+          first_viewed_at: string | null
           id: string
+          last_viewed_at: string | null
           lead_id: string
           updated_at: string
           user_id: string
+          views_count: number
         }
         ComputedFields: never
         Insert: {
           data: string
+          first_viewed_at?: string | null
           id: string
+          last_viewed_at?: string | null
           lead_id: string
           updated_at?: string
           user_id: string
+          views_count?: number
         }
         Update: {
           data?: string
+          first_viewed_at?: string | null
           id?: string
+          last_viewed_at?: string | null
           lead_id?: string
           updated_at?: string
           user_id?: string
+          views_count?: number
         }
         Relationships: []
+      }
+      preview_visits: {
+        Row: {
+          preview_link_id: string
+          viewed_at: string
+          visit_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          preview_link_id: string
+          viewed_at?: string
+          visit_id: string
+        }
+        Update: {
+          preview_link_id?: string
+          viewed_at?: string
+          visit_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "preview_visits_preview_link_id_fkey"
+            columns: ["preview_link_id"]
+            isOneToOne: false
+            referencedRelation: "preview_links"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
@@ -92,6 +128,10 @@ export type Database = {
     }
     Functions: {
       get_preview_link: { Args: { _id: string }; Returns: string }
+      register_preview_view: {
+        Args: { _id: string; _visit_id: string }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never

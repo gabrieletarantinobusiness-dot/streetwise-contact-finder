@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "events": {
+    "project.preview_opened": {
+      "event_schema_version": 1,
+      "description": "A public short preview link records a new opening, excluding the signed-in owner and repeats in the same browser tab session.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      }
+    }
+  }
+}

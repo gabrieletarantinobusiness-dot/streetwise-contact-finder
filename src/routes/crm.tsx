@@ -1,6 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { PreviewViewsBadge } from "@/components/PreviewViewsBadge";
+import { recentPreviewFirst, type PreviewViewStats } from "@/lib/preview-views";
 import { Bell, Download, Globe, Copy, ExternalLink, Pencil, MessageCircle, Phone, Trash2, Send, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -56,6 +60,28 @@ function CrmPage() {
   const sending = useRef(false);
   const [left, setLeft] = useState(() => remainingEmailsToday());
   const { user } = useSearchAuth();
+  const [previewOrder, setPreviewOrder] = useState("saved");
+  const leadIds = leads.map(l => l.id).sort();
+  const views = useQuery({
+    queryKey: ["preview-views", user?.id, leadIds],
+    enabled: !!user && leadIds.length > 0,
+    refetchInterval: 30_000,
+    queryFn: async () => {
+      if (!user) return {};
+      const result: Record<string, PreviewViewStats> = {};
+      for (let offset = 0; offset < leadIds.length; offset += 200) {
+        const { data, error } = await supabase.from("preview_links")
+          .select("lead_id,views_count,first_viewed_at,last_viewed_at")
+          .eq("user_id", user.id).in("lead_id", leadIds.slice(offset, offset + 200))
+          .order("id").limit(200);
+        if (error) throw error;
+        for (const row of data ?? []) result[row.lead_id] = row;
+      }
+      return result;
+    },
+  });
+  const viewStats = views.data ?? {};
+  const orderedLeads = previewOrder === "recent" ? recentPreviewFirst(leads, viewStats) : leads;
   const sendEmail = useServerFn(sendOutreachEmail);
   const findFree = useServerFn(findLeadEmailsFree);
   const [emailScan, setEmailScan] = useState<{ total: number; done: number; found: number } | null>(null);
@@ -176,6 +202,14 @@ function CrmPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Select value={previewOrder} onValueChange={setPreviewOrder}>
+            <SelectTrigger className="w-60" aria-label="Ordina lead"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="saved">Ordine di salvataggio</SelectItem>
+              <SelectItem value="recent">Anteprime viste di recente</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button variant="outline" size="icon" title="Aggiorna aperture anteprime" aria-label="Aggiorna aperture anteprime" disabled={!user || views.isFetching} onClick={() => void views.refetch()}><RefreshCw className={views.isFetching ? "animate-spin" : ""} /></Button>
           <label className="flex items-center gap-2 text-sm font-semibold">
             <Switch checked={mobileOnly} onCheckedChange={setMobileOnly} />
             Solo Cellulari / WhatsApp sicuro
@@ -199,6 +233,7 @@ function CrmPage() {
         </div>
       </div>
 
+      {views.isError && <p role="alert" className="mt-3 text-sm text-destructive">Aperture non disponibili: riprova con il pulsante di aggiornamento.</p>}
       {leads.length === 0 ? (
         <div className="mt-10 rounded-2xl border border-dashed p-12 text-center">
           <p className="text-muted-foreground">Nessun lead salvato ancora.</p>
@@ -207,7 +242,7 @@ function CrmPage() {
       ) : (
         <div className="mt-6 flex snap-x gap-4 overflow-x-auto pb-4">
           {STAGES.map((s) => {
-            const col = leads.filter((l) => l.stage === s.id && (!mobileOnly || !!whatsappSafe(l)));
+            const col = orderedLeads.filter((l) => l.stage === s.id && (!mobileOnly || !!whatsappSafe(l)));
             return (
               <section
                 key={s.id}
@@ -235,6 +270,7 @@ function CrmPage() {
                         {l.value ? <span className="shrink-0 rounded-full bg-accent px-2 text-xs font-semibold text-accent-foreground">{euro(l.value)}</span> : null}
                       </div>
                       <p className="mt-0.5 text-xs text-muted-foreground">{l.category} · {l.city}</p>
+                      <PreviewViewsBadge stats={viewStats[l.id]} />
                       {whatsappSafe(l) && (
                         <div className="mt-1 flex flex-wrap items-center gap-1" onClick={(e) => e.stopPropagation()}>
                           <WhatsappSafeBadge lead={l} />
@@ -297,13 +333,13 @@ function CrmPage() {
       )}
 
       <Sheet open={!!open} onOpenChange={(o) => !o && setOpenId(null)}>
-        <SheetContent className="z-[1100] overflow-y-auto">{open && <LeadDetail lead={open} onClose={() => setOpenId(null)} />}</SheetContent>
+        <SheetContent className="z-[1100] overflow-y-auto">{open && <LeadDetail lead={open} stats={viewStats[open.id]} onClose={() => setOpenId(null)} />}</SheetContent>
       </Sheet>
     </div>
   );
 }
 
-function LeadDetail({ lead, onClose }: { lead: CrmLead; onClose: () => void }) {
+function LeadDetail({ lead, stats, onClose }: { lead: CrmLead; stats: PreviewViewStats | undefined; onClose: () => void }) {
   return (
     <>
       <SheetHeader>
@@ -311,6 +347,7 @@ function LeadDetail({ lead, onClose }: { lead: CrmLead; onClose: () => void }) {
         <SheetDescription>{lead.category} · {lead.address}</SheetDescription>
       </SheetHeader>
       <div className="mt-4 grid gap-5 px-4 pb-6">
+        <PreviewViewsBadge stats={stats} />
         <Button asChild variant="outline"><a href={mapsUrl(lead)} target="_blank" rel="noreferrer"><ExternalLink />{lead.source === 'osm' ? 'Scheda OpenStreetMap' : lead.source === 'pg' ? 'Scheda PagineGialle' : lead.source === 'apify' ? 'Scheda Google Maps' : 'Scheda salvata'}</a></Button>
         <div className="grid grid-cols-2 gap-2">
           <InstagramDmButton lead={lead} previewUrl={previewUrl(lead)} full />
