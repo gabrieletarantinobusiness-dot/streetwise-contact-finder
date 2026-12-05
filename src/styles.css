@@ -206,8 +206,8 @@
 .pv-font-soft { --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif; --font-display: "Sora", ui-sans-serif, system-ui, sans-serif; }
 .pv-font-editorial { --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif; --font-display: "Fraunces", Georgia, serif; }
 .pv-font-editorial h1, .pv-font-editorial h2, .pv-font-editorial h3 { letter-spacing: -0.045em; }
-.pv-font-luxe { --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif; --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif; }
-.pv-font-luxe h1, .pv-font-luxe h2, .pv-font-luxe h3 { letter-spacing: -0.05em; }
+.pv-font-product { --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif; --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif; }
+.pv-font-product h1, .pv-font-product h2, .pv-font-product h3 { letter-spacing: -0.025em; font-weight: 700; }
 .pv-font-technical { --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif; --font-display: "Sora", ui-sans-serif, system-ui, sans-serif; }
 .pv-glass-bg h1, .pv-glass-bg h2, .pv-glass-bg h3, .pv-glass-bg h4, .pv-glass-bg .font-display { font-family: var(--font-display); }
 .pv-design-poster .pv-glass { background: color-mix(in oklab, var(--card) 82%, transparent); }

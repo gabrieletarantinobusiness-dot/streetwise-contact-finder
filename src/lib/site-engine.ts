@@ -17,12 +17,12 @@ export const PALETTES: Record<PreviewTheme, Record<string, string>> = {
 };
 
 export type PreviewHero = "immersive" | "split" | "editorial" | "poster";
-export type PreviewDesignId = PreviewHero | "luxe" | "luxeLight";
+export type PreviewDesignId = PreviewHero | "product" | "productDark";
 export type PreviewDesign = {
   id: PreviewDesignId;
   hero: PreviewHero;
   services: "bento" | "cards" | "rows";
-  font: "modern" | "editorial" | "soft" | "technical" | "luxe";
+  font: "modern" | "editorial" | "soft" | "technical" | "product";
   storyFirst: boolean;
   palette: Record<string, string>;
 };
@@ -41,14 +41,14 @@ const DESIGN_BASE: Record<PreviewDesignId, Omit<PreviewDesign, "palette"> & { ba
     id: "editorial", hero: "editorial", services: "rows", font: "editorial", storyFirst: true,
     base: { "--background": "oklch(0.985 0.012 75)", "--foreground": "oklch(0.19 0.025 50)", "--card": "oklch(0.96 0.018 75)", "--muted": "oklch(0.925 0.025 70)", "--radius": "0.2rem" },
   },
-  // Luxury editorial minimalism (owner's Awwwards/Linear brief): dark and light variants.
-  luxe: {
-    id: "luxe", hero: "editorial", services: "bento", font: "luxe", storyFirst: false,
-    base: { "--background": "oklch(0.13 0.003 285)", "--foreground": "oklch(0.97 0.002 286)", "--card": "oklch(0.18 0.004 285)", "--muted": "oklch(0.2 0.004 285)", "--radius": "1rem" },
+  // Modern product-site look (crafted by a senior front-end dev, not "luxury"): light and dark variants.
+  product: {
+    id: "product", hero: "split", services: "bento", font: "product", storyFirst: false,
+    base: { "--background": "oklch(0.985 0.004 250)", "--foreground": "oklch(0.2 0.02 260)", "--card": "oklch(1 0 0)", "--muted": "oklch(0.95 0.008 250)", "--radius": "0.75rem" },
   },
-  luxeLight: {
-    id: "luxeLight", hero: "split", services: "bento", font: "luxe", storyFirst: true,
-    base: { "--background": "oklch(0.985 0 0)", "--foreground": "oklch(0.17 0 0)", "--card": "oklch(1 0 0)", "--muted": "oklch(0.955 0 0)", "--radius": "0.9rem" },
+  productDark: {
+    id: "productDark", hero: "immersive", services: "cards", font: "product", storyFirst: true,
+    base: { "--background": "oklch(0.19 0.02 260)", "--foreground": "oklch(0.97 0.005 250)", "--card": "oklch(0.24 0.022 260)", "--muted": "oklch(0.27 0.02 260)", "--radius": "0.75rem" },
   },
   poster: {
     id: "poster", hero: "poster", services: "cards", font: "technical", storyFirst: false,
@@ -63,15 +63,15 @@ export function previewDesign(d: Pick<PreviewData, "n" | "c" | "t">): PreviewDes
   for (const ch of `${d.n}|${d.c}|${d.t}`.toLowerCase()) hash = (Math.imul(hash, 31) + ch.codePointAt(0)!) >>> 0;
   const id = ids[hash % ids.length]!;
   const { base, ...design } = DESIGN_BASE[id];
-  const dark = id === "poster" || id === "luxe";
-  const mutedForeground = id === "luxe" ? "oklch(0.72 0.005 286)" : id === "luxeLight" ? "oklch(0.47 0 0)" : dark ? "oklch(0.76 0.025 240)" : "oklch(0.48 0.025 60)";
+  const dark = id === "poster" || id === "productDark";
+  const mutedForeground = dark ? "oklch(0.76 0.025 240)" : "oklch(0.48 0.025 60)";
   return {
     ...design,
     palette: {
       ...base,
       "--card-foreground": base["--foreground"]!,
       "--muted-foreground": mutedForeground,
-      "--border": id === "luxe" ? "oklch(1 0 0 / 8%)" : id === "luxeLight" ? "oklch(0 0 0 / 8%)" : dark ? "oklch(1 0 0 / 14%)" : "oklch(0.25 0.02 60 / 14%)",
+      "--border": dark ? "oklch(1 0 0 / 14%)" : "oklch(0.25 0.02 60 / 14%)",
       ...PALETTES[themeFor(d.c)],
     },
   };

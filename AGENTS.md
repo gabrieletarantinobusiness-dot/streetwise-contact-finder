@@ -36,4 +36,4 @@
 
 - CRM outreach can send via Brevo or the connected Gmail account (provider field on sendOutreachEmail); both share the same lead-email check and daily cap in email_sends.
 - Real listing photos: Apify Google Maps searches request up to 5 images (imageUrl/imageUrls → Lead.place.photos) and OSM image tags become photos; previews always prefer real photos over sector stock.
-- Preview AI copy follows the owner design brief (brief() in ai-content.server.ts) filled per business with name, sector, city and a sector target; new fields headline/subheadline/steps are optional so older cached content stays valid. Two luxe art directions (dark/light, Inter + Plus Jakarta Sans) join the hash-picked designs.
+- Preview AI copy follows the owner design brief (brief() in ai-content.server.ts) filled per business with name, sector, city and a sector target; new fields headline/subheadline/steps are optional so older cached content stays valid. Two modern "product" art directions (light/dark, Inter + Plus Jakarta Sans, no luxury tone) join the hash-picked designs.

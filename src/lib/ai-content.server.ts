@@ -13,8 +13,8 @@ const TARGET: Record<string, string> = {
 };
 
 // The owner's creative brief, filled in for each business (brand, sector, target).
-const brief = (name: string, category: string, city: string) => `Agisci come un Principal Product Designer e Creative Director di un'agenzia pluripremiata (livello Awwwards / Stripe / Linear). Scrivi i testi di una landing page di fascia ultra-premium per "${name}", un'attività nel settore ${category} a ${city}, rivolta a ${TARGET[category] ?? 'clienti della zona'}.
-Tono: minimalismo editoriale di lusso, ultra-pulito, autorevole; ogni parola intenzionale. Italiano naturale, orientato ai benefici, senza cliché di marketing ("rivoluzionario", "leader di settore", "soluzioni a 360 gradi", "eccellenza", "passione").
+const brief = (name: string, category: string, city: string) => `Agisci come un Principal Product Designer e Creative Director esperto. Scrivi i testi di una landing page moderna e concreta, come la farebbe uno sviluppatore web senior, per "${name}", un'attività nel settore ${category} a ${city}, rivolta a ${TARGET[category] ?? 'clienti della zona'}.
+Tono: chiaro, diretto e vicino al cliente, niente toni di lusso o esclusività; ogni parola utile. Italiano naturale, orientato ai benefici, senza cliché di marketing ("rivoluzionario", "leader di settore", "soluzioni a 360 gradi", "eccellenza", "passione").
 headline: diretta al risultato per il cliente, massimo 8 parole, zero frasi fatte. subheadline: una frase chiara sul valore unico di questa attività a ${city}. steps: 3 passi sequenziali "Come funziona" (titolo breve + una frase) per diventare cliente. Niente Lorem Ipsum: testi realistici e coerenti con il settore.`;
 
 const SECTOR_HINT: Record<string, string> = {
