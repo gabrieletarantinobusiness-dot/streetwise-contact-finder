@@ -17,7 +17,7 @@ export const Route = createFileRoute("/studio")({
   head: () => ({
     meta: [
       { title: "Studio Anteprime — LeadHunter" },
-      { name: "description", content: "Modifica testi, foto, servizi e stile delle anteprime dei tuoi lead con aggiornamento live." },
+      { name: "description", content: "Modifica le anteprime con una chat o con i campi, controllandole live in formato smartphone o desktop." },
       { property: "og:title", content: "Studio Anteprime — LeadHunter" },
       { property: "og:description", content: "Rifinisci ogni sito bozza e aggiorna lo stesso link breve inviato al cliente." },
       { property: "og:type", content: "website" },
@@ -70,8 +70,8 @@ function StudioPage() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-primary"><LayoutTemplate className="h-4 w-4" />Studio Anteprime</p>
-              <h1 className="mt-1 text-2xl font-bold md:text-3xl">Rifinisci il sito, prima di inviarlo.</h1>
-              <p className="mt-1 text-sm text-muted-foreground">Modifiche live, salvataggio sul lead e stesso link breve già condiviso.</p>
+              <h1 className="mt-1 text-2xl font-bold md:text-3xl">Descrivi la modifica. La chat la applica.</h1>
+              <p className={`mt-1 text-sm text-muted-foreground ${selected ? "hidden sm:block" : ""}`}>Anteprima live sul telefono, salvataggio sul lead e stesso link breve già condiviso.</p>
             </div>
             <div className="w-full max-w-sm">
               <Label htmlFor="studio-lead">Lead da modificare</Label>
@@ -81,7 +81,7 @@ function StudioPage() {
               </select>
             </div>
           </div>
-          <div className="mt-4 flex max-w-2xl gap-2">
+          <div className={`mt-4 max-w-2xl gap-2 ${selected ? "hidden sm:flex" : "flex"}`}>
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
               <Input className="pl-9" value={importValue} onChange={(event) => setImportValue(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") importLink(); }} placeholder="Incolla un link breve o un’anteprima creata dal tuo CRM" aria-label="Link anteprima da importare" />

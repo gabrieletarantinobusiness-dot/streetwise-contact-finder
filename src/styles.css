@@ -234,6 +234,8 @@ html:has(.pv-smooth) { scroll-behavior: smooth; }
   .pv-orb, .pv-shine::after { display: none; }
   .pv-letter { animation-duration: .45s; filter: none; }
   .pv-glass-bg { background-attachment: scroll; }
-  .pv-tilt { transform: none !important; }
+  .pv-tilt { transform: none !important; will-change: auto; }
+  .pv-reveal { will-change: auto; }
+  .pv-page-in { animation-duration: .45s; }
   .pv-kenburns { animation: none; transform: scale(1.05); }
 }

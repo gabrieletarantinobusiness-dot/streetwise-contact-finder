@@ -33,22 +33,23 @@ const STAFF: Record<PreviewTheme, [string, string][]> = {
 };
 
 /** Full-screen looping muted background; on scroll it zooms 1→1.2 and fades while the next content slides over it. */
-function VideoHero({ video, poster, photo, children }: { video: string; poster: string; photo?: string | undefined; children: ReactNode }) {
+function VideoHero({ video, poster, photo, embedded = false, children }: { video: string; poster: string; photo?: string | undefined; embedded?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
+  const staticMotion = reduce || embedded;
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
-  const scale = useTransform(scrollYProgress, [0, 1], [1, reduce ? 1 : 1.2]);
-  const opacity = useTransform(scrollYProgress, [0, 0.85], [1, 0]);
-  const y = useTransform(scrollYProgress, [0, 1], ["0%", reduce ? "0%" : "22%"]);
-  const textY = useTransform(scrollYProgress, [0, 1], ["0%", reduce ? "0%" : "-35%"]);
+  const scale = useTransform(scrollYProgress, [0, 1], [1, staticMotion ? 1 : 1.2]);
+  const opacity = useTransform(scrollYProgress, [0, 0.85], [1, staticMotion ? 1 : 0]);
+  const y = useTransform(scrollYProgress, [0, 1], ["0%", staticMotion ? "0%" : "22%"]);
+  const textY = useTransform(scrollYProgress, [0, 1], ["0%", staticMotion ? "0%" : "-35%"]);
   return (
-    <section ref={ref} className="relative isolate h-[100svh] min-h-[560px] overflow-hidden">
+    <section ref={ref} className={`relative isolate overflow-hidden ${embedded ? "h-full min-h-full" : "h-[100svh] min-h-[560px]"}`}>
       <motion.div style={{ scale, opacity, y }} className="absolute inset-0 -z-10 will-change-transform">
         {photo ? <img src={photo} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" />
-          : <video autoPlay muted loop playsInline preload="auto" poster={poster} src={video} className="h-full w-full object-cover" />}
+          : <video autoPlay muted loop playsInline preload="metadata" poster={poster} src={video} className="h-full w-full object-cover" />}
       </motion.div>
       <div className="absolute inset-0 -z-10 bg-gradient-to-t from-background via-background/60 to-background/5" />
-      <motion.div style={{ y: textY, opacity }} className="mx-auto flex h-full max-w-6xl flex-col justify-end px-5 pb-20 pt-28 will-change-transform">{children}</motion.div>
+      <motion.div style={{ y: textY, opacity }} className={`mx-auto flex h-full max-w-6xl flex-col justify-end px-5 will-change-transform ${embedded ? "pb-10 pt-20" : "pb-20 pt-28"}`}>{children}</motion.div>
     </section>
   );
 }
@@ -308,8 +309,8 @@ function HorizontalServices({ items, extra, title, theme }: { items: ServiceItem
   const [dist, setDist] = useState({ a: 0, b: 0 });
   useEffect(() => {
     const measure = () => {
-      const vw = window.innerWidth;
-      setDist({ a: Math.max(0, (trackA.current?.scrollWidth ?? 0) - vw), b: Math.max(0, (trackB.current?.scrollWidth ?? 0) - vw) });
+      const viewportWidth = ref.current?.clientWidth ?? window.innerWidth;
+      setDist({ a: Math.max(0, (trackA.current?.scrollWidth ?? 0) - viewportWidth), b: Math.max(0, (trackB.current?.scrollWidth ?? 0) - viewportWidth) });
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -503,7 +504,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
   );
 
   return (
-    <div className={`pv-glass-bg pv-design-${design.id} pv-font-${design.font} pv-smooth min-h-screen overflow-x-clip bg-background pb-24 text-foreground md:pb-0 ${embedded ? "studio-preview relative" : ""}`} style={design.palette as CSSProperties}
+    <div className={`pv-glass-bg pv-design-${design.id} pv-font-${design.font} pv-smooth overflow-x-clip bg-background pb-24 text-foreground md:pb-0 ${embedded ? "studio-preview relative h-full" : "min-h-screen"}`} style={design.palette as CSSProperties}
 >
       <div aria-hidden className="pointer-events-none fixed inset-0 z-0"><FloatingField theme={theme} p={pageProgress} tone="text-primary/10" glow={false} /></div>
       <motion.div className="fixed inset-x-0 top-0 z-30 h-1 origin-left bg-gradient-to-r from-primary to-accent" style={{ scaleX: pageProgress }} />
@@ -593,15 +594,15 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
             <p className="text-center text-xs text-muted-foreground">Voci e prezzi di esempio: il listino vero lo inseriamo insieme.</p>
           </div>
         </div>
-      ) : (<div key="home" className="pv-page-in">
+      ) : (<div key="home" className={`pv-page-in ${embedded ? "h-full" : ""}`}>
       {/* HERO: video a schermo intero con zoom e dissolvenza allo scroll */}
-      <VideoHero video={VIDEOS[theme]} poster={gallery[0]!} photo={photos?.[0]}>
+      <VideoHero video={VIDEOS[theme]} poster={gallery[0]!} photo={photos?.[0]} embedded={embedded}>
         <div className={design.hero === "poster" ? "text-center [&>*]:mx-auto" : ""}>
           <span className="pv-drop block w-fit rounded-full border bg-card/80 px-3 py-1 text-xs font-medium uppercase tracking-[0.2em] text-card-foreground">{data.c} · {data.t}</span>
           <h1 className="mt-4 max-w-4xl font-display text-5xl font-bold leading-[0.95] md:text-8xl"><SplitTitle text={data.n} /></h1>
           <p className="pv-drop mt-4 max-w-xl text-lg text-muted-foreground md:text-xl">{heroText}</p>
           {heroBadges}{heroActions}
-          <button onClick={() => jump("storia")} className="mt-10 block animate-bounce text-muted-foreground" aria-label="Scorri"><ChevronDown className="h-7 w-7" /></button>
+          {!embedded && <button onClick={() => jump("storia")} className="mt-10 block animate-bounce text-muted-foreground" aria-label="Scorri"><ChevronDown className="h-7 w-7" /></button>}
         </div>
       </VideoHero>
 

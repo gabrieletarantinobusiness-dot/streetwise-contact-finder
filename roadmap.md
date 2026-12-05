@@ -1,4 +1,5 @@
 # Tasks
+- [x] Chat nello Studio per modificare il lead selezionato in linguaggio naturale, con annullamento e salvataggio sullo stesso link; interfaccia mobile-first, anteprima smartphone predefinita e caricamento video più leggero. Richiesta reale, link anonimo, undo persistente e 140 test verificati.
 - [x] Studio Anteprime: selezione/importazione dal CRM, pannello di modifica con anteprima live desktop/mobile, salvataggio automatico sul lead e aggiornamento di link brevi e ZIP; 137 test e verifica autenticata/anonima end-to-end superati.
 - [x] Selected security fixes: server-only visit counting with private daily network deduplication and owner exclusion; AI business data isolated from writing instructions. Eight tests passed; live anonymous preview, count read-back and denied direct mutation verified.
 - [x] Selected security fixes: random 128-bit public capabilities, no embedded public data, live revocation on navigation/reload and atomic CRM-delete cleanup. New links and CRM create/read/delete verified anonymously; old links rejected. Sent-email records unchanged.

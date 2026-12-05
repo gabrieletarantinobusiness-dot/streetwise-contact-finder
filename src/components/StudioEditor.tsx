@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, Check, Copy, ExternalLink, ImagePlus, LoaderCircle, Monitor, Plus, Smartphone, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Copy, ExternalLink, ImagePlus, LoaderCircle, MessageSquareText, Monitor, Plus, Smartphone, SlidersHorizontal, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
@@ -7,9 +7,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ExportZipButton } from "@/components/ExportZipButton";
+import { StudioChat } from "@/components/StudioChat";
 import { crm, previewLink, type CrmLead } from "@/lib/crm-store";
 import { aiContentSchema, type AiContent } from "@/lib/ai-content";
 import { fileToPreviewPhoto, isPreviewPhoto, parseCustomization, PREVIEW_DESIGN_IDS, type PreviewCustomization, type PreviewDesignId } from "@/lib/preview-custom";
+import { applyStudioCustomization, type StudioEdit } from "@/lib/studio-chat";
 import { encodePreview, previewFromLead, THEME_COPY, themeFor, type PreviewData } from "@/lib/site-preview";
 import { EXTRA, PreviewPage, STORY } from "@/routes/anteprima";
 
@@ -49,9 +51,10 @@ export function StudioEditor({ lead }: { lead: CrmLead }) {
   const original = useMemo(() => previewFromLead(lead), [lead.id]);
   const [ai, setAi] = useState<AiContent>(() => initialContent(original));
   const [custom, setCustom] = useState<PreviewCustomization>(() => parseCustomization(lead.customPreview) ?? {});
-  const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
-  const [panel, setPanel] = useState<"edit" | "preview">("edit");
+  const [device, setDevice] = useState<"desktop" | "mobile">("mobile");
+  const [panel, setPanel] = useState<"chat" | "fields" | "preview">("chat");
   const [saveState, setSaveState] = useState<"saved" | "saving" | "invalid">("saved");
+  const [chatUndo, setChatUndo] = useState<{ ai: AiContent; custom: PreviewCustomization } | null>(null);
   const [photoUrl, setPhotoUrl] = useState("");
   const [photoBusy, setPhotoBusy] = useState(false);
   const lastValidAi = useRef(aiContentSchema.safeParse(ai).success ? ai : initialContent(original));
@@ -64,7 +67,15 @@ export function StudioEditor({ lead }: { lead: CrmLead }) {
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => setSaveState("saved"), 900);
   };
+  const commit = (nextAi: AiContent, nextCustom: PreviewCustomization) => {
+    setAi(nextAi);
+    lastValidAi.current = nextAi;
+    setCustom(nextCustom);
+    crm.update(lead.id, { aiContent: nextAi, customPreview: nextCustom });
+    saving();
+  };
   const updateAi = (next: AiContent) => {
+    setChatUndo(null);
     setAi(next);
     if (!aiContentSchema.safeParse(next).success) { setSaveState("invalid"); return; }
     lastValidAi.current = next;
@@ -72,9 +83,20 @@ export function StudioEditor({ lead }: { lead: CrmLead }) {
     saving();
   };
   const updateCustom = (next: PreviewCustomization) => {
+    setChatUndo(null);
     setCustom(next);
     crm.update(lead.id, { customPreview: next });
     saving();
+  };
+  const applyChatEdit = (edit: StudioEdit) => {
+    setChatUndo({ ai, custom });
+    commit(edit.content, applyStudioCustomization(custom, edit));
+  };
+  const undoChatEdit = () => {
+    if (!chatUndo) return;
+    commit(chatUndo.ai, chatUndo.custom);
+    setChatUndo(null);
+    toast.success("Ultima modifica della chat annullata");
   };
   const patchCustom = (patch: Partial<PreviewCustomization>) => updateCustom({ ...custom, ...patch });
   const patchAi = (patch: Partial<AiContent>) => updateAi({ ...ai, ...patch });
@@ -123,11 +145,12 @@ export function StudioEditor({ lead }: { lead: CrmLead }) {
 
   return (
     <div className="mx-auto grid max-w-[1800px] gap-0 lg:grid-cols-[minmax(340px,460px)_minmax(0,1fr)]">
-      <div className="sticky top-14 z-30 col-span-full grid grid-cols-2 gap-2 border-b bg-background/95 p-3 backdrop-blur lg:hidden">
-        <Button variant={panel === "edit" ? "default" : "outline"} onClick={() => setPanel("edit")}>Modifica</Button>
-        <Button variant={panel === "preview" ? "default" : "outline"} onClick={() => setPanel("preview")}>Anteprima live</Button>
+      <div className="sticky top-14 z-30 col-span-full grid grid-cols-3 gap-2 border-b bg-background/95 p-2 backdrop-blur lg:hidden">
+        <Button className="min-h-11 px-2" variant={panel === "chat" ? "default" : "outline"} onClick={() => setPanel("chat")}><MessageSquareText />Chat</Button>
+        <Button className="min-h-11 px-2" variant={panel === "fields" ? "default" : "outline"} onClick={() => setPanel("fields")}><SlidersHorizontal />Campi</Button>
+        <Button className="min-h-11 px-2" variant={panel === "preview" ? "default" : "outline"} onClick={() => setPanel("preview")}><Smartphone />Anteprima</Button>
       </div>
-      <aside className={`${panel === "edit" ? "block" : "hidden"} border-r bg-background lg:block lg:h-[calc(100vh-11rem)] lg:overflow-y-auto`}>
+      <aside className={`${panel === "preview" ? "hidden" : "block"} border-r bg-background lg:block lg:h-[calc(100vh-11rem)] lg:overflow-y-auto`}>
         <div className="sticky top-0 z-10 border-b bg-background/95 p-4 backdrop-blur">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0"><h2 className="truncate font-display text-lg font-bold">{lead.name}</h2><p className="truncate text-xs text-muted-foreground">{lead.category} · {lead.city}</p></div>
@@ -136,15 +159,19 @@ export function StudioEditor({ lead }: { lead: CrmLead }) {
               {saveState === "saving" ? "Salvataggio…" : saveState === "invalid" ? "Completa il campo" : "Salvato"}
             </span>
           </div>
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className={`mt-3 flex-wrap gap-2 ${panel === "chat" ? "hidden lg:flex" : "flex"}`}>
             <Button size="sm" variant="outline" onClick={() => { void navigator.clipboard.writeText(publicUrl); toast.success("Link breve copiato"); }}><Copy />Copia link</Button>
             <Button asChild size="sm" variant="outline"><a href={publicUrl} target="_blank" rel="noreferrer"><ExternalLink />Apri pubblico</a></Button>
             <ExportZipButton name={lead.name} encoded={encoded} className="h-9" />
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">Il link breve e lo ZIP usano queste modifiche. Testi e prezzi restano bozze da confermare con l’attività.</p>
+          <p className={`mt-2 text-xs text-muted-foreground ${panel === "chat" ? "hidden lg:block" : ""}`}>Il link breve e lo ZIP usano queste modifiche. Testi e prezzi restano bozze da confermare con l’attività.</p>
         </div>
 
-        <Accordion type="multiple" defaultValue={["hero", "style"]} className="px-4 pb-8">
+        <div className={panel === "chat" ? "block" : "hidden lg:block"}>
+          <StudioChat lead={lead} content={ai} custom={custom} onApply={applyChatEdit} canUndo={!!chatUndo} onUndo={undoChatEdit} />
+        </div>
+
+        <Accordion type="multiple" defaultValue={["hero", "style"]} className={`${panel === "fields" ? "block" : "hidden"} px-4 pb-8 lg:block`}>
           <AccordionItem value="hero">
             <AccordionTrigger>Hero & messaggio</AccordionTrigger>
             <AccordionContent className="grid gap-4">
@@ -255,15 +282,15 @@ export function StudioEditor({ lead }: { lead: CrmLead }) {
         </Accordion>
       </aside>
 
-      <section className={`${panel === "preview" ? "block" : "hidden"} min-w-0 bg-muted/50 p-3 md:p-5 lg:block`}>
-        <div className="mb-3 flex items-center justify-between gap-3">
-            <div><p className="text-sm font-semibold">Anteprima live</p><p className="text-xs text-muted-foreground">Puoi scorrere e aprire le sezioni senza lasciare lo Studio.</p></div>
+      <section className={`${panel === "preview" ? "block" : "hidden"} min-w-0 bg-muted/50 p-2 md:p-5 lg:block`}>
+        <div className="mb-2 flex items-center justify-between gap-2 px-1 md:mb-3">
+            <div><p className="text-sm font-semibold">Anteprima live</p><p className="hidden text-xs text-muted-foreground sm:block">Scorri e apri le sezioni senza lasciare lo Studio.</p></div>
           <div className="flex rounded-lg border bg-card p-1">
-            <Button size="sm" variant={device === "desktop" ? "default" : "ghost"} onClick={() => setDevice("desktop")}><Monitor />Desktop</Button>
-            <Button size="sm" variant={device === "mobile" ? "default" : "ghost"} onClick={() => setDevice("mobile")}><Smartphone />Mobile</Button>
+            <Button size="sm" className="min-h-9" variant={device === "desktop" ? "default" : "ghost"} onClick={() => setDevice("desktop")}><Monitor /><span className="hidden sm:inline">Desktop</span></Button>
+            <Button size="sm" className="min-h-9" variant={device === "mobile" ? "default" : "ghost"} onClick={() => setDevice("mobile")}><Smartphone /><span className="hidden sm:inline">Mobile</span></Button>
           </div>
         </div>
-        <div className={`relative mx-auto h-[80vh] min-h-[600px] overflow-y-auto border bg-background shadow-card transition-[max-width] duration-300 lg:h-[calc(100vh-15rem)] ${device === "mobile" ? "max-w-[390px] rounded-[2rem]" : "max-w-full rounded-xl"}`}>
+        <div className={`relative mx-auto h-[calc(100dvh-14rem)] min-h-[420px] overflow-y-auto overscroll-contain border bg-background shadow-card transition-[max-width] duration-300 lg:h-[calc(100vh-15rem)] ${device === "mobile" ? "max-w-[390px] rounded-[1.5rem]" : "max-w-full rounded-xl"}`}>
           <PreviewPage encoded={encoded} embedded />
         </div>
       </section>
