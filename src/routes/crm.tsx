@@ -483,7 +483,8 @@ function PreviewButton({ lead, label = "Anteprima sito" }: { lead: CrmLead; labe
   const needsData = !!user && (needsPlace || !lead.aiContent);
   const onClick = async (e: React.MouseEvent) => {
     if (busy) { e.preventDefault(); return; }
-    if (!user && !needsData) return;
+    // Texts already written: open the short link at once (phones block delayed tabs) and refresh it in background.
+    if (!needsData) { if (user) void flushCrmLead(lead.id); return; }
     e.preventDefault();
     const win = window.open("about:blank", "_blank");
     setBusy(true);
