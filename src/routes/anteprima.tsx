@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type CSSProperties, type RefObject } from "react";
 import { MapPin, Phone, Star, Clock, MessageCircle, Navigation, Check, Quote, ChevronDown, ChevronLeft, ChevronRight, Award, Heart, Sparkles, Instagram, Facebook, CalendarDays, Bot, X, Send, Menu, Users, Wrench, Hammer, Cog, Ruler, Drill, Settings, UtensilsCrossed, Pizza, ChefHat, Wine, Coffee, Soup, Scissors, Flower2, Brush, Droplet, Stethoscope, HeartPulse, Pill, Activity, Syringe, ShieldPlus, type LucideIcon } from "lucide-react";
 import { motion, useScroll, useTransform, useReducedMotion, type MotionValue } from "framer-motion";
 import useEmblaCarousel from "embla-carousel-react";
@@ -25,6 +25,11 @@ import healthVideo from "@/assets/preview-health.mp4.asset.json";
 import craftVideo from "@/assets/preview-craft.mp4.asset.json";
 
 const VIDEOS: Record<PreviewTheme, string> = { food: foodVideo.url, beauty: beautyVideo.url, health: healthVideo.url, craft: craftVideo.url };
+const PreviewScrollContainer = createContext<RefObject<HTMLElement | null> | undefined>(undefined);
+function usePreviewScroll(options: NonNullable<Parameters<typeof useScroll>[0]> = {}) {
+  const container = useContext(PreviewScrollContainer);
+  return useScroll({ ...options, ...(container ? { container } : {}) });
+}
 const STAFF: Record<PreviewTheme, [string, string][]> = {
   food: [["Il titolare", "Sceglie le materie prime e segue ogni piatto."], ["In cucina", "Preparazioni fresche, ogni giorno."], ["In sala", "Ti accoglie e ti consiglia cosa provare."]],
   beauty: [["La titolare", "Cura ogni cliente come fosse l’unica."], ["Il team", "Tecniche aggiornate e prodotti selezionati."], ["Accoglienza", "Appuntamenti puntuali, niente attese."]],
@@ -36,8 +41,8 @@ const STAFF: Record<PreviewTheme, [string, string][]> = {
 function VideoHero({ video, poster, photo, embedded = false, children }: { video: string; poster: string; photo?: string | undefined; embedded?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion();
-  const staticMotion = reduce || embedded;
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
+  const staticMotion = reduce;
+  const { scrollYProgress } = usePreviewScroll({ target: ref, offset: ["start start", "end start"] });
   const scale = useTransform(scrollYProgress, [0, 1], [1, staticMotion ? 1 : 1.2]);
   const opacity = useTransform(scrollYProgress, [0, 0.85], [1, staticMotion ? 1 : 0]);
   const y = useTransform(scrollYProgress, [0, 1], ["0%", staticMotion ? "0%" : "22%"]);
@@ -267,7 +272,7 @@ function ScrollWord({ w, i, n, p }: { w: string; i: number; n: number; p: Return
 }
 function ScrollStatement({ text }: { text: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 0.85", "end 0.4"] });
+  const { scrollYProgress } = usePreviewScroll({ target: ref, offset: ["start 0.85", "end 0.4"] });
   const words = text.split(" ");
   return <div ref={ref}><p className="font-display text-3xl font-bold leading-tight tracking-tight md:text-6xl">{words.map((w, i) => <ScrollWord key={i} w={w} i={i} n={words.length} p={scrollYProgress} />)}</p></div>;
 }
@@ -305,26 +310,30 @@ function HorizontalServices({ items, extra, title, theme, embedded = false }: { 
   const ref = useRef<HTMLElement>(null);
   const trackA = useRef<HTMLDivElement>(null);
   const trackB = useRef<HTMLDivElement>(null);
+  const container = useContext(PreviewScrollContainer);
   const reduce = useReducedMotion();
   const [dist, setDist] = useState({ a: 0, b: 0 });
+  const [viewportHeight, setViewportHeight] = useState(706);
   useEffect(() => {
     const measure = () => {
       const viewportWidth = ref.current?.clientWidth ?? window.innerWidth;
+      setViewportHeight(container?.current?.clientHeight ?? window.innerHeight);
       setDist({ a: Math.max(0, (trackA.current?.scrollWidth ?? 0) - viewportWidth), b: Math.max(0, (trackB.current?.scrollWidth ?? 0) - viewportWidth) });
     };
     measure();
     const ro = new ResizeObserver(measure);
     if (trackA.current) ro.observe(trackA.current);
     if (trackB.current) ro.observe(trackB.current);
+    if (container?.current) ro.observe(container.current);
     window.addEventListener("resize", measure);
     return () => { ro.disconnect(); window.removeEventListener("resize", measure); };
-  }, [items.length, extra.length]);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
+  }, [items.length, extra.length, container]);
+  const { scrollYProgress } = usePreviewScroll({ target: ref, offset: ["start start", "end end"] });
   const xa = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : -dist.a]);
   const xb = useTransform(scrollYProgress, [0, 1], [reduce ? 0 : -dist.b, 0]);
   const pin = Math.max(dist.a, dist.b);
   return (
-    <section ref={ref} aria-label="Servizi in dettaglio" className={`pv-service-scroll relative bg-muted text-foreground ${embedded || reduce ? "pv-service-native" : ""}`} style={{ height: reduce ? "auto" : `calc(100svh + ${pin}px)` }}>
+    <section ref={ref} aria-label="Servizi in dettaglio" className={`pv-service-scroll relative bg-muted text-foreground ${reduce ? "pv-service-native" : ""} ${embedded ? "pv-service-embedded" : ""}`} style={{ height: reduce ? "auto" : viewportHeight + pin, "--pv-scroll-height": `${viewportHeight}px` } as CSSProperties}>
       <div className="pv-service-pin sticky top-0 flex h-[100svh] flex-col justify-center gap-4 overflow-hidden">
         <FloatingField theme={theme} p={scrollYProgress} tone="text-muted-foreground/15" glow={false} />
         <p className="relative px-5 text-xs font-semibold uppercase tracking-[0.25em] opacity-60 md:px-12">{title}</p>
@@ -405,6 +414,7 @@ function PrivatePreview() {
 
 export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { encoded: string; pg?: "storia" | "menu" | undefined; publicId?: string | undefined; embedded?: boolean | undefined }) {
   const navigate = useNavigate();
+  const scrollContainer = useRef<HTMLElement | null>(null);
   const [curtain, setCurtain] = useState(false);
   const [embeddedPage, setEmbeddedPage] = useState<"home" | "storia" | "menu">("home");
   const page = embedded ? embeddedPage : pg ?? "home";
@@ -434,7 +444,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
   const [faq, setFaq] = useState<number | null>(0);
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const { scrollYProgress: pageProgress } = useScroll();
+  const { scrollYProgress: pageProgress } = useScroll(embedded ? { container: scrollContainer } : {});
   const [today, setToday] = useState<string | null>(null);
   const [bookOpen, setBookOpen] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
@@ -444,11 +454,13 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
   const [req, setReq] = useState({ name: "", when: "", msg: "" });
   useEffect(() => { setNow(new Date()); const t = setInterval(() => setNow(new Date()), 60000); return () => clearInterval(t); }, []);
   useEffect(() => {
-    const on = () => setScrolled(window.scrollY > 40);
-    window.addEventListener("scroll", on, { passive: true });
+    const source = embedded ? scrollContainer.current : window;
+    const on = () => setScrolled((embedded ? scrollContainer.current?.scrollTop ?? 0 : window.scrollY) > 40);
+    source?.addEventListener("scroll", on, { passive: true });
+    on();
     setToday(DAYS[new Date().getDay()] ?? null);
-    return () => window.removeEventListener("scroll", on);
-  }, []);
+    return () => source?.removeEventListener("scroll", on);
+  }, [embedded]);
   const photos = data?.ph?.length ? data.ph : null;
 
   if (!data) return <p className="p-10 text-center text-muted-foreground">Anteprima non valida.</p>;
@@ -489,7 +501,9 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
   const jump = (hash?: string) => {
     setMenuOpen(false);
     if (page !== "home") return go("home", hash);
-    if (hash) document.getElementById(hash)?.scrollIntoView({ behavior: "smooth" }); else window.scrollTo({ top: 0, behavior: "smooth" });
+    if (hash) document.getElementById(hash)?.scrollIntoView({ behavior: "smooth" });
+    else if (embedded) scrollContainer.current?.scrollTo({ top: 0, behavior: "smooth" });
+    else window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const links: [string, () => void][] = [["Home", () => jump()], ["Chi siamo", () => jump("storia")], ["Lo studio", () => jump("studio")], ["Lo staff", () => jump("staff")], ["Servizi", () => jump("servizi")], [extra.menuTitle, () => { setMenuOpen(false); go("menu"); }], ["La nostra storia", () => { setMenuOpen(false); go("storia"); }], ["Contattaci", () => jump("contatti")]];
   const slides = Array.from({ length: Math.max(4, gallery.length) }, (_, i) => ({ src: gallery[i % gallery.length]!, title: copy.services[i % copy.services.length] ?? data.n }));
@@ -509,7 +523,8 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
   );
 
   return (
-    <div className={`pv-glass-bg pv-design-${design.id} pv-font-${design.font} pv-smooth overflow-x-clip bg-background pb-24 text-foreground md:pb-0 ${embedded ? "studio-preview relative h-full" : "min-h-screen"}`} style={design.palette as CSSProperties}
+    <PreviewScrollContainer.Provider value={embedded ? scrollContainer : undefined}>
+    <div ref={(node) => { if (embedded) scrollContainer.current = node?.parentElement ?? null; }} className={`pv-glass-bg pv-design-${design.id} pv-font-${design.font} pv-smooth overflow-x-clip bg-background pb-24 text-foreground md:pb-0 ${embedded ? "studio-preview relative h-full" : "min-h-screen"}`} style={design.palette as CSSProperties}
 >
       <div aria-hidden className="pointer-events-none fixed inset-0 z-0"><FloatingField theme={theme} p={pageProgress} tone="text-primary/10" glow={false} /></div>
       <motion.div className="fixed inset-x-0 top-0 z-30 h-1 origin-left bg-gradient-to-r from-primary to-accent" style={{ scaleX: pageProgress }} />
@@ -958,5 +973,6 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
         {wa ? <Button asChild variant="whatsapp" className="pv-shine"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle />WhatsApp</a></Button> : <Button asChild variant="secondary"><a href={directions} target="_blank" rel="noreferrer"><Navigation />Mappa</a></Button>}
       </div>
     </div>
+    </PreviewScrollContainer.Provider>
   );
 }
