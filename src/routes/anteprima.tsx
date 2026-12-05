@@ -301,7 +301,7 @@ function FloatIcon({ Icon, l, t, depth, dir, p, tone }: { Icon: LucideIcon; l: n
 }
 
 /** Pinned section: vertical scroll drives two photo tracks in opposite directions; the pin length is measured so no empty screen remains. */
-function HorizontalServices({ items, extra, title, theme }: { items: ServiceItem[]; extra: ServiceItem[]; title: string; theme: PreviewTheme }) {
+function HorizontalServices({ items, extra, title, theme, embedded = false }: { items: ServiceItem[]; extra: ServiceItem[]; title: string; theme: PreviewTheme; embedded?: boolean }) {
   const ref = useRef<HTMLElement>(null);
   const trackA = useRef<HTMLDivElement>(null);
   const trackB = useRef<HTMLDivElement>(null);
@@ -324,14 +324,14 @@ function HorizontalServices({ items, extra, title, theme }: { items: ServiceItem
   const xb = useTransform(scrollYProgress, [0, 1], [reduce ? 0 : -dist.b, 0]);
   const pin = Math.max(dist.a, dist.b);
   return (
-    <section ref={ref} aria-label="Servizi in dettaglio" className="relative bg-muted text-foreground" style={{ height: reduce ? "auto" : `calc(100svh + ${pin}px)` }}>
-      <div className="sticky top-0 flex h-[100svh] flex-col justify-center gap-4 overflow-hidden">
+    <section ref={ref} aria-label="Servizi in dettaglio" className={`pv-service-scroll relative bg-muted text-foreground ${embedded || reduce ? "pv-service-native" : ""}`} style={{ height: reduce ? "auto" : `calc(100svh + ${pin}px)` }}>
+      <div className="pv-service-pin sticky top-0 flex h-[100svh] flex-col justify-center gap-4 overflow-hidden">
         <FloatingField theme={theme} p={scrollYProgress} tone="text-muted-foreground/15" glow={false} />
         <p className="relative px-5 text-xs font-semibold uppercase tracking-[0.25em] opacity-60 md:px-12">{title}</p>
-        <motion.div ref={trackA} style={{ x: xa }} className="relative flex w-max gap-5 px-5 will-change-transform md:px-12">
+        <motion.div ref={trackA} style={{ x: xa }} className="pv-service-track relative flex w-max gap-5 px-5 will-change-transform md:px-12" tabIndex={0} role="region" aria-label="Foto dei servizi">
           {items.map((it, i) => <ServiceCard key={it.title} it={it} n={i + 1} />)}
         </motion.div>
-        <motion.div ref={trackB} style={{ x: xb }} className="relative flex w-max gap-5 px-5 will-change-transform md:px-12">
+        <motion.div ref={trackB} style={{ x: xb }} className="pv-service-track relative flex w-max gap-5 px-5 will-change-transform md:px-12" tabIndex={0} role="region" aria-label="Punti di forza">
           {extra.map((it, i) => <ServiceCard key={i} it={it} small />)}
         </motion.div>
       </div>
@@ -741,7 +741,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       </section>
 
       {/* SERVIZI IN DETTAGLIO: scorrimento orizzontale */}
-      <HorizontalServices theme={theme} title={`I servizi di ${data.n}`} items={copy.services.slice(0, 4).map((t, i) => ({ title: t, text: SERVICE_TEXT[theme][i % 4]!, src: gallery[(i + 1) % gallery.length]! }))} extra={[...perks, ...perks].slice(0, 6).map((t, i) => ({ title: t.title, text: t.text, src: gallery[(i + 3) % gallery.length]! }))} />
+      <HorizontalServices embedded={embedded} theme={theme} title={`I servizi di ${data.n}`} items={copy.services.slice(0, 4).map((t, i) => ({ title: t, text: SERVICE_TEXT[theme][i % 4]!, src: gallery[(i + 1) % gallery.length]! }))} extra={[...perks, ...perks].slice(0, 6).map((t, i) => ({ title: t.title, text: t.text, src: gallery[(i + 3) % gallery.length]! }))} />
 
       {/* COME FUNZIONA (testi su misura) */}
       {ai?.steps && (
