@@ -43,12 +43,12 @@ function VideoHero({ video, poster, photo, embedded = false, children }: { video
   const y = useTransform(scrollYProgress, [0, 1], ["0%", staticMotion ? "0%" : "22%"]);
   const textY = useTransform(scrollYProgress, [0, 1], ["0%", staticMotion ? "0%" : "-35%"]);
   return (
-    <section ref={ref} className={`relative isolate overflow-hidden ${embedded ? "h-full min-h-full" : "h-[100svh] min-h-[560px]"}`}>
+    <section ref={ref} className={`relative isolate overflow-hidden text-preview-hero ${embedded ? "h-full min-h-full" : "h-[100svh] min-h-[560px]"}`}>
       <motion.div style={{ scale, opacity, y }} className="absolute inset-0 -z-10 will-change-transform">
         {photo ? <img src={photo} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" />
           : <video autoPlay muted loop playsInline preload="metadata" poster={poster} src={video} className="h-full w-full object-cover" />}
       </motion.div>
-      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-background via-background/75 to-background/30 md:via-background/60 md:to-background/5" />
+      <div className="pv-media-overlay absolute inset-0 -z-10" />
       <motion.div style={{ y: textY, opacity }} className={`mx-auto flex h-full max-w-6xl flex-col justify-end px-5 will-change-transform ${embedded ? "pb-10 pt-20" : "pb-24 pt-24 md:pb-20 md:pt-28"}`}>{children}</motion.div>
     </section>
   );
@@ -551,10 +551,10 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
 
       {page === "storia" ? (
         <div key="storia" className="pv-page-in relative z-10">
-          <section className="relative isolate flex min-h-[70vh] items-end overflow-hidden px-5 pb-16 pt-32 text-foreground">
+          <section className="relative isolate flex min-h-[70vh] items-end overflow-hidden px-5 pb-16 pt-32 text-preview-hero">
             <img src={gallery[1 % gallery.length]} alt="" referrerPolicy="no-referrer" className="pv-kenburns absolute inset-0 -z-10 h-full w-full object-cover" />
-            <div className="absolute inset-0 -z-10 bg-gradient-to-t from-background via-background/80 to-background/30" />
-            <div className="mx-auto w-full max-w-5xl"><Eyebrow>La nostra storia</Eyebrow><h1 className="mt-3 font-display text-5xl font-bold md:text-7xl"><SplitTitle text={data.n} /></h1><p className="mt-4 max-w-xl text-lg opacity-90">{data.s ?? extra.story}</p></div>
+            <div className="pv-media-overlay absolute inset-0 -z-10" />
+            <div className="pv-media-copy mx-auto w-full max-w-5xl"><Eyebrow>La nostra storia</Eyebrow><h1 className="mt-3 font-display text-5xl font-bold md:text-7xl"><SplitTitle text={data.n} /></h1><p className="mt-4 max-w-xl text-lg opacity-90">{data.s ?? extra.story}</p></div>
           </section>
           <section className="mx-auto max-w-4xl px-5 py-14 md:py-24">
             <div className="relative border-l-2 border-primary/30 pl-8">
@@ -574,11 +574,11 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
         </div>
       ) : page === "menu" ? (
         <div key="menu" className="pv-page-in relative z-10">
-          <section className="relative isolate overflow-hidden px-5 pb-16 pt-32 text-center text-foreground">
+          <section className="pv-media-copy relative isolate overflow-hidden px-5 pb-16 pt-32 text-center text-preview-hero">
             <img src={gallery[2 % gallery.length]} alt="" referrerPolicy="no-referrer" className="pv-kenburns absolute inset-0 -z-10 h-full w-full object-cover" />
-            <div className="absolute inset-0 -z-10 bg-background/85" />
+            <div className="pv-media-overlay absolute inset-0 -z-10" />
             <Eyebrow>{extra.menuTitle}</Eyebrow><h1 className="mt-3 font-display text-5xl font-bold md:text-7xl"><SplitTitle text={extra.menuTitle} /></h1>
-            <div className="mt-8 flex flex-wrap justify-center gap-2">{tabs.map((t) => <a key={t} href={`#m-${t}`} className="rounded-full border border-border bg-card/80 px-4 py-1.5 text-sm transition hover:bg-muted hover:text-foreground">{t}</a>)}</div>
+            <div className="mt-8 flex flex-wrap justify-center gap-2">{tabs.map((t) => <a key={t} href={`#m-${t}`} className="rounded-full border border-border bg-card/80 px-4 py-1.5 text-sm text-card-foreground transition hover:bg-muted hover:text-foreground">{t}</a>)}</div>
           </section>
           <div className="mx-auto max-w-4xl px-5 py-12 md:py-20">
             {tabs.map((t, ti) => (
@@ -602,12 +602,12 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       ) : (<div key="home" className={`pv-page-in ${embedded ? "h-full" : ""}`}>
       {/* HERO: video a schermo intero con zoom e dissolvenza allo scroll */}
       <VideoHero video={VIDEOS[theme]} poster={gallery[0]!} photo={photos?.[0]} embedded={embedded}>
-        <div className={design.hero === "poster" ? "text-center [&>*]:mx-auto" : ""}>
+        <div className={`pv-media-copy ${design.hero === "poster" ? "text-center [&>*]:mx-auto" : ""}`}>
           <span className="pv-drop block w-fit rounded-full border bg-card/80 px-3 py-1 text-xs font-medium uppercase tracking-[0.2em] text-card-foreground">{data.c} · {data.t}</span>
           <h1 className="mt-4 max-w-4xl font-display text-[2.6rem] font-bold leading-[0.95] tracking-tight sm:text-6xl md:text-8xl"><SplitTitle text={data.n} /></h1>
-          <p className="pv-drop mt-4 max-w-xl text-base text-foreground/80 md:text-xl">{heroText}</p>
+          <p className="pv-drop mt-4 max-w-xl text-base text-preview-hero/95 md:text-xl">{heroText}</p>
           {heroBadges}{heroActions}
-          {!embedded && <button onClick={() => jump("storia")} className="mt-10 block animate-bounce text-muted-foreground" aria-label="Scorri"><ChevronDown className="h-7 w-7" /></button>}
+          {!embedded && <button onClick={() => jump("storia")} className="mt-10 block animate-bounce text-preview-hero/80" aria-label="Scorri"><ChevronDown className="h-7 w-7" /></button>}
         </div>
       </VideoHero>
 
