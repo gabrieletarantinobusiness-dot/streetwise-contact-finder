@@ -12,9 +12,10 @@ export async function vercelRequest(path: string, init: RequestInit = {}) {
     signal: AbortSignal.timeout(120_000),
   });
   if (!response.ok) {
-    const json = await response.json().catch(() => null) as { error?: { code?: string; message?: string } } | null;
+    const json = await response.json().catch(() => null) as { error?: { code?: string; message?: string; resource?: string } } | null;
     const code = json?.error?.code?.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80) ?? "request_failed";
-    console.error("Vercel request failed", response.status, code);
+    console.error("Vercel request failed", response.status, code, path.split("?")[0]);
+    if (response.status === 403 && json?.error?.resource === "fileUpload") throw new Error("Vercel non autorizza il caricamento dei file (403). Verifica che il token e il tuo ruolo nel team consentano di creare pubblicazioni.");
     throw new Error(`Vercel ha rifiutato la richiesta (${response.status}, ${code}). Controlla il piano e i permessi del token.`);
   }
   return response;

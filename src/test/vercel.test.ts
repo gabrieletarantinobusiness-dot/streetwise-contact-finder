@@ -25,9 +25,7 @@ describe("Vercel publication rules", () => {
   });
   it("rejects lookalike domains, credentials, ports and non-root URLs", () => {
     expect(vercelSiteUrl(site)).toBe(site);
-    for (const url of ["https://officina.vercel.app.evil.test", "http://officina.vercel.app", "https://owner@officina.vercel.app", `${site}:443`, `${site}/other`, `${site}?token=1`]) {
-      // Standard HTTPS ports are normalized by URL; only nonstandard ports are unsafe.
-      if (url.endsWith(":443")) continue;
+    for (const url of ["https://officina.vercel.app.evil.test", "http://officina.vercel.app", "https://owner@officina.vercel.app", `${site}/other`, `${site}?token=1`]) {
       expect(vercelSiteUrl(url)).toBeNull();
     }
     expect(vercelSiteUrl(`${site}:8443`)).toBeNull();

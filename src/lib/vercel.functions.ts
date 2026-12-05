@@ -28,7 +28,7 @@ export const publishLeadOnVercel = createServerFn({ method: "POST" })
     const suffix = Array.from(new Uint8Array(digest).slice(0, 5), b => b.toString(16).padStart(2, "0")).join("");
     const projectName = existing?.project_name ?? `${slug}-${suffix}`;
     const lock = existing
-      ? await supabaseAdmin.from("vercel_publications").update({ state: "UPLOADING", error_message: null, updated_at: new Date().toISOString() }).eq("user_id", userId).eq("lead_id", data.leadId).eq("updated_at", existing.updated_at).select("lead_id")
+      ? await supabaseAdmin.from("vercel_publications").update({ state: "UPLOADING", deployment_id: null, url: null, error_message: null, updated_at: new Date().toISOString() }).eq("user_id", userId).eq("lead_id", data.leadId).eq("updated_at", existing.updated_at).select("lead_id")
       : await supabaseAdmin.from("vercel_publications").insert({ user_id: userId, lead_id: data.leadId, project_name: projectName }).select("lead_id");
     if (lock.error || !lock.data?.length) throw new Error("Pubblicazione già avviata: controlla lo stato tra qualche secondo.");
     try {
@@ -56,13 +56,19 @@ export const getVercelPublication = createServerFn({ method: "POST" })
     const { data: row, error } = await context.supabase.from("vercel_publications").select("*").eq("user_id", context.userId).eq("lead_id", data.leadId).maybeSingle();
     if (error) throw new Error("Impossibile leggere lo stato Vercel.");
     if (!row) return null;
-    if (!row.deployment_id || !activePublication(row.state)) return publicationSchema.parse(row);
+    if (!activePublication(row.state)) return publicationSchema.parse(row);
+    if (!row.deployment_id && Date.now() - Date.parse(row.updated_at) < 10 * 60_000) return publicationSchema.parse(row);
     const { data: access, error: accessError } = await context.supabase.from("vercel_publish_access").select("user_id").eq("user_id", context.userId).maybeSingle();
     requireVercelAccess(!accessError && !!access);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    if (!row.deployment_id) {
+      const { data: saved, error: saveError } = await supabaseAdmin.from("vercel_publications").update({ state: "ERROR", error_message: "Caricamento interrotto: puoi riprovare.", updated_at: new Date().toISOString() }).eq("user_id", context.userId).eq("lead_id", data.leadId).eq("updated_at", row.updated_at).select("*").single();
+      if (saveError) return publicationSchema.parse(row);
+      return publicationSchema.parse(saved);
+    }
     const query = row.team_id ? `?teamId=${encodeURIComponent(row.team_id)}` : "";
     const deployment = await (await vercelRequest(`/v13/deployments/${encodeURIComponent(row.deployment_id)}${query}`)).json() as DeploymentResponse;
     if (deployment.id !== row.deployment_id) throw new Error("La pubblicazione Vercel non corrisponde al lead.");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: saved, error: saveError } = await supabaseAdmin.from("vercel_publications").update(deploymentPatch(deployment)).eq("user_id", context.userId).eq("lead_id", data.leadId).eq("deployment_id", row.deployment_id).select("*").single();
     if (saveError) throw new Error("Stato Vercel non salvato.");
     return publicationSchema.parse(saved);
