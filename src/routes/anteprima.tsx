@@ -37,11 +37,45 @@ const STAFF: Record<PreviewTheme, [string, string][]> = {
   craft: [["Il titolare", "Diagnosi chiara e preventivo prima di iniziare."], ["I tecnici", "Attrezzatura moderna e lavoro pulito."], ["Accettazione", "Ti aggiorna su tempi e stato del lavoro."]],
 };
 
+/** Muted looping hero video that cannot be paused: no controls, no taps, and it restarts itself whenever the browser stops it. */
+function AlwaysOnVideo({ src, poster }: { src: string; poster: string }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    v.muted = true;
+    v.defaultMuted = true;
+    v.setAttribute("muted", "");
+    v.setAttribute("playsinline", "");
+    v.setAttribute("webkit-playsinline", "");
+    const play = () => { if (v.paused) void v.play().catch(() => undefined); };
+    play();
+    const onVisible = () => { if (!document.hidden) play(); };
+    const events = ["pause", "suspend", "stalled", "loadeddata", "canplay"] as const;
+    events.forEach((e) => v.addEventListener(e, play));
+    document.addEventListener("visibilitychange", onVisible);
+    const gestures = ["touchstart", "pointerdown", "scroll", "keydown"] as const;
+    gestures.forEach((e) => window.addEventListener(e, play, { passive: true, capture: true }));
+    const timer = window.setInterval(play, 1500);
+    return () => {
+      events.forEach((e) => v.removeEventListener(e, play));
+      document.removeEventListener("visibilitychange", onVisible);
+      gestures.forEach((e) => window.removeEventListener(e, play, { capture: true }));
+      window.clearInterval(timer);
+    };
+  }, [src]);
+  return (
+    <video ref={ref} autoPlay muted loop playsInline preload="auto" poster={poster} src={src} controls={false}
+      disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" tabIndex={-1} aria-hidden="true"
+      onContextMenu={(e) => e.preventDefault()} className="pv-always-video pointer-events-none h-full w-full select-none object-cover" />
+  );
+}
+
 /** Full-screen looping muted background; on scroll it zooms 1→1.2 and fades while the next content slides over it. */
 function VideoHero({ video, poster, photo, embedded = false, children }: { video: string; poster: string; photo?: string | undefined; embedded?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
-  const reduce = useReducedMotion();
-  const staticMotion = reduce;
+  // Scroll effects always run: the owner wants them even when the phone asks for reduced motion.
+  const staticMotion = false;
   const { scrollYProgress } = usePreviewScroll({ target: ref, offset: ["start start", "end start"] });
   const scale = useTransform(scrollYProgress, [0, 1], [1, staticMotion ? 1 : 1.2]);
   const opacity = useTransform(scrollYProgress, [0, 0.85], [1, staticMotion ? 1 : 0]);
@@ -51,7 +85,7 @@ function VideoHero({ video, poster, photo, embedded = false, children }: { video
     <section ref={ref} className={`relative isolate overflow-hidden text-preview-hero ${embedded ? "h-full min-h-full" : "h-[100svh] min-h-[560px]"}`}>
       <motion.div style={{ scale, opacity, y }} className="absolute inset-0 -z-10 will-change-transform">
         {photo ? <img src={photo} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" />
-          : <video autoPlay muted loop playsInline preload="metadata" poster={poster} src={video} className="h-full w-full object-cover" />}
+          : <AlwaysOnVideo src={video} poster={poster} />}
       </motion.div>
       <div className="pv-media-overlay absolute inset-0 -z-10" />
       <motion.div style={{ y: textY, opacity }} className={`mx-auto flex h-full max-w-6xl flex-col justify-end px-5 will-change-transform ${embedded ? "pb-10 pt-20" : "pb-24 pt-24 md:pb-20 md:pt-28"}`}>{children}</motion.div>
@@ -311,7 +345,8 @@ function HorizontalServices({ items, extra, title, theme, embedded = false }: { 
   const trackA = useRef<HTMLDivElement>(null);
   const trackB = useRef<HTMLDivElement>(null);
   const container = useContext(PreviewScrollContainer);
-  const reduce = useReducedMotion();
+  // Cards always follow the page scroll, even with reduced motion on the phone (owner's choice).
+  const reduce = false;
   const [dist, setDist] = useState({ a: 0, b: 0 });
   const [viewportHeight, setViewportHeight] = useState(706);
   useEffect(() => {

@@ -40,3 +40,4 @@
 - Preview counters are service-only; a server-keyed daily network fingerprint deduplicates openings without storing addresses, and validated owners are excluded.
 - Preview home hero is a full-screen muted looping sector video (framer-motion scroll zoom 1→1.2 + fade, content overlaps it); real listing photos replace the video. Videos are lovable-assets pointers, re-bundled to public/videos in ZIP exports. Scroll/pointer never set page-wide React state (60fps).
 - Random /p/ links recheck saved access; CRM deletion revokes atomically. Embedded previews need sign-in; ZIPs stay independent.
+- Preview hero videos use AlwaysOnVideo (anteprima.tsx): no controls/pointer events and it re-calls play() on pause, visibility or gestures, because the owner wants them never stoppable; scroll-driven service cards and hero zoom ignore prefers-reduced-motion by owner choice.

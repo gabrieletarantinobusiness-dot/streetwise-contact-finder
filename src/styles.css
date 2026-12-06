@@ -259,11 +259,9 @@ html:has(.pv-smooth) { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) {
   html:has(.pv-smooth), .pv-smooth { scroll-behavior: auto; }
   .pv-spot:hover { transform: none; }
-  .pv-service-scroll { height: auto !important; }
-  .pv-service-scroll .pv-service-pin { position: relative; height: auto; padding-block: 2.5rem; }
-  .pv-service-scroll .pv-service-track { width: 100%; transform: none !important; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; touch-action: pan-x pan-y; will-change: auto; }
-  .pv-service-scroll .pv-service-track article { scroll-snap-align: start; }
 }
+/* Hero video: never show play/pause or fullscreen controls. */
+.pv-always-video::-webkit-media-controls, .pv-always-video::-webkit-media-controls-start-playback-button, .pv-always-video::-webkit-media-controls-panel, .pv-always-video::-webkit-media-controls-play-button, .pv-always-video::-webkit-media-controls-overlay-play-button { display: none !important; appearance: none; opacity: 0; }
 
 /* Anteprima: leggera sul telefono */
 @media (max-width: 767px) {
