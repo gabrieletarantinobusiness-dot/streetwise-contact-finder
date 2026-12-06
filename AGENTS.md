@@ -35,9 +35,8 @@
 - Preview Prenota opens Cal.com only when configured; otherwise it goes straight to WhatsApp/phone. Fallback sector photos come in pairs ordered by a name hash so similar businesses differ; mobile drops blur/tilt/ken-burns for speed.
 
 - CRM outreach can send via Brevo or the connected Gmail account (provider field on sendOutreachEmail); both share the same lead-email check and daily cap in email_sends.
-- Real listing photos: Apify Google Maps searches request up to 5 images (imageUrl/imageUrls → Lead.place.photos) and OSM image tags become photos; previews always prefer real photos over sector stock.
-- Preview AI instructions are static; business facts travel as untrusted JSON, preventing them from modifying the creative brief. Optional headline/subheadline/steps preserve older cached content.
-- Preview counters are service-only; a server-keyed daily network fingerprint deduplicates openings without storing addresses, and validated owners are excluded.
-- Preview home hero is a full-screen muted looping sector video (framer-motion scroll zoom 1→1.2 + fade, content overlaps it); real listing photos replace the video. Videos are lovable-assets pointers, re-bundled to public/videos in ZIP exports. Scroll/pointer never set page-wide React state (60fps).
+- Real listing photos (Apify up to 5 → Lead.place.photos, OSM image tags) always beat sector stock in previews.
+- Preview AI instructions are static; business facts travel as untrusted JSON. Optional headline/subheadline/steps keep old cached content valid.
+- Preview counters are service-only, deduped daily by a server-keyed network fingerprint (no addresses stored), owners excluded.
+- Preview hero: full-screen muted looping sector video via AlwaysOnVideo (no controls, re-plays on pause; owner wants it unstoppable), scroll zoom+fade; real photos replace it; videos re-bundled to public/videos in ZIPs. Scroll-driven effects ignore reduced-motion (owner choice) and never set page-wide React state.
 - Random /p/ links recheck saved access; CRM deletion revokes atomically. Embedded previews need sign-in; ZIPs stay independent.
-- Preview hero videos use AlwaysOnVideo (anteprima.tsx): no controls/pointer events and it re-calls play() on pause, visibility or gestures, because the owner wants them never stoppable; scroll-driven service cards and hero zoom ignore prefers-reduced-motion by owner choice.

@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type CSSProperties, type RefObject } from "react";
 import { MapPin, Phone, Star, Clock, MessageCircle, Navigation, Check, Quote, ChevronDown, ChevronLeft, ChevronRight, Award, Heart, Sparkles, Instagram, Facebook, CalendarDays, Bot, X, Send, Menu, Users, Wrench, Hammer, Cog, Ruler, Drill, Settings, UtensilsCrossed, Pizza, ChefHat, Wine, Coffee, Soup, Scissors, Flower2, Brush, Droplet, Stethoscope, HeartPulse, Pill, Activity, Syringe, ShieldPlus, type LucideIcon } from "lucide-react";
-import { motion, useScroll, useTransform, useReducedMotion, type MotionValue } from "framer-motion";
+import { motion, useScroll, useTransform, type MotionValue } from "framer-motion";
 import useEmblaCarousel from "embla-carousel-react";
 import { Button } from "@/components/ui/button";
 import { PreviewActivation } from "@/components/PreviewActivation";
@@ -332,7 +332,7 @@ function FloatingField({ theme, p, tone = "text-background/15", glow = true }: {
   );
 }
 function FloatIcon({ Icon, l, t, depth, dir, p, tone }: { Icon: LucideIcon; l: number; t: number; depth: number; dir: number; p: MotionValue<number>; tone: string }) {
-  const reduce = useReducedMotion();
+  const reduce = false; // scroll-driven: always on (owner's choice)
   const y = useTransform(p, [0, 1], [0, reduce ? 0 : -260 * depth]);
   const x = useTransform(p, [0, 1], [0, reduce ? 0 : 90 * dir * depth]);
   const rotate = useTransform(p, [0, 1], [0, reduce ? 0 : 220 * dir]);
