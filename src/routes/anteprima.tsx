@@ -639,7 +639,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
                     <Reveal key={it.name} from="zoom" delay={i * 110}>
                       <Tilt max={10}><div className="group flex h-full gap-4 overflow-hidden rounded-2xl border bg-card p-3 shadow-card">
                         <img src={gallery[(ti + i) % gallery.length]} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-24 w-24 shrink-0 rounded-xl object-cover transition duration-700 group-hover:scale-110 group-hover:rotate-3" />
-                        <div className="flex flex-1 flex-col"><div className="flex items-start justify-between gap-2"><p className="font-semibold">{it.name}</p><span className="font-display font-bold text-primary">{it.price}</span></div><p className="mt-1 text-sm text-muted-foreground">{it.desc}</p></div>
+                        <div className="flex flex-1 flex-col"><div className="flex items-start justify-between gap-2"><p className="font-semibold">{it.name}</p><span className="pv-price font-display font-bold text-primary">{it.price}</span></div><p className="mt-1 text-sm text-muted-foreground">{it.desc}</p></div>
                       </div></Tilt>
                     </Reveal>
                   ))}
@@ -839,7 +839,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
           {(extra.menu[tabs[tab] ?? ""] ?? []).map((it, i) => (
             <div key={it.name} className="pv-flip flex items-center justify-between gap-4 rounded-2xl border bg-card p-5 transition hover:-translate-y-0.5 hover:shadow-card" style={{ animationDelay: `${i * 90}ms` }}>
               <div><p className="font-semibold">{it.name}</p><p className="text-sm text-muted-foreground">{it.desc}</p></div>
-              <span className="shrink-0 font-display text-lg font-bold text-primary">{it.price}</span>
+              <span className="pv-price shrink-0 font-display text-lg font-bold text-primary">{it.price}</span>
             </div>
           ))}
         </div>
