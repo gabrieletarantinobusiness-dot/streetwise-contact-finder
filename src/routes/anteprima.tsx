@@ -674,22 +674,18 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
         </div>
       </nav>
 
-      {/* MARQUEE */}
-      <div className="hidden overflow-hidden md:block border-y bg-muted py-4 text-foreground">
-        <div className="pv-marquee flex w-max gap-10 whitespace-nowrap font-display text-2xl font-bold">
-          {Array.from({ length: 2 }, (_, k) => (
-            <div key={k} className="flex gap-10">{[data.n, ...copy.services, data.t.split(",")[0] ?? data.t].map((t, i) => <span key={i} className="flex items-center gap-10">{t}<Sparkles className="h-5 w-5" /></span>)}</div>
-          ))}
-        </div>
-      </div>
-
       {/* TRUST BAR */}
-      <section className="border-b bg-card">
-        <div className="mx-auto grid max-w-6xl grid-cols-3 divide-x px-2 py-6 text-center md:py-10">
-          <div><p className="font-display text-3xl font-bold md:text-4xl">{data.v > 0 ? <Counter to={data.r} decimals={1} /> : "—"}</p><p className="text-xs text-muted-foreground">{data.src === "osm" ? "Voto non disponibile" : "Voto salvato"}</p></div>
-          <div><p className="font-display text-4xl font-bold">{data.v ? <Counter to={data.v} /> : "—"}</p><p className="text-xs text-muted-foreground">Recensioni</p></div>
-          <div><p className="font-display text-4xl font-bold">{photos ? <Counter to={photos.length} /> : "100%"}</p><p className="text-xs text-muted-foreground">{photos ? "Foto reali" : "Passione"}</p></div>
-        </div>
+      <section aria-label="In sintesi" className="border-b bg-card">
+        <dl className="mx-auto grid max-w-6xl grid-cols-2 gap-px bg-border md:grid-cols-4">
+          {[
+            [data.v > 0 ? `${data.r.toFixed(1)} / 5` : "Nuovo online", data.v > 0 ? `${data.v} recensioni pubbliche` : "Voto non ancora disponibile"],
+            [data.c, `a ${town}`],
+            [todayLine ? "Orari pubblicati" : "Su appuntamento", todayLine ?? "Chiama per conferma"],
+            [tel ? "Risposta diretta" : "Scrivici", data.p ?? "Dal modulo contatti"],
+          ].map(([k, v]) => (
+            <div key={k} className="bg-card px-5 py-6 md:px-8 md:py-8"><dt className="font-display text-lg font-semibold tracking-tight md:text-xl">{k}</dt><dd className="pv-price mt-1 truncate text-sm text-muted-foreground">{v}</dd></div>
+          ))}
+        </dl>
       </section>
 
       {/* STATEMENT ALLO SCROLL */}
@@ -699,25 +695,20 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       </section>
 
       {/* STORIA */}
-      <section id="storia" className="scroll-mt-16 mx-auto grid max-w-6xl items-center gap-10 px-5 py-14 md:py-24 md:grid-cols-2">
-        <Reveal from="left">
+      <section id="storia" className="scroll-mt-16 mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 md:grid-cols-[1.1fr_1fr] md:gap-16 md:py-28">
+        <Reveal from="up">
           <Eyebrow>Chi siamo</Eyebrow>
-          <h2 className="mt-2 text-3xl font-bold md:text-5xl">{data.n}: la nostra passione, ogni giorno.</h2>
-          <p className="mt-5 text-base leading-relaxed text-muted-foreground md:text-lg">{data.s ? `${data.s} ${extra.story}` : extra.story}</p>
-          <div className="mt-6 grid grid-cols-3 gap-3 text-sm">
-            {[[Award, "Qualità"], [Heart, "Passione"], [Sparkles, "Cura"]].map(([I, t], i) => {
-              const Icon = I as typeof Award;
-              return <Reveal key={t as string} from="zoom" delay={200 + i * 120}><div className="rounded-xl border bg-card p-3 text-center transition hover:-translate-y-1 hover:shadow-glow"><Icon className="pv-spin-slow mx-auto h-5 w-5 text-primary" /><p className="mt-1 font-medium">{t as string}</p></div></Reveal>;
-            })}
-          </div>
+          <h2 className="mt-3 text-balance font-display text-3xl font-semibold tracking-tight md:text-5xl">{data.n}, {data.c.toLowerCase()} a {town}.</h2>
+          <p className="mt-5 max-w-prose text-base leading-relaxed text-muted-foreground md:text-lg">{data.s ? `${data.s} ${extra.story}` : extra.story}</p>
+          <dl className="mt-8 grid gap-px overflow-hidden rounded-[var(--radius)] border bg-border text-sm sm:grid-cols-2">
+            <div className="bg-card p-4"><dt className="text-xs uppercase tracking-[0.14em] text-muted-foreground">Dove</dt><dd className="mt-1 font-medium">{data.a}</dd></div>
+            <div className="bg-card p-4"><dt className="text-xs uppercase tracking-[0.14em] text-muted-foreground">Oggi</dt><dd className="mt-1 font-medium">{todayLine ?? "Orari su richiesta"}</dd></div>
+          </dl>
         </Reveal>
-        <Reveal from="right" delay={150}>
-          <Tilt className="relative">
-            <img src={gallery[1] ?? gallery[0]} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-[4/3] w-full rounded-3xl md:aspect-[4/5] object-cover shadow-glow" />
-            <div className="pv-float absolute -bottom-5 -left-3 rounded-2xl border bg-card px-5 py-4 shadow-card">
-              <p className="font-display text-2xl font-bold">{data.n}</p><p className="text-xs text-muted-foreground">{data.c}</p>
-            </div>
-          </Tilt>
+        <Reveal from="up" delay={120}>
+          <figure className="overflow-hidden rounded-[calc(var(--radius)*1.5)] border bg-card p-2 shadow-card">
+            <img src={gallery[1] ?? gallery[0]} alt={`${data.n} a ${town}`} loading="lazy" referrerPolicy="no-referrer" className="aspect-[4/3] w-full rounded-[var(--radius)] object-cover md:aspect-[4/5]" />
+          </figure>
         </Reveal>
       </section>
 
@@ -729,23 +720,6 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
           {photos && <p className="mt-6 text-center text-xs text-muted-foreground">Foto salvate dell’attività</p>}
         </section>
       )}
-
-      {/* STAFF */}
-      <section id="staff" className="mx-auto max-w-6xl scroll-mt-16 px-5 py-14 md:py-24">
-        <Reveal><Eyebrow>Lo staff</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">Le persone di {data.n}</h2></Reveal>
-        <div className="mt-8 grid gap-3 md:mt-10 md:grid-cols-3 md:gap-5">
-          {STAFF[theme].map(([role, text], i) => (
-            <Reveal key={role} delay={i * 120} from="up">
-              <Tilt max={10} className="pv-glass flex h-full items-center gap-4 rounded-[var(--radius)] p-4 text-left md:block md:p-7 md:text-center">
-                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-primary/12 text-primary md:mx-auto md:h-20 md:w-20"><Users className="h-6 w-6 md:h-8 md:w-8" /></span>
-                <span className="min-w-0"><p className="font-display text-lg font-semibold md:mt-5 md:text-xl">{role}</p>
-                <p className="mt-1 text-sm md:mt-2 text-muted-foreground">{text}</p></span>
-              </Tilt>
-            </Reveal>
-          ))}
-        </div>
-        <p className="mt-6 text-center text-xs text-muted-foreground">Nomi e foto del team li inseriamo insieme a te.</p>
-      </section>
 
       {/* LOST REVENUE PITCH */}
       <section aria-label="Clienti persi senza sito" className="relative bg-muted/60 px-3 py-16 md:px-6 md:py-20">
@@ -773,20 +747,24 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
 
 
       {/* SERVIZI */}
-      <section id="servizi" className="scroll-mt-16 bg-muted/40 px-5 py-14 md:py-24">
-        <div className="mx-auto max-w-6xl">
-          <Reveal><Eyebrow>Servizi</Eyebrow><h2 className="mt-2 max-w-2xl text-3xl font-bold md:text-4xl">Cosa puoi trovare da {data.n}.</h2></Reveal>
-          <div className={design.services === "bento" ? "mt-10 grid gap-3 md:auto-rows-[minmax(11rem,auto)] md:gap-5 md:grid-cols-4" : design.services === "rows" ? "mt-10 border-t" : "mt-8 grid gap-3 md:mt-10 md:grid-cols-3 md:gap-5"}>
+      <section id="servizi" className="scroll-mt-16 px-5 py-16 md:py-28">
+        <div className="mx-auto grid max-w-6xl gap-10 md:grid-cols-[0.8fr_1.2fr] md:gap-16">
+          <Reveal className="md:sticky md:top-24 md:self-start"><Eyebrow>Servizi</Eyebrow><h2 className="mt-3 text-balance font-display text-3xl font-semibold tracking-tight md:text-5xl">Cosa facciamo, senza giri di parole.</h2><p className="mt-4 text-muted-foreground">Scegli quello che ti serve e scrivici: ti rispondiamo noi, direttamente.</p></Reveal>
+          <ol className={design.services === "bento" ? "grid gap-3 sm:grid-cols-2" : "divide-y border-y"}>
             {copy.services.map((s, i) => (
-              <Reveal key={s} delay={i * 140} from={design.services === "rows" ? "left" : "zoom"} className={design.services === "bento" ? i === 0 ? "md:col-span-2 md:row-span-2" : "md:col-span-2" : ""}>
-                <Tilt className={design.services === "rows" ? "pv-service-row flex h-full items-center justify-between gap-5 border-b px-2 py-8" : "pv-glass h-full rounded-[var(--radius)] p-5 md:p-7"}>
-                  <span className={`font-display font-bold text-primary/30 ${design.services === "rows" ? "text-2xl" : "text-4xl md:text-6xl"}`}>0{i + 1}</span>
-                  <h3 className={`flex items-center gap-2 font-semibold ${design.services === "rows" ? "flex-1 text-xl md:text-4xl" : "mt-3 text-lg md:mt-6 md:text-xl"}`}>{design.services !== "rows" && <Check className="h-5 w-5 shrink-0 text-primary" />}{s}</h3>
-                  {design.services === "rows" && <Check className="h-7 w-7 shrink-0 text-primary" />}
-                </Tilt>
-              </Reveal>
+              <li key={s} className={design.services === "bento" ? "rounded-[var(--radius)] border bg-card p-5 md:p-6" : "grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 py-6 md:py-8"}>
+                <Reveal delay={i * 80} from="up">
+                  <div className={design.services === "bento" ? "" : "contents"}>
+                    <span className="pv-price font-display text-sm font-semibold text-primary">{String(i + 1).padStart(2, "0")}</span>
+                    <div className={design.services === "bento" ? "mt-4" : "min-w-0"}>
+                      <h3 className="font-display text-lg font-semibold tracking-tight md:text-2xl">{s}</h3>
+                      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{SERVICE_TEXT[theme][i % 4]}</p>
+                    </div>
+                  </div>
+                </Reveal>
+              </li>
             ))}
-          </div>
+          </ol>
         </div>
       </section>
 
@@ -812,18 +790,18 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       )}
 
       {/* PUNTI DI FORZA */}
-      <section aria-label="Punti di forza" className="mx-auto max-w-6xl px-5 pt-12 md:pt-20">
-        <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+      <section aria-label="Punti di forza" className="mx-auto max-w-6xl px-5 pt-14 md:pt-24">
+        <ul className="grid grid-cols-1 gap-px overflow-hidden rounded-[var(--radius)] border bg-border sm:grid-cols-2 lg:grid-cols-4">
           {perks.map((k, i) => (
-            <Reveal key={k.title} delay={i * 110} from="up">
-              <Spot className="pv-glass h-full rounded-[var(--radius)] p-4 md:p-6">
-                <span className="grid h-11 w-11 place-items-center rounded-2xl bg-primary/12 text-primary">{[<Award key="a" className="h-5 w-5" />, <Heart key="h" className="h-5 w-5" />, <Clock key="c" className="h-5 w-5" />, <Sparkles key="s" className="h-5 w-5" />][i % 4]}</span>
-                <p className="mt-3 font-display text-base font-semibold md:mt-4 md:text-lg">{k.title}</p>
-                <p className="mt-1 text-sm text-muted-foreground">{k.text}</p>
-              </Spot>
-            </Reveal>
+            <li key={k.title} className="bg-card p-5 md:p-7">
+              <Reveal delay={i * 90} from="up">
+                <Check className="h-5 w-5 text-primary" />
+                <p className="mt-4 font-display text-base font-semibold tracking-tight md:text-lg">{k.title}</p>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{k.text}</p>
+              </Reveal>
+            </li>
           ))}
-        </div>
+        </ul>
       </section>
 
       {/* MENU */}
@@ -832,12 +810,12 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
         <div className="mt-8 flex justify-center gap-2 overflow-x-auto">
           {tabs.map((t, i) => (
             <button key={t} onClick={() => setTab(i)}
-              className={`rounded-full border px-5 py-2 text-sm font-medium transition duration-300 ${tab === i ? "scale-110 border-primary bg-primary text-primary-foreground shadow-glow" : "bg-card hover:scale-105"}`}>{t}</button>
+              className={`rounded-full border px-5 py-2 text-sm font-medium transition duration-300 ${tab === i ? "border-foreground bg-foreground text-background" : "bg-card hover:border-foreground/40"}`}>{t}</button>
           ))}
         </div>
-        <div key={tab} className="mt-8 grid gap-3">
+        <div key={tab} className="mt-8 border-t">
           {(extra.menu[tabs[tab] ?? ""] ?? []).map((it, i) => (
-            <div key={it.name} className="pv-flip flex items-center justify-between gap-4 rounded-2xl border bg-card p-5 transition hover:-translate-y-0.5 hover:shadow-card" style={{ animationDelay: `${i * 90}ms` }}>
+            <div key={it.name} className="pv-flip flex items-baseline justify-between gap-4 border-b py-4" style={{ animationDelay: `${i * 90}ms` }}>
               <div><p className="font-semibold">{it.name}</p><p className="text-sm text-muted-foreground">{it.desc}</p></div>
               <span className="pv-price shrink-0 font-display text-lg font-bold text-primary">{it.price}</span>
             </div>
@@ -846,22 +824,20 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       </section>
 
       {/* RECENSIONI */}
-      <section id="recensioni" className="overflow-hidden bg-muted/40 py-14 md:py-24">
-        <Reveal className="px-5 text-center">
-          <Eyebrow>Recensioni</Eyebrow>
-          <h2 className="mt-2 text-3xl font-bold md:text-5xl">Le ragioni per scegliere {data.n}</h2>
-        </Reveal>
-        <div className="mx-auto mt-12 grid max-w-6xl gap-5 px-5 md:grid-cols-3">
-          {proof.map((r, i) => (
-            <Reveal key={i} delay={i * 120} from="zoom" className={i === 0 ? "md:col-span-2" : ""}>
-              <Spot className="pv-glass h-full rounded-3xl p-6 transition hover:-translate-y-1">
-                <Quote className="h-6 w-6 text-primary/50" />
-                <p className="mt-3 font-display text-lg font-semibold">{r.title}</p>
-                <p className="mt-1 line-clamp-5 whitespace-pre-line text-sm text-muted-foreground">{r.text}</p>
-                {r.r ? <div className="mt-3"><Stars r={r.r} /></div> : null}
-              </Spot>
-            </Reveal>
-          ))}
+      <section id="recensioni" className="bg-muted/50 px-5 py-16 md:py-28">
+        <div className="mx-auto max-w-6xl">
+          <Reveal><Eyebrow>{proof.some((r) => r.r) ? "Recensioni" : "Perché sceglierci"}</Eyebrow><h2 className="mt-3 max-w-2xl text-balance font-display text-3xl font-semibold tracking-tight md:text-5xl">Le ragioni per scegliere {data.n}</h2></Reveal>
+          <div className="mt-10 grid gap-3 md:grid-cols-3 md:gap-4">
+            {proof.map((r, i) => (
+              <Reveal key={i} delay={i * 90} from="up" className={i === 0 ? "md:col-span-2" : ""}>
+                <figure className="h-full rounded-[var(--radius)] border bg-card p-6 md:p-8">
+                  {r.r ? <Stars r={r.r} /> : <Quote className="h-5 w-5 text-primary" />}
+                  <blockquote className={`mt-4 whitespace-pre-line text-muted-foreground ${i === 0 ? "text-base md:text-lg" : "text-sm"} line-clamp-6`}>{r.text}</blockquote>
+                  <figcaption className="mt-4 font-display font-semibold">{r.title}</figcaption>
+                </figure>
+              </Reveal>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -875,14 +851,14 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       {data.h?.length ? (
         <section className="mx-auto max-w-3xl px-5 py-14 md:py-24">
           <Reveal className="text-center"><Eyebrow>Orari</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">Quando trovarci</h2></Reveal>
-          <div className="mt-10 grid gap-2">
+          <div className="mt-10 border-t">
             {data.h.map((line, i) => {
               const isToday = !!today && line.toLowerCase().startsWith(today);
               const [day, ...rest] = line.split(": ");
               return (
                 <Reveal key={line} from={i % 2 ? "right" : "left"} delay={i * 70}>
-                  <div className={`flex items-center justify-between rounded-2xl border px-5 py-3 transition ${isToday ? "scale-[1.02] border-primary bg-primary text-primary-foreground shadow-glow" : "bg-card"}`}>
-                    <span className="font-semibold capitalize">{day}</span><span className="text-sm">{rest.join(": ")}</span>
+                  <div className={`flex items-center justify-between gap-4 border-b px-1 py-3.5 ${isToday ? "font-semibold text-primary" : ""}`}>
+                    <span className="capitalize">{day}{isToday ? " · oggi" : ""}</span><span className="pv-price text-sm">{rest.join(": ")}</span>
                   </div>
                 </Reveal>
               );
@@ -894,11 +870,11 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       {/* FAQ */}
       <section className="mx-auto max-w-3xl px-5 py-12 md:py-20">
         <Reveal className="text-center"><Eyebrow>Domande frequenti</Eyebrow><h2 className="mt-2 text-3xl font-bold">Hai qualche dubbio?</h2></Reveal>
-        <div className="mt-8 grid gap-3">
+        <div className="mt-8 border-t">
           {extra.faq.map(([q, a], i) => (
             <Reveal key={q} delay={i * 90}>
-              <button onClick={() => setFaq(faq === i ? null : i)} className="w-full rounded-2xl border bg-card p-5 text-left transition hover:shadow-card">
-                <span className="flex items-center justify-between font-semibold">{q}<ChevronDown className={`h-5 w-5 transition-transform duration-500 ${faq === i ? "rotate-180" : ""}`} /></span>
+              <button onClick={() => setFaq(faq === i ? null : i)} aria-expanded={faq === i} className="w-full border-b py-5 text-left">
+                <span className="flex items-center justify-between gap-4 font-display text-lg font-semibold tracking-tight">{q}<ChevronDown className={`h-5 w-5 transition-transform duration-500 ${faq === i ? "rotate-180" : ""}`} /></span>
                 <span className={`grid transition-all duration-500 ${faq === i ? "mt-2 grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}><span className="overflow-hidden text-sm text-muted-foreground">{a}</span></span>
               </button>
             </Reveal>
@@ -922,7 +898,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
               </div>
             </div>
             {wa && (
-              <form className="pv-glass mt-8 grid gap-3 rounded-[var(--radius)] p-5" onSubmit={(e) => { e.preventDefault(); window.open(`${wa}?text=${encodeURIComponent(reqText)}`, "_blank", "noopener"); }}>
+              <form className="mt-8 grid gap-3 rounded-[var(--radius)] border bg-card p-5" onSubmit={(e) => { e.preventDefault(); window.open(`${wa}?text=${encodeURIComponent(reqText)}`, "_blank", "noopener"); }}>
                 <p className="font-display text-lg font-semibold">Richiesta rapida</p>
                 <input required value={req.name} onChange={(e) => setReq({ ...req, name: e.target.value })} placeholder="Il tuo nome" aria-label="Il tuo nome" className="rounded-xl border bg-background/70 px-4 py-2.5 text-sm outline-hidden transition focus:border-primary focus:ring-2 focus:ring-primary/30" />
                 <input value={req.when} onChange={(e) => setReq({ ...req, when: e.target.value })} placeholder={theme === "food" ? "Quando? es. sabato sera, 4 persone" : "Quando ti farebbe comodo?"} aria-label="Quando" className="rounded-xl border bg-background/70 px-4 py-2.5 text-sm outline-hidden transition focus:border-primary focus:ring-2 focus:ring-primary/30" />
@@ -932,9 +908,9 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
             )}
           </Reveal>
           <Reveal from="right" delay={150}>
-            <Tilt max={6} className="overflow-hidden rounded-3xl border shadow-card">
-              <iframe title="Mappa" src={mapSrc} className="h-80 w-full" loading="lazy" />
-            </Tilt>
+            <div className="overflow-hidden rounded-[var(--radius)] border bg-card p-2">
+              <iframe title="Mappa" src={mapSrc} className="h-80 w-full rounded-[calc(var(--radius)*0.75)]" loading="lazy" />
+            </div>
           </Reveal>
         </div>
       </section>
@@ -943,15 +919,17 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       </div>)}
 
       {/* CTA */}
-      <section className="relative isolate overflow-hidden px-5 py-16 md:py-28 text-center text-preview-hero">
-        <img src={gallery[gallery.length - 1]} alt="" loading="lazy" referrerPolicy="no-referrer" className="pv-kenburns absolute inset-0 -z-10 h-full w-full object-cover" />
-        <div className="absolute inset-0 -z-10 bg-preview-shade/75" />
-        <Reveal from="zoom">
-          <h2 className="mx-auto max-w-2xl font-display text-4xl font-bold md:text-6xl">{copy.cta}</h2>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            {wa && <Button asChild size="lg" variant="whatsapp" className="pv-shine pv-pulse"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle />Scrivici su WhatsApp</a></Button>}
-            {tel && <Button asChild size="lg" variant="secondary"><a href={`tel:${tel}`}><Phone />Chiama ora</a></Button>}
+      <section className="px-5 py-16 md:py-24">
+        <Reveal className="mx-auto grid max-w-6xl items-center gap-8 overflow-hidden rounded-[calc(var(--radius)*1.5)] border bg-card p-6 md:grid-cols-[1.2fr_1fr] md:p-12">
+          <div>
+            <Eyebrow>{data.n}</Eyebrow>
+            <h2 className="mt-3 text-balance font-display text-3xl font-semibold tracking-tight md:text-5xl">{copy.cta}</h2>
+            <div className="mt-8 flex flex-wrap gap-3">
+              {wa && <Button asChild size="lg" variant="whatsapp"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle />Scrivici su WhatsApp</a></Button>}
+              {tel && <Button asChild size="lg" variant="outline"><a href={`tel:${tel}`}><Phone />Chiama ora</a></Button>}
+            </div>
           </div>
+          <img src={gallery[gallery.length - 1]} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-[4/3] w-full rounded-[var(--radius)] object-cover" />
         </Reveal>
       </section>
       {/* DEMO ACTIVATION CONTROL */}
