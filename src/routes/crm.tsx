@@ -29,7 +29,7 @@ import { emailsSentToday, recordEmailsSent, remainingEmailsToday } from '@/lib/e
 import { outreachPayload } from '@/lib/outreach-payload';
 import { fetchPlaceDetails } from '@/lib/place-details.functions';
 import { generateSiteContent } from '@/lib/ai-content.functions';
-import { fetchStockMedia } from '@/lib/pexels.functions';
+import { fetchStockMedia } from '@/lib/stock.functions';
 import { findLeadEmailsFree } from '@/lib/free-emails.functions';
 import { EMAIL_LOOKUP_DAILY_LIMIT, emailLookupsToday, remainingEmailLookupsToday } from '@/lib/email-scan-quota';
 import { discoverLeadEmailAutomatically } from '@/lib/auto-email';

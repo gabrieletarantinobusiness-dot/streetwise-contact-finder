@@ -938,7 +938,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       {/* END DEMO ACTIVATION CONTROL */}
       <footer className="relative z-10 py-8 text-center text-xs text-muted-foreground">© {data.n} · {data.t}
         {!photos && data.sx && (data.sx.photos.length > 0 || data.sx.video) && (
-          <span className="mt-2 block">Foto e video da <a href="https://www.pexels.com" target="_blank" rel="noreferrer" className="underline underline-offset-2">Pexels</a>{" — "}
+          <span className="mt-2 block">Foto e video da <a href="https://pixabay.com" target="_blank" rel="noreferrer" className="underline underline-offset-2">Pixabay</a>{" — "}
             {Array.from(new Map([...(data.sx.video ? [data.sx.video] : []), ...data.sx.photos].map((m) => [m.by, m])).values()).slice(0, 6).map((m, i) => (
               <span key={m.by}>{i ? ", " : ""}<a href={m.url} target="_blank" rel="noreferrer" className="hover:underline">{m.by}</a></span>
             ))}</span>

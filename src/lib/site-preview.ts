@@ -2,10 +2,10 @@ import type { Lead } from "./leads-data";
 import { aiContentSchema, type AiContent } from "./ai-content";
 import { parseCustomization, type PreviewCustomization } from "./preview-custom";
 
-/** Free Pexels stock media for a sector (licence: free use, credit shown in the footer). */
+/** Free Pixabay stock media for a sector, copied once into our storage (Pixabay forbids permanent hotlinking); credit in the footer. */
 export interface StockMedia {
   q: string; // search used
-  photos: { src: string; by: string; url: string }[]; // url = photo page on Pexels
+  photos: { src: string; by: string; url: string }[]; // url = page on Pixabay
   video?: { src: string; poster: string; by: string; url: string };
 }
 
@@ -29,7 +29,7 @@ export interface PreviewData {
   ig?: string;
   fb?: string;
   ai?: AiContent; // tailored texts
-  sx?: StockMedia; // Pexels stock photos/video when there are no real photos
+  sx?: StockMedia; // Pixabay stock photos/video when there are no real photos
   custom?: PreviewCustomization; // manual Studio presentation overrides
 }
 

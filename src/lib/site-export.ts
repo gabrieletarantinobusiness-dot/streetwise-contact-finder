@@ -7,6 +7,7 @@ import engineSrc from "@/lib/site-engine.ts?raw";
 import buttonSrc from "@/components/ui/button.tsx?raw";
 import utilsSrc from "@/lib/utils.ts?raw";
 import stylesSrc from "@/styles.css?raw";
+import { decodePreview, encodePreview } from "@/lib/site-preview";
 import food from "@/assets/preview-food.jpg?url";
 import beauty from "@/assets/preview-beauty.jpg?url";
 import health from "@/assets/preview-health.jpg?url";
@@ -50,6 +51,21 @@ export async function buildSiteZip(name: string, encoded: string): Promise<{ blo
 }
 
 /** The server uses the same independent site files, never client-supplied code. */
+/** Copies Pixabay stock files into public/stock so the exported site never hotlinks them. */
+async function bundleStock(zip: JSZip, encoded: string): Promise<string> {
+  const d = decodePreview(encoded);
+  if (!d?.sx) return encoded;
+  const get = async (url: string, file: string) => {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error("Una foto o un video del sito non è disponibile. Riprova.");
+    zip.file(`public/stock/${file}`, await r.arrayBuffer());
+    return `/stock/${file}`;
+  };
+  const photos = await Promise.all(d.sx.photos.map(async (p, i) => ({ ...p, src: await get(p.src, `p${i}.jpg`) })));
+  const video = d.sx.video ? { ...d.sx.video, src: await get(d.sx.video.src, "hero.mp4"), poster: d.sx.video.poster ? await get(d.sx.video.poster, "hero.jpg") : "" } : undefined;
+  return encodePreview({ ...d, sx: { ...d.sx, photos, ...(video ? { video } : {}) } });
+}
+
 export async function buildSiteArchive(name: string, encoded: string, assetOrigin?: string): Promise<JSZip> {
   const zip = new JSZip();
   const s = slug(name);
@@ -64,6 +80,7 @@ export async function buildSiteArchive(name: string, encoded: string, assetOrigi
   zip.file("index.html", `<!doctype html>\n<html lang="it">\n  <head>\n    <meta charset="UTF-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n    <title>${name.replace(/</g, "")}</title>\n    <link rel="preconnect" href="https://fonts.googleapis.com" />\n    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700&family=Sora:wght@500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" />\n  </head>\n  <body>\n    <div id="root"></div>\n    <script type="module" src="/src/main.tsx"></script>\n  </body>\n</html>\n`);
   zip.file("README.md", `# ${name}\n\nSito vetrina esportato da LeadHunter.\n\nI dati dell'attività sono in \`src/data.ts\`. Menu, prezzi, storia e FAQ sono contenuti di esempio da sostituire con quelli reali.\n\nPrenotazioni Cal.com e chat Typebot: imposta \`calLink\` e \`typebotId\` in \`src/lib/site-engine.ts\`. Build statico (\`npm run build\` → \`dist/\`) pronto per Netlify o Cloudflare Pages.\n\n\`\`\`\nnpm install\nnpm run dev\n\`\`\`\n`);
    zip.file("src/main.tsx", `import { StrictMode } from "react";\nimport { createRoot } from "react-dom/client";\nimport "./styles.css";\nimport PreviewPage from "./PreviewPage";\n\nconst root = document.getElementById("root");\nif (root) createRoot(root).render(<StrictMode><PreviewPage /></StrictMode>);\n`);
+  encoded = await bundleStock(zip, encoded);
   zip.file("src/data.ts", `/** Dati codificati dell'attività (decodificati da decodePreview). */\nexport const PREVIEW_DATA = ${JSON.stringify(encoded)};\n`);
   zip.file("src/router.tsx", `import { useEffect, useState } from "react";\nimport { PREVIEW_DATA } from "./data";\n\ntype Pg = "storia" | "menu" | undefined;\nconst read = (): Pg => { const h = window.location.hash.replace("#/", ""); return h === "storia" || h === "menu" ? h : undefined; };\n\n/** Pagine via hash (#/storia, #/menu): funziona su qualsiasi hosting statico. */\nexport function usePreviewRoute() {\n  const [pg, setPg] = useState<Pg>(read);\n  useEffect(() => { const on = () => setPg(read()); window.addEventListener("hashchange", on); return () => window.removeEventListener("hashchange", on); }, []);\n  return { d: PREVIEW_DATA, pg };\n}\n\nexport function useNavigate() {\n  return (o: { search: { pg?: Pg } }) => { window.location.hash = o.search.pg ? "/" + o.search.pg : "/"; return new Promise<void>((r) => setTimeout(r, 30)); };\n}\n`);
   zip.file("src/PreviewPage.tsx", standalonePage(pageSrc));

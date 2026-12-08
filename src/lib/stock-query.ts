@@ -1,4 +1,4 @@
-/** Maps an Italian business category to an English Pexels search (Pexels works best in English). */
+/** Maps an Italian business category to an English stock search (Pixabay works best in English). */
 const QUERIES: [RegExp, string][] = [
   [/pizz/i, "pizza oven"], [/sushi|giappon/i, "sushi"], [/gelat/i, "gelato"], [/pasticc|panific|forno|panett/i, "bakery pastry"],
   [/bar\b|caff/i, "coffee shop barista"], [/pub\b|birr/i, "craft beer pub"], [/enotec|vino|wine/i, "wine bar"],
@@ -10,6 +10,6 @@ const QUERIES: [RegExp, string][] = [
   [/falegn|legno/i, "carpenter woodwork"], [/edil|muratore|costruz/i, "construction worker"], [/fior/i, "florist flowers"],
   [/pulizi/i, "cleaning service"], [/imbianc|pittur/i, "house painter"], [/fabbr/i, "locksmith metal work"],
 ];
-export function pexelsQuery(category: string): string {
+export function stockQuery(category: string): string {
   return QUERIES.find(([re]) => re.test(category))?.[1] ?? (category.trim().slice(0, 60) || "local shop");
 }

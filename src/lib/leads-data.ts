@@ -66,7 +66,7 @@ export interface Lead {
   place?: PlaceDetails;
   // AI-written menu, services, story and FAQ for the site preview (generated once, cached).
   aiContent?: AiContent;
-  // Free Pexels sector photos/video for the preview (fetched once on an explicit click, cached).
+  // Free Pixabay sector photos/video for the preview (fetched once on an explicit click, cached).
   stock?: import("./site-preview").StockMedia;
   // Manual Studio overrides: style, contacts, booking and optional custom gallery.
   customPreview?: PreviewCustomization;
