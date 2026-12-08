@@ -2,6 +2,13 @@ import type { Lead } from "./leads-data";
 import { aiContentSchema, type AiContent } from "./ai-content";
 import { parseCustomization, type PreviewCustomization } from "./preview-custom";
 
+/** Free Pexels stock media for a sector (licence: free use, credit shown in the footer). */
+export interface StockMedia {
+  q: string; // search used
+  photos: { src: string; by: string; url: string }[]; // url = photo page on Pexels
+  video?: { src: string; poster: string; by: string; url: string };
+}
+
 /** Minimal business data embedded in the shareable preview link (no server storage, zero cost). */
 export interface PreviewData {
   src?: "osm";
@@ -22,6 +29,7 @@ export interface PreviewData {
   ig?: string;
   fb?: string;
   ai?: AiContent; // tailored texts
+  sx?: StockMedia; // Pexels stock photos/video when there are no real photos
   custom?: PreviewCustomization; // manual Studio presentation overrides
 }
 
@@ -40,6 +48,7 @@ export function previewFromLead(l: Lead): PreviewData {
     ...(l.facebook ? { fb: l.facebook } : {}),
     ...(aiContentSchema.safeParse(l.aiContent).success ? { ai: l.aiContent } : {}),
     ...(custom ? { custom } : {}),
+    ...(l.stock?.photos?.length || l.stock?.video ? { sx: l.stock } : {}),
   };
   if (custom?.phone !== undefined) {
     if (custom.phone.trim()) data.p = custom.phone;

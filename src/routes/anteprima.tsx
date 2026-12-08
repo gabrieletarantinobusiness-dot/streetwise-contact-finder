@@ -507,7 +507,8 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
   const extra = ai ? { story: ai.story, menuTitle: ai.menuTitle, menu: Object.fromEntries(ai.menu.map((s) => [s.title, s.items])), faq: ai.faq.map((f) => [f.q, f.a] as [string, string]) } : EXTRA[theme];
   const story: [string, string][] = ai ? ai.timeline.map((s) => [s.title, s.text]) : STORY[theme];
   const nameHash = Array.from(data.n).reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
-  const gallery = photos ?? (nameHash % 2 ? [...IMAGES[theme]].reverse() : IMAGES[theme]);
+  const stockPhotos = data.sx?.photos?.length ? data.sx.photos.map((p) => p.src) : null;
+  const gallery = photos ?? stockPhotos ?? (nameHash % 2 ? [...IMAGES[theme]].reverse() : IMAGES[theme]);
   const proof = socialProof(data);
   const cal = calUrl(data.custom?.calLink ?? ENGINE.calLink);
   const bot = typebotUrl(data.custom?.typebotId ?? ENGINE.typebotId);
@@ -651,7 +652,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
         </div>
       ) : (<div key="home" className={`pv-page-in ${embedded ? "h-full" : ""}`}>
       {/* HERO: video a schermo intero con zoom e dissolvenza allo scroll */}
-      <VideoHero video={VIDEOS[theme]} poster={gallery[0]!} photo={photos?.[0]} embedded={embedded}>
+      <VideoHero video={data.sx?.video?.src ?? VIDEOS[theme]} poster={data.sx?.video?.poster || gallery[0]!} photo={photos?.[0]} embedded={embedded}>
         <div className={`pv-media-copy ${design.hero === "poster" ? "text-center [&>*]:mx-auto" : ""}`}>
           <span className="pv-drop block w-fit rounded-full border bg-card/80 px-3 py-1 text-xs font-medium uppercase tracking-[0.2em] text-card-foreground">{data.c} · {data.t}</span>
           <h1 className="mt-4 max-w-4xl font-display text-[2.6rem] font-bold leading-[0.95] tracking-tight sm:text-6xl md:text-8xl"><SplitTitle text={data.n} /></h1>
@@ -935,7 +936,14 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       {/* DEMO ACTIVATION CONTROL */}
       <PreviewActivation name={data.n} />
       {/* END DEMO ACTIVATION CONTROL */}
-      <footer className="relative z-10 py-8 text-center text-xs text-muted-foreground">© {data.n} · {data.t}</footer>
+      <footer className="relative z-10 py-8 text-center text-xs text-muted-foreground">© {data.n} · {data.t}
+        {!photos && data.sx && (data.sx.photos.length > 0 || data.sx.video) && (
+          <span className="mt-2 block">Foto e video da <a href="https://www.pexels.com" target="_blank" rel="noreferrer" className="underline underline-offset-2">Pexels</a>{" — "}
+            {Array.from(new Map([...(data.sx.video ? [data.sx.video] : []), ...data.sx.photos].map((m) => [m.by, m])).values()).slice(0, 6).map((m, i) => (
+              <span key={m.by}>{i ? ", " : ""}<a href={m.url} target="_blank" rel="noreferrer" className="hover:underline">{m.by}</a></span>
+            ))}</span>
+        )}
+      </footer>
 
 
       {/* PRENOTAZIONE (Cal.com) */}

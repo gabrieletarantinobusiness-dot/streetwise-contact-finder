@@ -29,6 +29,7 @@ import { emailsSentToday, recordEmailsSent, remainingEmailsToday } from '@/lib/e
 import { outreachPayload } from '@/lib/outreach-payload';
 import { fetchPlaceDetails } from '@/lib/place-details.functions';
 import { generateSiteContent } from '@/lib/ai-content.functions';
+import { fetchStockMedia } from '@/lib/pexels.functions';
 import { findLeadEmailsFree } from '@/lib/free-emails.functions';
 import { EMAIL_LOOKUP_DAILY_LIMIT, emailLookupsToday, remainingEmailLookupsToday } from '@/lib/email-scan-quota';
 import { discoverLeadEmailAutomatically } from '@/lib/auto-email';
@@ -482,10 +483,12 @@ function PreviewButton({ lead, label = "Anteprima sito" }: { lead: CrmLead; labe
   const { user } = useSearchAuth();
   const load = useServerFn(fetchPlaceDetails);
   const write = useServerFn(generateSiteContent);
+  const stock = useServerFn(fetchStockMedia);
   const [busy, setBusy] = useState(false);
   const href = user ? previewLink(lead, user.id) : `/anteprima?d=${encodePreview(previewFromLead(lead))}`;
   const needsPlace = !lead.place && !!lead.osmId;
-  const needsData = !!user && (needsPlace || !lead.aiContent);
+  const needsStock = !lead.stock && !lead.place?.photos?.length;
+  const needsData = !!user && (needsPlace || !lead.aiContent || needsStock);
   const onClick = async (e: React.MouseEvent) => {
     if (busy) { e.preventDefault(); return; }
     // Texts already written: open the short link at once (phones block delayed tabs) and refresh it in background.
@@ -494,10 +497,12 @@ function PreviewButton({ lead, label = "Anteprima sito" }: { lead: CrmLead; labe
     const win = window.open("about:blank", "_blank");
     setBusy(true);
     const patch: Partial<Lead> = {};
-    const [place, ai] = await Promise.allSettled([
+    const [place, ai, sx] = await Promise.allSettled([
       needsPlace && lead.osmId ? load({ data: { placeId: lead.osmId } }) : Promise.resolve(null),
       lead.aiContent || !user ? Promise.resolve(null) : write({ data: { name: lead.name, category: lead.category, city: (lead.city || "").split(",")[0] || lead.city, ...(lead.address ? { address: lead.address } : {}) } }),
+      needsStock ? stock({ data: { category: lead.category } }) : Promise.resolve(null),
     ]);
+    if (sx.status === "fulfilled" && sx.value?.media) patch.stock = sx.value.media;
     if (place.status === "fulfilled" && place.value) patch.place = place.value;
     else if (place.status === "rejected") toast.error("Dettagli OpenStreetMap non disponibili");
     if (ai.status === "fulfilled" && ai.value?.content) patch.aiContent = ai.value.content;
