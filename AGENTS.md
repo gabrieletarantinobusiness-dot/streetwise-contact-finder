@@ -40,4 +40,4 @@
 - Preview counters are service-only, deduped daily by a server-keyed network fingerprint (no addresses stored), owners excluded.
 - Preview hero: full-screen muted looping sector video via AlwaysOnVideo (no controls, re-plays on pause; owner wants it unstoppable), scroll zoom+fade; real photos replace it; videos re-bundled to public/videos in ZIPs. Scroll-driven effects ignore reduced-motion (owner choice) and never set page-wide React state.
 - Random /p/ links recheck saved access; CRM deletion revokes atomically. Embedded previews need sign-in; ZIPs stay independent.
-- Preview stock media comes from Pixabay (stock.server.ts): fetched once per sector on an explicit preview click, copied into the private `stock-media` bucket (signed URLs) because Pixabay forbids permanent hotlinking, credited in the footer, and bundled as files under public/stock in ZIPs; real listing photos always win.
+- Pixabay stock (stock.server.ts): once per sector on click, copied to private `stock-media` bucket (no hotlinking allowed), credited, bundled in ZIPs.

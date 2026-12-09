@@ -282,3 +282,10 @@ html:has(.pv-smooth) { scroll-behavior: smooth; }
 .pv-glass-bg :where(a, button, input, textarea, select, [tabindex]):focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 0.5rem; }
 .pv-glass-bg :where(a, button) { -webkit-tap-highlight-color: transparent; }
 .pv-glass-bg .pv-price { font-variant-numeric: tabular-nums; }
+
+/* Pill hero (MotionSites Wild Pill): the window opens from a hairline, the words slide in. */
+@keyframes pv-pill-open { 0% { clip-path: inset(49% 50% round 999px); } 25% { clip-path: inset(0 49% round 999px); } 100% { clip-path: inset(0 0 round 999px); } }
+@keyframes pv-pill-word { from { opacity: 0; transform: translateY(0.25em); } to { opacity: 1; transform: none; } }
+.pv-pill-window { animation: pv-pill-open 2.1s cubic-bezier(.4,0,.2,1) both; }
+.pv-pill-word { animation: pv-pill-word 1.2s cubic-bezier(.2,.8,.2,1) .5s both; }
+.pv-pill-lines { color: var(--muted-foreground); opacity: .18; }

@@ -24,6 +24,13 @@ import beautyVideo from "@/assets/preview-beauty.mp4.asset.json";
 import healthVideo from "@/assets/preview-health.mp4.asset.json";
 import craftVideo from "@/assets/preview-craft.mp4.asset.json";
 
+/** Calm, light mood loops from the MotionSites free backgrounds (motionsites.ai/backgrounds; usable in client sites, URLs checked). */
+const MOOD_VIDEOS: Record<PreviewTheme, string> = {
+  food: "https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/6b0bd33e-2a03-471d-b61d-3d49f25ca16f.mp4", // Golden Stairwell
+  beauty: "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260815_034306_b4af8200-cdba-4dc8-b46d-ba7eb9c68c44.mp4", // Mossy Islets
+  health: "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260815_034306_165449ef-7d2e-4e81-850f-1939c5cb442d.mp4", // Blue Silk
+  craft: "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261029_084140_0b1278a9-189f-4d9e-9a36-00f6a21e4788.mp4", // Lone Tree
+};
 const VIDEOS: Record<PreviewTheme, string> = { food: foodVideo.url, beauty: beautyVideo.url, health: healthVideo.url, craft: craftVideo.url };
 const PreviewScrollContainer = createContext<RefObject<HTMLElement | null> | undefined>(undefined);
 function usePreviewScroll(options: NonNullable<Parameters<typeof useScroll>[0]> = {}) {
@@ -38,7 +45,7 @@ const STAFF: Record<PreviewTheme, [string, string][]> = {
 };
 
 /** Muted looping hero video that cannot be paused: no controls, no taps, and it restarts itself whenever the browser stops it. */
-function AlwaysOnVideo({ src, poster }: { src: string; poster: string }) {
+function AlwaysOnVideo({ src, poster, lazy = false }: { src: string; poster: string; lazy?: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     const v = ref.current;
@@ -65,9 +72,40 @@ function AlwaysOnVideo({ src, poster }: { src: string; poster: string }) {
     };
   }, [src]);
   return (
-    <video ref={ref} autoPlay muted loop playsInline preload="auto" poster={poster} src={src} controls={false}
+    <video ref={ref} autoPlay muted loop playsInline preload={lazy ? "none" : "auto"} poster={poster} src={src} controls={false}
       disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" tabIndex={-1} aria-hidden="true"
       onContextMenu={(e) => e.preventDefault()} className="pv-always-video pointer-events-none h-full w-full select-none object-cover" />
+  );
+}
+
+/** Light "pill window" hero (adapted from the MotionSites Wild Pill design, MIT code): the business name splits apart while a
+ *  hairline opens into a rounded window onto the always-on sector video; on scroll the window grows and the halves drift apart. */
+function PillHero({ name, video, poster, photo, embedded = false, children }: { name: string; video: string; poster: string; photo?: string | undefined; embedded?: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLElement>(null);
+  const { scrollYProgress } = usePreviewScroll({ target: ref, offset: ["start start", "end start"] });
+  const grow = useTransform(scrollYProgress, [0, 0.7], [1, 1.18]);
+  const left = useTransform(scrollYProgress, [0, 0.7], ["0%", "-12%"]);
+  const right = useTransform(scrollYProgress, [0, 0.7], ["0%", "12%"]);
+  const words = name.trim().split(/\s+/);
+  const [a, b] = words.length > 1
+    ? [words.slice(0, Math.ceil(words.length / 2)).join(" "), words.slice(Math.ceil(words.length / 2)).join(" ")]
+    : [name.slice(0, Math.ceil(name.length / 2)), name.slice(Math.ceil(name.length / 2))];
+  return (
+    <section ref={ref} className={`pv-pill-hero relative isolate overflow-hidden bg-background text-foreground ${embedded ? "min-h-full" : "min-h-[100svh]"}`}>
+      <svg aria-hidden="true" className="pv-pill-lines pointer-events-none absolute inset-0 -z-10 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+        {Array.from({ length: 9 }, (_, i) => <path key={i} d={`M-10 ${95 - i * 9} C 30 ${80 - i * 9}, 60 ${105 - i * 11}, 110 ${60 - i * 8}`} fill="none" stroke="currentColor" strokeWidth={0.15 + (i % 3) * 0.08} />)}
+      </svg>
+      <div className={`mx-auto flex max-w-6xl flex-col items-center justify-center px-5 text-center ${embedded ? "min-h-full pb-12 pt-20" : "min-h-[100svh] pb-16 pt-28 md:pt-24"}`}>
+        <h1 className="flex w-full flex-col items-center gap-3 font-display font-extrabold leading-[0.85] tracking-[-0.045em] md:flex-row md:justify-center md:gap-5">
+          <motion.span style={{ x: left }} className="block text-balance text-[clamp(2.6rem,11vw,7.5rem)] md:whitespace-nowrap md:text-[clamp(2.6rem,6.2vw,6rem)]"><span className="pv-pill-word block">{a}</span></motion.span>
+          <motion.span style={{ scale: grow }} className="pv-pill-window relative block aspect-[1.85/1] w-full max-w-[34rem] shrink-0 overflow-hidden rounded-full bg-muted md:w-[clamp(11rem,22vw,20rem)]">
+            {photo ? <img src={photo} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" /> : <AlwaysOnVideo src={video} poster={poster} />}
+          </motion.span>
+          {b && <motion.span style={{ x: right }} className="block text-balance text-[clamp(2.6rem,11vw,7.5rem)] md:whitespace-nowrap md:text-[clamp(2.6rem,6.2vw,6rem)]"><span className="pv-pill-word block">{b}</span></motion.span>}
+        </h1>
+        <div className="pv-pill-copy mt-8 flex w-full flex-col items-center [&>*]:mx-auto">{children}</div>
+      </div>
+    </section>
   );
 }
 
@@ -509,6 +547,8 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
   const nameHash = Array.from(data.n).reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
   const stockPhotos = data.sx?.photos?.length ? data.sx.photos.map((p) => p.src) : null;
   const gallery = photos ?? stockPhotos ?? (nameHash % 2 ? [...IMAGES[theme]].reverse() : IMAGES[theme]);
+  const heroVideo = data.sx?.video?.src ?? VIDEOS[theme];
+  const heroPoster = data.sx?.video?.poster || gallery[0]!;
   const proof = socialProof(data);
   const cal = calUrl(data.custom?.calLink ?? ENGINE.calLink);
   const bot = typebotUrl(data.custom?.typebotId ?? ENGINE.typebotId);
@@ -652,8 +692,15 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
         </div>
       ) : (<div key="home" className={`pv-page-in ${embedded ? "h-full" : ""}`}>
       {/* HERO: video a schermo intero con zoom e dissolvenza allo scroll */}
-      <VideoHero video={data.sx?.video?.src ?? VIDEOS[theme]} poster={data.sx?.video?.poster || gallery[0]!} photo={photos?.[0]} embedded={embedded}>
-        <div className={`pv-media-copy ${design.hero === "poster" ? "text-center [&>*]:mx-auto" : ""}`}>
+      {design.hero === "poster" || design.hero === "editorial" ? (
+        <PillHero name={data.n} video={heroVideo} poster={heroPoster} photo={photos?.[0]} embedded={embedded}>
+          <span className="pv-drop block w-fit rounded-full border bg-card px-3 py-1 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">{data.c} · {data.t}</span>
+          <p className="pv-drop mt-4 max-w-xl text-base text-muted-foreground md:text-xl">{heroText}</p>
+          {heroBadges}{heroActions}
+        </PillHero>
+      ) : (
+      <VideoHero video={heroVideo} poster={heroPoster} photo={photos?.[0]} embedded={embedded}>
+        <div className="pv-media-copy">
           <span className="pv-drop block w-fit rounded-full border bg-card/80 px-3 py-1 text-xs font-medium uppercase tracking-[0.2em] text-card-foreground">{data.c} · {data.t}</span>
           <h1 className="mt-4 max-w-4xl font-display text-[2.6rem] font-bold leading-[0.95] tracking-tight sm:text-6xl md:text-8xl"><SplitTitle text={data.n} /></h1>
           <p className="pv-drop mt-4 max-w-xl text-base text-preview-hero/95 md:text-xl">{heroText}</p>
@@ -661,6 +708,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
           {!embedded && <button onClick={() => jump("storia")} className="mt-10 block animate-bounce text-preview-hero/80" aria-label="Scorri"><ChevronDown className="h-7 w-7" /></button>}
         </div>
       </VideoHero>
+      )}
 
       {/* Il contenuto scorre sopra il video */}
       <div className="pv-content-overlap relative z-10 -mt-12 overflow-clip rounded-t-[2rem]">
@@ -930,7 +978,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
               {tel && <Button asChild size="lg" variant="outline"><a href={`tel:${tel}`}><Phone />Chiama ora</a></Button>}
             </div>
           </div>
-          <img src={gallery[gallery.length - 1]} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-[4/3] w-full rounded-[var(--radius)] object-cover" />
+          <div className="aspect-[1.85/1] w-full overflow-hidden rounded-full bg-muted"><AlwaysOnVideo src={MOOD_VIDEOS[theme]} poster={gallery[gallery.length - 1]!} lazy /></div>
         </Reveal>
       </section>
       {/* DEMO ACTIVATION CONTROL */}
