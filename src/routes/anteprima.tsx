@@ -731,7 +731,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
         </SplitHero>
       ) : (
       <VideoHero video={heroVideo} poster={heroPoster} photo={photos?.[0]} embedded={embedded}>
-        <div className="pv-media-copy">
+        <div className="pv-media-copy pv-glass-panel w-fit max-w-4xl rounded-[2rem] border border-preview-hero/20 bg-preview-hero/5 p-6 backdrop-blur-md md:p-10">
           <span className="pv-drop block w-fit rounded-full border bg-card/80 px-3 py-1 text-xs font-medium uppercase tracking-[0.2em] text-card-foreground">{data.c} · {data.t}</span>
           <h1 className="mt-4 max-w-4xl font-display text-[2.6rem] font-bold leading-[0.95] tracking-tight sm:text-6xl md:text-8xl"><SplitTitle text={data.n} /></h1>
           <p className="pv-drop mt-4 max-w-xl text-base text-preview-hero/95 md:text-xl">{heroText}</p>
