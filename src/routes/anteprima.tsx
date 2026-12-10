@@ -109,6 +109,32 @@ function PillHero({ name, video, poster, photo, embedded = false, children }: { 
   );
 }
 
+/** Split "frame" hero (adapted from MotionSites split/editorial designs, MIT code): big type on the left, an always-on video
+ *  in a tall rounded frame on the right that slowly lifts and tilts on scroll, with a glass caption chip over it. */
+function SplitHero({ name, label, video, poster, photo, embedded = false, children }: { name: string; label: string; video: string; poster: string; photo?: string | undefined; embedded?: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLElement>(null);
+  const { scrollYProgress } = usePreviewScroll({ target: ref, offset: ["start start", "end start"] });
+  const lift = useTransform(scrollYProgress, [0, 1], ["0%", "-10%"]);
+  const scale = useTransform(scrollYProgress, [0, 1], [1, 1.08]);
+  return (
+    <section ref={ref} className={`pv-split-hero relative isolate overflow-hidden bg-background text-foreground ${embedded ? "min-h-full" : "min-h-[100svh]"}`}>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_left,var(--muted),transparent_60%)]" />
+      <div className={`mx-auto grid max-w-6xl items-center gap-10 px-5 md:grid-cols-[1.05fr_1fr] md:gap-14 ${embedded ? "min-h-full pb-12 pt-20" : "min-h-[100svh] pb-16 pt-24 md:pt-20"}`}>
+        <div className="min-w-0">
+          <h1 className="pv-drop font-display text-[clamp(2.6rem,9vw,6.2rem)] font-extrabold leading-[0.9] tracking-[-0.04em] text-balance">{name}</h1>
+          <div className="mt-6">{children}</div>
+        </div>
+        <motion.div style={{ y: lift }} className="relative mx-auto w-full max-w-md">
+          <motion.div style={{ scale }} className="relative aspect-[4/5] overflow-hidden rounded-[2.25rem] border bg-muted shadow-card">
+            {photo ? <img src={photo} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" /> : <AlwaysOnVideo src={video} poster={poster} />}
+          </motion.div>
+          <span className="absolute -bottom-4 left-4 rounded-2xl border bg-card/80 px-4 py-3 text-sm font-medium shadow-card backdrop-blur-md">{label}</span>
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+
 /** Full-screen looping muted background; on scroll it zooms 1→1.2 and fades while the next content slides over it. */
 function VideoHero({ video, poster, photo, embedded = false, children }: { video: string; poster: string; photo?: string | undefined; embedded?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
@@ -698,6 +724,11 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
           <p className="pv-drop mt-4 max-w-xl text-base text-muted-foreground md:text-xl">{heroText}</p>
           {heroBadges}{heroActions}
         </PillHero>
+      ) : design.hero === "split" ? (
+        <SplitHero name={data.n} label={`${data.c} · ${data.t}`} video={heroVideo} poster={heroPoster} photo={photos?.[0]} embedded={embedded}>
+          <p className="pv-drop max-w-xl text-base text-muted-foreground md:text-xl">{heroText}</p>
+          {heroBadges}{heroActions}
+        </SplitHero>
       ) : (
       <VideoHero video={heroVideo} poster={heroPoster} photo={photos?.[0]} embedded={embedded}>
         <div className="pv-media-copy">
