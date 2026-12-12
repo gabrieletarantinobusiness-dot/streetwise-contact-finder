@@ -1,4 +1,5 @@
 import { themeFor, type PreviewData, type PreviewTheme } from "./site-preview";
+import { sectorFor } from "./sectors";
 import { PREVIEW_DESIGN_IDS, type PreviewDesignId } from "./preview-custom";
 
 export type { PreviewDesignId } from "./preview-custom";
@@ -60,7 +61,8 @@ const DESIGN_BASE: Record<PreviewDesignId, Omit<PreviewDesign, "palette"> & { ba
 
 /** Stable per-business design: a shared link keeps the same look, while different leads get different layouts. */
 export function previewDesign(d: Pick<PreviewData, "n" | "c" | "t" | "custom">): PreviewDesign {
-  const ids = Object.keys(DESIGN_BASE) as PreviewDesignId[];
+  const sector = sectorFor(d.c);
+  const ids = sector.designs;
   let hash = 0;
   for (const ch of `${d.n}|${d.c}|${d.t}`.toLowerCase()) hash = (Math.imul(hash, 31) + (ch.codePointAt(0) ?? 0)) >>> 0;
   const automaticId = ids[hash % ids.length] ?? "immersive";
@@ -80,6 +82,7 @@ export function previewDesign(d: Pick<PreviewData, "n" | "c" | "t" | "custom">):
       "--popover-foreground": "var(--preview-ink)",
       "--primary-foreground": "var(--preview-surface)",
       ...PALETTES[themeFor(d.c)],
+      "--primary": sector.palette.primary, "--ring": sector.palette.primary, "--accent": sector.palette.accent,
       ...(d.custom?.accent ? { "--primary": d.custom.accent, "--ring": d.custom.accent } : {}),
     },
   };

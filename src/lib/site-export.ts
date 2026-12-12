@@ -4,6 +4,7 @@ import previewSrc from "@/lib/site-preview.ts?raw";
 import aiContentSrc from "@/lib/ai-content.ts?raw";
 import previewCustomSrc from "@/lib/preview-custom.ts?raw";
 import engineSrc from "@/lib/site-engine.ts?raw";
+import sectorsSrc from "@/lib/sectors.ts?raw";
 import buttonSrc from "@/components/ui/button.tsx?raw";
 import utilsSrc from "@/lib/utils.ts?raw";
 import stylesSrc from "@/styles.css?raw";
@@ -88,6 +89,7 @@ export async function buildSiteArchive(name: string, encoded: string, assetOrigi
   zip.file("src/lib/ai-content.ts", aiContentSrc);
   zip.file("src/lib/preview-custom.ts", previewCustomSrc);
   zip.file("src/lib/site-engine.ts", engineSrc);
+  zip.file("src/lib/sectors.ts", sectorsSrc);
   zip.file("src/lib/utils.ts", utilsSrc);
   zip.file("src/components/ui/button.tsx", buttonSrc);
   zip.file("src/styles.css", stylesSrc);
