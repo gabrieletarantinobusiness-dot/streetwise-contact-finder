@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { supabase } from '@/integrations/supabase/client';
 export const Route = createFileRoute('/reset-password')({
-  head: () => ({ meta: [{ title: 'Reimposta password — LeadHunter' }, { name: 'description', content: 'Aggiorna la password del tuo account LeadHunter.' }, { property: 'og:title', content: 'Reimposta password — LeadHunter' }, { property: 'og:description', content: 'Accesso sicuro alla ricerca di attività reali.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' }] }),
+  head: () => ({ meta: [{ name: "robots", content: "noindex, nofollow, noarchive" }, { title: 'Reimposta password — LeadHunter' }, { name: 'description', content: 'Aggiorna la password del tuo account LeadHunter.' }, { property: 'og:title', content: 'Reimposta password — LeadHunter' }, { property: 'og:description', content: 'Accesso sicuro alla ricerca di attività reali.' }, { property: 'og:type', content: 'website' }, { name: 'twitter:card', content: 'summary' }] }),
   component: ResetPassword,
 });
 function ResetPassword() {

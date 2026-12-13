@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 export const Route = createFileRoute("/script")({
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex, nofollow, noarchive" },
       { title: "Script di Vendita — LeadHunter" },
       { name: "description", content: "Pitch telefonico, messaggi WhatsApp ed email a freddo pronti da copiare." },
       { property: "og:type", content: "website" },

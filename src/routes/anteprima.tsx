@@ -265,6 +265,7 @@ export const Route = createFileRoute("/anteprima")({
   }),
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex, nofollow, noarchive" },
       { title: "Anteprima sito — LeadHunter" },
       { name: "description", content: "Bozza del nuovo sito web per la tua attività." },
       { property: "og:title", content: "Ecco la bozza del tuo nuovo sito" },

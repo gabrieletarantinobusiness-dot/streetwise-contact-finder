@@ -40,6 +40,7 @@ import { publishedSiteLink } from '@/lib/vercel';
 export const Route = createFileRoute("/crm")({
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex, nofollow, noarchive" },
       { title: "CRM Pipeline — LeadHunter" },
       { name: "description", content: "Pipeline Kanban per seguire le trattative con le attività contattate." },
       { property: "og:type", content: "website" },

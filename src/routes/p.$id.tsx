@@ -5,20 +5,14 @@ import { readPublicPreview } from "@/lib/public-preview.functions";
 import { isPreviewToken } from "@/lib/short-link";
 import { PreviewPage } from "./anteprima";
 import { trackPreviewOpening } from "@/lib/preview-tracking.functions";
+import { publicPreviewHead } from "@/lib/preview-seo";
 
 export const Route = createFileRoute("/p/$id")({
-  head: () => ({ meta: [
-    { title: "Apri la tua anteprima — LeadHunter" },
-    { name: "description", content: "Il link alla bozza del sito della tua attività." },
-    { property: "og:title", content: "La tua anteprima — LeadHunter" },
-    { property: "og:description", content: "Guarda la bozza del sito preparata per la tua attività." },
-    { property: "og:type", content: "website" },
-    { name: "twitter:card", content: "summary" },
-  ] }),
   loader: async ({ params }) => {
     if (!isPreviewToken(params.id)) return { preview: null };
     return { preview: await readPublicPreview({ data: { token: params.id } }) };
   },
+  head: ({ loaderData, params }) => publicPreviewHead(loaderData?.preview, params.id),
   staleTime: 0,
   gcTime: 0,
   validateSearch: (s: Record<string, unknown>) => ({ pg: s['pg'] === 'storia' || s['pg'] === 'menu' ? s['pg'] as 'storia' | 'menu' : undefined }),

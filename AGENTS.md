@@ -9,16 +9,16 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 
-- New business discovery and details use authenticated TanStack functions with Nominatim and Overpass in osm.server.ts; bounded cached reads never fall back to Google or fictional results.
-- Shared DTOs preserve legacy Google IDs and add namespaced OSM IDs; source-aware listing URLs retain CRM compatibility without new Google calls.
-- A root auth provider owns session transitions; public search pages invoke protected searches only from signed-in actions.
+- Discovery uses authenticated osm.server.ts functions (Nominatim/Overpass); bounded cached reads, no Google or fictional fallback.
+- Shared DTOs preserve legacy Google and namespaced OSM IDs; source-aware URLs keep CRM compatibility without Google calls.
+- Root auth owns sessions; public search invokes protected searches only from signed-in actions.
 - CRM leads are stored per user in the cloud `crm_leads` table (jsonb per lead, RLS own-rows) with localStorage as a cache; `src/lib/crm-store.ts` merges local-only leads up on sign-in so nothing is lost.
 - Search snapshots remain browser-local, are saved after results or filters change, and survive sign-out; restore only the matching user's snapshot and validate radius before filtering to avoid empty results.
 - Contact discovery uses an authenticated Firecrawl server function and a shared finder/CRM control; contact results and public sources are saved only in the existing CRM.
 - Paid web lookups (Firecrawl) never run on their own: they start only from an explicit user action, are bounded by the lookup budgets in `src/lib/site-cache.ts`, and every result is cached so a business is looked up at most once.
 - Outreach email is sent only from an explicit click, through the Brevo connector gateway inside an authenticated server function, and is bounded by the daily budget in `src/lib/email-quota.ts`.
 - CRM one-click outreach payloads embed the selected lead’s self-contained site preview through a browser-safe shared helper so recipient and preview always refer to the same business.
-- CRM cards/details share ExportZipButton; standalone exports strip demo activation and app-only controls to keep client sites independent.
+- CRM cards/details share ExportZipButton; exports strip demo/app controls to keep client sites independent.
 
 - OpenStreetMap tags map to shared leads in osm-data.ts; absent reviews stay unavailable, OSM outreach never invents Google reputation, and Nominatim reads are cached and serialized per worker for low-volume personal use.
 - Overpass reads try a list of free public instances in order (osm.server.ts); single instances time out often, and a paid provider is never a fallback.
@@ -34,11 +34,13 @@
 - The CRM sales coach (ClaudeCoach → claude.functions.ts → claude.server.ts) calls anthropic/claude-sonnet-5-5 via the Lovable AI Gateway only on an explicit Genera click, using only lead facts so nothing is invented.
 - Preview Prenota opens Cal.com only when configured; otherwise it goes straight to WhatsApp/phone. Fallback sector photos come in pairs ordered by a name hash so similar businesses differ; mobile drops blur/tilt/ken-burns for speed.
 
-- CRM outreach can send via Brevo or the connected Gmail account (provider field on sendOutreachEmail); both share the same lead-email check and daily cap in email_sends.
-- Real listing photos (Apify up to 5 → Lead.place.photos, OSM image tags) always beat sector stock in previews.
-- Preview AI instructions are static; business facts travel as untrusted JSON. Optional headline/subheadline/steps keep old cached content valid.
+- Brevo/Gmail outreach share the lead-email check and email_sends daily cap (sendOutreachEmail.provider).
+- Preview photos: real listings (Apify → Lead.place.photos, OSM image tags) beat sector stock.
+- Preview AI instructions are static; facts are untrusted JSON. Optional headline/subheadline/steps preserve old caches.
 - Preview counters are service-only, deduped daily by a server-keyed network fingerprint (no addresses stored), owners excluded.
 - Preview hero: full-screen muted looping sector video via AlwaysOnVideo (no controls, re-plays on pause; owner wants it unstoppable), scroll zoom+fade; real photos replace it; videos re-bundled to public/videos in ZIPs. Scroll-driven effects ignore reduced-motion (owner choice) and never set page-wide React state.
-- Random /p/ links recheck saved access; CRM deletion revokes atomically. Embedded previews need sign-in; ZIPs stay independent.
+- Random /p/ links recheck access; CRM deletion revokes atomically. Embedded previews need sign-in; ZIPs are independent.
 - Pixabay stock (stock.server.ts): once per sector on click, copied to private `stock-media` bucket (no hotlinking allowed), credited, bundled in ZIPs.
-- Preview look per business sector: src/lib/sectors.ts (also in ZIPs).
+- Sector designs: src/lib/sectors.ts, bundled in ZIPs.
+
+- Public /p/ metadata uses current loader data via preview-seo.ts; only accessible previews are indexable, preserving revocation and private-page exclusion.

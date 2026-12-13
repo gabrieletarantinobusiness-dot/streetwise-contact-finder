@@ -16,6 +16,7 @@ export const Route = createFileRoute("/studio")({
   }),
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex, nofollow, noarchive" },
       { title: "Studio Anteprime — LeadHunter" },
       { name: "description", content: "Modifica le anteprime con una chat o con i campi, controllandole live in formato smartphone o desktop." },
       { property: "og:title", content: "Studio Anteprime — LeadHunter" },

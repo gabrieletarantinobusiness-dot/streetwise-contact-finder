@@ -33,6 +33,7 @@ const LeadMap = lazy(() => import("@/components/LeadMap"));
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
+      { name: "robots", content: "noindex, nofollow, noarchive" },
       { title: "Lead Finder — Attività senza sito web | LeadHunter" },
       { name: "description", content: "Cerca attività locali senza sito web per città e categoria, su lista o mappa." },
       { property: "og:type", content: "website" },

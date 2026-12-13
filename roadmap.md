@@ -1,4 +1,5 @@
 # Tasks
+- [x] Metadati per categoria sui link pubblici /p/: titolo, descrizione, foto coerente, indicizzazione selettiva; verificati HTML senza JavaScript, browser, immagine di settore 1200×630 e link inesistenti.
 - [x] Il pulsante «Anteprima sito» del CRM apre il link breve sul sito pubblicato, mai il vecchio link lungo sull’host di lavoro; contenuti salvati prima dell’apertura, percorso autenticato verificato su mobile con 5 pulsanti e anteprima anonima senza «Accesso negato», 143 test passati.
 - [x] Rimettere la pubblicazione su Pubblica così Lovable non blocca più l'accesso; verificato sul sito pubblicato: schermata 404 con «Accedi» funzionante, ricerca e CRM utilizzabili da autenticato, link breve del cliente apribile senza accesso.
 - [x] Sbloccare l’accesso dalla schermata 404 e verificare che l’utente possa rientrare nell’app da telefono, mantenendo pubblici solo i link brevi dei clienti; percorso autenticato e ritorno alla stessa anteprima verificati, 142 test passati.
