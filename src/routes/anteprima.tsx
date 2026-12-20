@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type CSSProperties, type RefObject } from "react";
+import { createContext, Fragment, useContext, useEffect, useRef, useState, type ReactNode, type CSSProperties, type RefObject } from "react";
 import { MapPin, Phone, Star, Clock, MessageCircle, Navigation, Check, Quote, ChevronDown, ChevronLeft, ChevronRight, Award, Heart, Sparkles, Instagram, Facebook, CalendarDays, Bot, X, Send, Menu, Users, Wrench, Hammer, Cog, Ruler, Drill, Settings, UtensilsCrossed, Pizza, ChefHat, Wine, Coffee, Soup, Scissors, Flower2, Brush, Droplet, Stethoscope, HeartPulse, Pill, Activity, Syringe, ShieldPlus, type LucideIcon } from "lucide-react";
 import { motion, useScroll, useTransform, type MotionValue } from "framer-motion";
 import useEmblaCarousel from "embla-carousel-react";
@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { PreviewActivation } from "@/components/PreviewActivation";
 import { useSearchAuth } from "@/components/AuthProvider";
 import { ENGINE, previewDesign, calUrl, typebotUrl, socialProof, assistantReply, openStatus, strengths } from "@/lib/site-engine";
-import { sectorFor } from "@/lib/sectors";
+import { FLOWS, sectorFor, type SectionId } from "@/lib/sectors";
 import { decodePreview, estimateLocalDemand, themeFor, type PreviewTheme } from "@/lib/site-preview";
 import food from "@/assets/preview-food.jpg";
 import beauty from "@/assets/preview-beauty.jpg";
@@ -611,7 +611,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
     else if (embedded) scrollContainer.current?.scrollTo({ top: 0, behavior: "smooth" });
     else window.scrollTo({ top: 0, behavior: "smooth" });
   };
-  const links: [string, () => void][] = [["Home", () => jump()], ["Chi siamo", () => jump("storia")], ["Lo studio", () => jump("studio")], ["Lo staff", () => jump("staff")], ["Servizi", () => jump("servizi")], [extra.menuTitle, () => { setMenuOpen(false); go("menu"); }], ["La nostra storia", () => { setMenuOpen(false); go("storia"); }], ["Contattaci", () => jump("contatti")]];
+  const links: [string, () => void][] = [["Home", () => jump()], ["Chi siamo", () => jump("storia")], [sector.place, () => jump("studio")], ["Servizi", () => jump("servizi")], [extra.menuTitle, () => { setMenuOpen(false); go("menu"); }], ["La nostra storia", () => { setMenuOpen(false); go("storia"); }], ["Contattaci", () => jump("contatti")]];
   const slides = Array.from({ length: Math.max(4, gallery.length) }, (_, i) => ({ src: gallery[i % gallery.length]!, title: copy.services[i % copy.services.length] ?? data.n }));
   const heroBadges = (
     <div className={`mt-6 flex flex-wrap gap-3 ${design.hero === "poster" ? "justify-center" : ""}`}>
@@ -627,6 +627,238 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       <Button asChild size="lg" variant="secondary" className="hidden md:inline-flex"><a href={directions} target="_blank" rel="noreferrer"><Navigation />Indicazioni</a></Button>
     </div>
   );
+
+  const flow = sector.flow;
+  const serviceText = (i: number) => (!ai && sector.details[i]) || SERVICE_TEXT[theme][i % 4]!;
+  const blocks: Record<SectionId, ReactNode> = {
+    statement: (<>
+      <section aria-label="In breve" className="mx-auto max-w-5xl px-5 py-14 md:py-32">
+        <Eyebrow>{data.c} a {town}</Eyebrow>
+        <div className="mt-6"><ScrollStatement text={`${data.n} è il posto dove ${sector.statement}. Qui a ${town}, ogni giorno.`} /></div>
+      </section>
+    </>),
+    story: (<>
+      <section id="storia" className="scroll-mt-16 mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 md:grid-cols-[1.1fr_1fr] md:gap-16 md:py-28">
+        <Reveal from="up">
+          <Eyebrow>Chi siamo</Eyebrow>
+          <h2 className="mt-3 text-balance font-display text-3xl font-semibold tracking-tight md:text-5xl">{data.n}, {data.c.toLowerCase()} a {town}.</h2>
+          <p className="mt-5 max-w-prose text-base leading-relaxed text-muted-foreground md:text-lg">{data.s ? `${data.s} ${extra.story}` : extra.story}</p>
+          <dl className="mt-8 grid gap-px overflow-hidden rounded-[var(--radius)] border bg-border text-sm sm:grid-cols-2">
+            <div className="bg-card p-4"><dt className="text-xs uppercase tracking-[0.14em] text-muted-foreground">Dove</dt><dd className="mt-1 font-medium">{data.a}</dd></div>
+            <div className="bg-card p-4"><dt className="text-xs uppercase tracking-[0.14em] text-muted-foreground">Oggi</dt><dd className="mt-1 font-medium">{todayLine ?? "Orari su richiesta"}</dd></div>
+          </dl>
+        </Reveal>
+        <Reveal from="up" delay={120}>
+          <figure className="overflow-hidden rounded-[calc(var(--radius)*1.5)] border bg-card p-2 shadow-card">
+            <img src={gallery[1] ?? gallery[0]} alt={`${data.n} a ${town}`} loading="lazy" referrerPolicy="no-referrer" className="aspect-[4/3] w-full rounded-[var(--radius)] object-cover md:aspect-[4/5]" />
+          </figure>
+        </Reveal>
+      </section>
+    </>),
+    carousel: (<>
+      {gallery.length > 1 && (
+        <section id="studio" className="scroll-mt-16 overflow-hidden bg-muted py-14 md:py-24 text-foreground">
+          <Reveal className="px-5 text-center"><Eyebrow>{sector.place}</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">Guarda dove ti aspettiamo</h2><p className="mt-2 text-sm opacity-70">Scorri le foto: trascina o usa le frecce.</p></Reveal>
+          <StudioCarousel slides={slides} />
+          {photos && <p className="mt-6 text-center text-xs text-muted-foreground">Foto salvate dell’attività</p>}
+        </section>
+      )}
+    </>),
+    pitch: (<>
+      {/* LOST REVENUE PITCH */}
+      <section aria-label="Clienti persi senza sito" className="relative bg-muted/60 px-3 py-16 md:px-6 md:py-20">
+        <div className="mx-auto max-w-6xl overflow-hidden rounded-3xl border border-destructive/25 bg-card text-foreground shadow-glow">
+          <div className="grid gap-0 md:grid-cols-[1.2fr_1fr]">
+            <div className="p-6 md:p-8">
+              <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-destructive"><span className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-destructive opacity-75" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-destructive" /></span>Senza un sito web, in questo momento</p>
+              <h2 className="mt-3 text-2xl font-bold leading-tight md:text-4xl">Ogni mese circa <span className="text-destructive">~{loss.lostCustomers} {loss.unit}</span> scelgono un concorrente al posto di {data.n}.</h2>
+              <p className="mt-3 text-sm opacity-80 md:text-base">A {town} si fanno circa <b>{loss.searches.toLocaleString("it-IT")}</b> ricerche Google al mese per «{data.c.toLowerCase()}». Chi cerca guarda i risultati vicini, prova i siti che trova e prenota lì: chi non ha un sito semplicemente non viene scelto.</p>
+            </div>
+            <div className="grid grid-cols-2 gap-px bg-border">
+              {[["Ricerche al mese a " + town, loss.searches.toLocaleString("it-IT")], ["Ricerche nella tua zona", `~${loss.reach.toLocaleString("it-IT")}`], [`${loss.unit[0]?.toUpperCase()}${loss.unit.slice(1)} persi al mese`, `~${loss.lostCustomers}`], ["Fatturato perso all'anno", `€${loss.yearly.toLocaleString("it-IT")}`]].map(([k, v], i) => (
+                <div key={k} className={`p-5 ${i === 3 ? "bg-destructive/10" : "bg-card"}`}><p className={`font-display text-2xl font-bold md:text-3xl ${i === 3 ? "text-destructive" : ""}`}>{v}</p><p className="mt-1 text-xs opacity-75">{k}</p></div>
+              ))}
+            </div>
+          </div>
+          <div className="flex flex-col gap-3 border-t border-border px-6 py-4 sm:flex-row sm:items-center sm:justify-between md:px-8">
+            <p className="text-xs opacity-60">Stima indicativa: domanda media di settore per abitante a {town}, ~{Math.min(loss.competitors, 20)} concorrenti vicini, 40% delle ricerche va a chi ha un sito, spesa media €{loss.ticket}. Non sono dati reali dell'attività.</p>
+            <Button size="sm" className="shrink-0 bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => document.getElementById("contatti")?.scrollIntoView({ behavior: "smooth" })}>Voglio recuperarli →</Button>
+          </div>
+        </div>
+      </section>
+      {/* END LOST REVENUE PITCH */}
+    </>),
+    services: (<>
+      <section id="servizi" className="scroll-mt-16 px-5 py-16 md:py-28">
+        <div className={`mx-auto grid max-w-6xl gap-10 ${flow === "showcase" ? "" : "md:grid-cols-[0.8fr_1.2fr] md:gap-16"}`}>
+          <Reveal className={flow === "showcase" ? "max-w-2xl" : "md:sticky md:top-24 md:self-start"}><Eyebrow>Servizi</Eyebrow><h2 className="mt-3 text-balance font-display text-3xl font-semibold tracking-tight md:text-5xl">{sector.head}</h2><p className="mt-4 text-muted-foreground">Scegli quello che ti serve e scrivici: ti rispondiamo noi, direttamente.</p></Reveal>
+          <ol className={flow === "showcase" ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3" : flow === "trust" ? "grid gap-3 sm:grid-cols-2" : "divide-y border-y"}>
+            {copy.services.map((s, i) => (
+              <li key={s} className={flow === "showcase" ? "overflow-hidden rounded-[var(--radius)] border bg-card" : flow === "trust" ? "rounded-[var(--radius)] border bg-card p-5 md:p-6" : "py-6 md:py-8"}>
+                {flow === "showcase" && <img src={gallery[(i + 1) % gallery.length]} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-[4/3] w-full object-cover" />}
+                <Reveal delay={i * 80} from="up" className={flow === "showcase" ? "p-5 md:p-6" : ""}>
+                  <div className={flow === "menu" ? "grid grid-cols-[auto_minmax(0,1fr)] gap-x-5" : ""}>
+                    <span className="pv-price font-display text-sm font-semibold text-primary">{String(i + 1).padStart(2, "0")}</span>
+                    <div className={flow === "menu" ? "min-w-0" : "mt-4"}>
+                      <h3 className="font-display text-lg font-semibold tracking-tight md:text-2xl">{s}</h3>
+                      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{serviceText(i)}</p>
+                    </div>
+                  </div>
+                </Reveal>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+    </>),
+    horizontal: (<>
+      <HorizontalServices embedded={embedded} theme={theme} title={`I servizi di ${data.n}`} items={copy.services.slice(0, 4).map((t, i) => ({ title: t, text: serviceText(i), src: gallery[(i + 1) % gallery.length]! }))} extra={[...perks, ...perks].slice(0, 6).map((t, i) => ({ title: t.title, text: t.text, src: gallery[(i + 3) % gallery.length]! }))} />
+    </>),
+    steps: (<>
+      {ai?.steps && (
+        <section aria-label="Come funziona" className="mx-auto max-w-6xl px-5 pt-12 md:pt-20">
+          <Eyebrow>Come funziona</Eyebrow>
+          <ol className="mt-8 grid gap-px overflow-hidden rounded-[var(--radius)] border bg-border md:grid-cols-3">
+            {ai.steps.map((s, i) => (
+              <li key={s.title} className="bg-card p-5 md:p-7">
+                <Reveal delay={i * 120} from="up">
+                  <span className="font-display text-sm font-semibold text-primary">0{i + 1}</span>
+                  <p className="mt-3 font-display text-xl font-semibold tracking-tight">{s.title}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{s.text}</p>
+                </Reveal>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+    </>),
+    perks: (<>
+      <section aria-label="Punti di forza" className="mx-auto max-w-6xl px-5 pt-14 md:pt-24">
+        <ul className="grid grid-cols-1 gap-px overflow-hidden rounded-[var(--radius)] border bg-border sm:grid-cols-2 lg:grid-cols-4">
+          {perks.map((k, i) => (
+            <li key={k.title} className="bg-card p-5 md:p-7">
+              <Reveal delay={i * 90} from="up">
+                <Check className="h-5 w-5 text-primary" />
+                <p className="mt-4 font-display text-base font-semibold tracking-tight md:text-lg">{k.title}</p>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{k.text}</p>
+              </Reveal>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>),
+    menu: (<>
+      <section id="menu" className="mx-auto max-w-4xl px-5 py-14 md:py-24">
+        <Reveal className="text-center"><Eyebrow>{extra.menuTitle}</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">Scopri {extra.menuTitle.toLowerCase()} di {data.n}</h2><p className="mt-2 text-xs text-muted-foreground">{ai ? "Prezzi indicativi: li confermiamo insieme." : "Esempio: il listino definitivo lo inseriamo insieme."}</p></Reveal>
+        <div className="mt-8 flex justify-center gap-2 overflow-x-auto">
+          {tabs.map((t, i) => (
+            <button key={t} onClick={() => setTab(i)}
+              className={`rounded-full border px-5 py-2 text-sm font-medium transition duration-300 ${tab === i ? "border-foreground bg-foreground text-background" : "bg-card hover:border-foreground/40"}`}>{t}</button>
+          ))}
+        </div>
+        <div key={tab} className="mt-8 border-t">
+          {(extra.menu[tabs[tab] ?? ""] ?? []).map((it, i) => (
+            <div key={it.name} className="pv-flip flex items-baseline justify-between gap-4 border-b py-4" style={{ animationDelay: `${i * 90}ms` }}>
+              <div><p className="font-semibold">{it.name}</p><p className="text-sm text-muted-foreground">{it.desc}</p></div>
+              <span className="pv-price shrink-0 font-display text-lg font-bold text-primary">{it.price}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+    </>),
+    reviews: (<>
+      <section id="recensioni" className="bg-muted/50 px-5 py-16 md:py-28">
+        <div className="mx-auto max-w-6xl">
+          <Reveal><Eyebrow>{proof.some((r) => r.r) ? "Recensioni" : "Perché sceglierci"}</Eyebrow><h2 className="mt-3 max-w-2xl text-balance font-display text-3xl font-semibold tracking-tight md:text-5xl">Le ragioni per scegliere {data.n}</h2></Reveal>
+          <div className="mt-10 grid gap-3 md:grid-cols-3 md:gap-4">
+            {proof.map((r, i) => (
+              <Reveal key={i} delay={i * 90} from="up" className={i === 0 ? "md:col-span-2" : ""}>
+                <figure className="h-full rounded-[var(--radius)] border bg-card p-6 md:p-8">
+                  {r.r ? <Stars r={r.r} /> : <Quote className="h-5 w-5 text-primary" />}
+                  <blockquote className={`mt-4 whitespace-pre-line text-muted-foreground ${i === 0 ? "text-base md:text-lg" : "text-sm"} line-clamp-6`}>{r.text}</blockquote>
+                  <figcaption className="mt-4 font-display font-semibold">{r.title}</figcaption>
+                </figure>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+    </>),
+    mosaic: (<>
+      <section aria-label="Galleria" id={flow === "trust" ? "studio" : undefined} className="mx-auto max-w-6xl px-5 py-14 md:py-24">
+        <Reveal className="mb-10 text-center"><Eyebrow>Galleria</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">Uno sguardo da vicino</h2><p className="mt-2 text-sm text-muted-foreground">Tocca una foto per ingrandirla.</p></Reveal>
+        <Mosaic photos={gallery} name={data.n} />
+      </section>
+    </>),
+    hours: (<>
+      {data.h?.length ? (
+        <section className="mx-auto max-w-3xl px-5 py-14 md:py-24">
+          <Reveal className="text-center"><Eyebrow>Orari</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">Quando trovarci</h2></Reveal>
+          <div className="mt-10 border-t">
+            {data.h.map((line, i) => {
+              const isToday = !!today && line.toLowerCase().startsWith(today);
+              const [day, ...rest] = line.split(": ");
+              return (
+                <Reveal key={line} from={i % 2 ? "right" : "left"} delay={i * 70}>
+                  <div className={`flex items-center justify-between gap-4 border-b px-1 py-3.5 ${isToday ? "font-semibold text-primary" : ""}`}>
+                    <span className="capitalize">{day}{isToday ? " · oggi" : ""}</span><span className="pv-price text-sm">{rest.join(": ")}</span>
+                  </div>
+                </Reveal>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+    </>),
+    faq: (<>
+      <section className="mx-auto max-w-3xl px-5 py-12 md:py-20">
+        <Reveal className="text-center"><Eyebrow>Domande frequenti</Eyebrow><h2 className="mt-2 text-3xl font-bold">Hai qualche dubbio?</h2></Reveal>
+        <div className="mt-8 border-t">
+          {extra.faq.map(([q, a], i) => (
+            <Reveal key={q} delay={i * 90}>
+              <button onClick={() => setFaq(faq === i ? null : i)} aria-expanded={faq === i} className="w-full border-b py-5 text-left">
+                <span className="flex items-center justify-between gap-4 font-display text-lg font-semibold tracking-tight">{q}<ChevronDown className={`h-5 w-5 transition-transform duration-500 ${faq === i ? "rotate-180" : ""}`} /></span>
+                <span className={`grid transition-all duration-500 ${faq === i ? "mt-2 grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}><span className="overflow-hidden text-sm text-muted-foreground">{a}</span></span>
+              </button>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+    </>),
+    contacts: (<>
+      <section id="contatti" className="bg-muted/40 px-5 py-14 md:py-24">
+        <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-2">
+          <Reveal from="left">
+            <Eyebrow>Contatti</Eyebrow>
+            <h2 className="mt-2 text-3xl font-bold md:text-5xl">{sector.callFirst ? "Chiama" : "Vieni da"} {data.n}</h2>
+            <div className="mt-6 grid gap-4">
+              <p className="flex items-start gap-3"><MapPin className="mt-0.5 h-5 w-5 shrink-0 text-primary" />{data.a}</p>
+              {tel && <a href={`tel:${tel}`} className="flex items-center gap-3 hover:text-primary"><Phone className="h-5 w-5 text-primary" />{data.p}</a>}
+              {todayLine && <p className="flex items-center gap-3"><Clock className="h-5 w-5 text-primary" />{todayLine}</p>}
+              <div className="flex gap-3">
+                {data.ig && <a href={data.ig} target="_blank" rel="noreferrer" aria-label="Instagram" className="rounded-full border bg-card p-3 transition hover:-translate-y-1 hover:rotate-12 hover:text-primary"><Instagram className="h-5 w-5" /></a>}
+                {data.fb && <a href={data.fb} target="_blank" rel="noreferrer" aria-label="Facebook" className="rounded-full border bg-card p-3 transition hover:-translate-y-1 hover:-rotate-12 hover:text-primary"><Facebook className="h-5 w-5" /></a>}
+              </div>
+            </div>
+            {wa && (
+              <form className="mt-8 grid gap-3 rounded-[var(--radius)] border bg-card p-5" onSubmit={(e) => { e.preventDefault(); window.open(`${wa}?text=${encodeURIComponent(reqText)}`, "_blank", "noopener"); }}>
+                <p className="font-display text-lg font-semibold">Richiesta rapida</p>
+                <input required value={req.name} onChange={(e) => setReq({ ...req, name: e.target.value })} placeholder="Il tuo nome" aria-label="Il tuo nome" className="rounded-xl border bg-background/70 px-4 py-2.5 text-sm outline-hidden transition focus:border-primary focus:ring-2 focus:ring-primary/30" />
+                <input value={req.when} onChange={(e) => setReq({ ...req, when: e.target.value })} placeholder={theme === "food" ? "Quando? es. sabato sera, 4 persone" : "Quando ti farebbe comodo?"} aria-label="Quando" className="rounded-xl border bg-background/70 px-4 py-2.5 text-sm outline-hidden transition focus:border-primary focus:ring-2 focus:ring-primary/30" />
+                <textarea value={req.msg} onChange={(e) => setReq({ ...req, msg: e.target.value })} rows={2} placeholder="Scrivi la tua richiesta" aria-label="Messaggio" className="resize-none rounded-xl border bg-background/70 px-4 py-2.5 text-sm outline-hidden transition focus:border-primary focus:ring-2 focus:ring-primary/30" />
+                <Button type="submit" variant="whatsapp" className="pv-shine"><Send />Invia su WhatsApp</Button>
+              </form>
+            )}
+          </Reveal>
+          <Reveal from="right" delay={150}>
+            <div className="overflow-hidden rounded-[var(--radius)] border bg-card p-2">
+              <iframe title="Mappa" src={mapSrc} className="h-80 w-full rounded-[calc(var(--radius)*0.75)]" loading="lazy" />
+            </div>
+          </Reveal>
+        </div>
+      </section>
+    </>),
+  };
 
   return (
     <PreviewScrollContainer.Provider value={embedded ? scrollContainer : undefined}>
@@ -772,232 +1004,16 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
         </dl>
       </section>
 
-      {/* STATEMENT ALLO SCROLL */}
-      <section aria-label="In breve" className="mx-auto max-w-5xl px-5 py-14 md:py-32">
-        <Eyebrow>{data.c} a {town}</Eyebrow>
-        <div className="mt-6"><ScrollStatement text={`${data.n} è il posto dove ${theme === "food" ? "si mangia bene, si sta bene e si torna volentieri" : theme === "beauty" ? "prendersi cura di sé diventa un piacere" : theme === "health" ? "ti senti ascoltato e seguito davvero" : "il lavoro viene fatto bene, nei tempi giusti"}. Qui a ${town}, ogni giorno.`} /></div>
-      </section>
-
-      {/* STORIA */}
-      <section id="storia" className="scroll-mt-16 mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 md:grid-cols-[1.1fr_1fr] md:gap-16 md:py-28">
-        <Reveal from="up">
-          <Eyebrow>Chi siamo</Eyebrow>
-          <h2 className="mt-3 text-balance font-display text-3xl font-semibold tracking-tight md:text-5xl">{data.n}, {data.c.toLowerCase()} a {town}.</h2>
-          <p className="mt-5 max-w-prose text-base leading-relaxed text-muted-foreground md:text-lg">{data.s ? `${data.s} ${extra.story}` : extra.story}</p>
-          <dl className="mt-8 grid gap-px overflow-hidden rounded-[var(--radius)] border bg-border text-sm sm:grid-cols-2">
-            <div className="bg-card p-4"><dt className="text-xs uppercase tracking-[0.14em] text-muted-foreground">Dove</dt><dd className="mt-1 font-medium">{data.a}</dd></div>
-            <div className="bg-card p-4"><dt className="text-xs uppercase tracking-[0.14em] text-muted-foreground">Oggi</dt><dd className="mt-1 font-medium">{todayLine ?? "Orari su richiesta"}</dd></div>
-          </dl>
-        </Reveal>
-        <Reveal from="up" delay={120}>
-          <figure className="overflow-hidden rounded-[calc(var(--radius)*1.5)] border bg-card p-2 shadow-card">
-            <img src={gallery[1] ?? gallery[0]} alt={`${data.n} a ${town}`} loading="lazy" referrerPolicy="no-referrer" className="aspect-[4/3] w-full rounded-[var(--radius)] object-cover md:aspect-[4/5]" />
-          </figure>
-        </Reveal>
-      </section>
-
-      {/* GALLERIA 3D */}
-      {gallery.length > 1 && (
-        <section id="studio" className="scroll-mt-16 overflow-hidden bg-muted py-14 md:py-24 text-foreground">
-          <Reveal className="px-5 text-center"><Eyebrow>Lo studio</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">Guarda dove ti aspettiamo</h2><p className="mt-2 text-sm opacity-70">Scorri le foto: trascina o usa le frecce.</p></Reveal>
-          <StudioCarousel slides={slides} />
-          {photos && <p className="mt-6 text-center text-xs text-muted-foreground">Foto salvate dell’attività</p>}
+      {sector.callFirst && tel && (
+        <section aria-label="Chiamata rapida" className="border-b bg-primary text-primary-foreground">
+          <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
+            <p className="font-display text-lg font-semibold tracking-tight md:text-xl">Hai un guasto adesso? Chiamaci e spiegaci il problema.</p>
+            <Button asChild size="lg" variant="secondary" className="shrink-0"><a href={`tel:${tel}`}><Phone />{data.p}</a></Button>
+          </div>
         </section>
       )}
 
-      {/* LOST REVENUE PITCH */}
-      <section aria-label="Clienti persi senza sito" className="relative bg-muted/60 px-3 py-16 md:px-6 md:py-20">
-        <div className="mx-auto max-w-6xl overflow-hidden rounded-3xl border border-destructive/25 bg-card text-foreground shadow-glow">
-          <div className="grid gap-0 md:grid-cols-[1.2fr_1fr]">
-            <div className="p-6 md:p-8">
-              <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-destructive"><span className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-destructive opacity-75" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-destructive" /></span>Senza un sito web, in questo momento</p>
-              <h2 className="mt-3 text-2xl font-bold leading-tight md:text-4xl">Ogni mese circa <span className="text-destructive">~{loss.lostCustomers} {loss.unit}</span> scelgono un concorrente al posto di {data.n}.</h2>
-              <p className="mt-3 text-sm opacity-80 md:text-base">A {town} si fanno circa <b>{loss.searches.toLocaleString("it-IT")}</b> ricerche Google al mese per «{data.c.toLowerCase()}». Chi cerca guarda i risultati vicini, prova i siti che trova e prenota lì: chi non ha un sito semplicemente non viene scelto.</p>
-            </div>
-            <div className="grid grid-cols-2 gap-px bg-border">
-              {[["Ricerche al mese a " + town, loss.searches.toLocaleString("it-IT")], ["Ricerche nella tua zona", `~${loss.reach.toLocaleString("it-IT")}`], [`${loss.unit[0]?.toUpperCase()}${loss.unit.slice(1)} persi al mese`, `~${loss.lostCustomers}`], ["Fatturato perso all'anno", `€${loss.yearly.toLocaleString("it-IT")}`]].map(([k, v], i) => (
-                <div key={k} className={`p-5 ${i === 3 ? "bg-destructive/10" : "bg-card"}`}><p className={`font-display text-2xl font-bold md:text-3xl ${i === 3 ? "text-destructive" : ""}`}>{v}</p><p className="mt-1 text-xs opacity-75">{k}</p></div>
-              ))}
-            </div>
-          </div>
-          <div className="flex flex-col gap-3 border-t border-border px-6 py-4 sm:flex-row sm:items-center sm:justify-between md:px-8">
-            <p className="text-xs opacity-60">Stima indicativa: domanda media di settore per abitante a {town}, ~{Math.min(loss.competitors, 20)} concorrenti vicini, 40% delle ricerche va a chi ha un sito, spesa media €{loss.ticket}. Non sono dati reali dell'attività.</p>
-            <Button size="sm" className="shrink-0 bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => document.getElementById("contatti")?.scrollIntoView({ behavior: "smooth" })}>Voglio recuperarli →</Button>
-          </div>
-        </div>
-      </section>
-      {/* END LOST REVENUE PITCH */}
-
-
-
-      {/* SERVIZI */}
-      <section id="servizi" className="scroll-mt-16 px-5 py-16 md:py-28">
-        <div className="mx-auto grid max-w-6xl gap-10 md:grid-cols-[0.8fr_1.2fr] md:gap-16">
-          <Reveal className="md:sticky md:top-24 md:self-start"><Eyebrow>Servizi</Eyebrow><h2 className="mt-3 text-balance font-display text-3xl font-semibold tracking-tight md:text-5xl">Cosa facciamo, senza giri di parole.</h2><p className="mt-4 text-muted-foreground">Scegli quello che ti serve e scrivici: ti rispondiamo noi, direttamente.</p></Reveal>
-          <ol className={design.services === "bento" ? "grid gap-3 sm:grid-cols-2" : "divide-y border-y"}>
-            {copy.services.map((s, i) => (
-              <li key={s} className={design.services === "bento" ? "rounded-[var(--radius)] border bg-card p-5 md:p-6" : "grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 py-6 md:py-8"}>
-                <Reveal delay={i * 80} from="up">
-                  <div className={design.services === "bento" ? "" : "contents"}>
-                    <span className="pv-price font-display text-sm font-semibold text-primary">{String(i + 1).padStart(2, "0")}</span>
-                    <div className={design.services === "bento" ? "mt-4" : "min-w-0"}>
-                      <h3 className="font-display text-lg font-semibold tracking-tight md:text-2xl">{s}</h3>
-                      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{SERVICE_TEXT[theme][i % 4]}</p>
-                    </div>
-                  </div>
-                </Reveal>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      {/* SERVIZI IN DETTAGLIO: scorrimento orizzontale */}
-      <HorizontalServices embedded={embedded} theme={theme} title={`I servizi di ${data.n}`} items={copy.services.slice(0, 4).map((t, i) => ({ title: t, text: SERVICE_TEXT[theme][i % 4]!, src: gallery[(i + 1) % gallery.length]! }))} extra={[...perks, ...perks].slice(0, 6).map((t, i) => ({ title: t.title, text: t.text, src: gallery[(i + 3) % gallery.length]! }))} />
-
-      {/* COME FUNZIONA (testi su misura) */}
-      {ai?.steps && (
-        <section aria-label="Come funziona" className="mx-auto max-w-6xl px-5 pt-12 md:pt-20">
-          <Eyebrow>Come funziona</Eyebrow>
-          <ol className="mt-8 grid gap-px overflow-hidden rounded-[var(--radius)] border bg-border md:grid-cols-3">
-            {ai.steps.map((s, i) => (
-              <li key={s.title} className="bg-card p-5 md:p-7">
-                <Reveal delay={i * 120} from="up">
-                  <span className="font-display text-sm font-semibold text-primary">0{i + 1}</span>
-                  <p className="mt-3 font-display text-xl font-semibold tracking-tight">{s.title}</p>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{s.text}</p>
-                </Reveal>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
-
-      {/* PUNTI DI FORZA */}
-      <section aria-label="Punti di forza" className="mx-auto max-w-6xl px-5 pt-14 md:pt-24">
-        <ul className="grid grid-cols-1 gap-px overflow-hidden rounded-[var(--radius)] border bg-border sm:grid-cols-2 lg:grid-cols-4">
-          {perks.map((k, i) => (
-            <li key={k.title} className="bg-card p-5 md:p-7">
-              <Reveal delay={i * 90} from="up">
-                <Check className="h-5 w-5 text-primary" />
-                <p className="mt-4 font-display text-base font-semibold tracking-tight md:text-lg">{k.title}</p>
-                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{k.text}</p>
-              </Reveal>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* MENU */}
-      <section id="menu" className="mx-auto max-w-4xl px-5 py-14 md:py-24">
-        <Reveal className="text-center"><Eyebrow>{extra.menuTitle}</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">Scopri {extra.menuTitle.toLowerCase()} di {data.n}</h2><p className="mt-2 text-xs text-muted-foreground">{ai ? "Prezzi indicativi: li confermiamo insieme." : "Esempio: il listino definitivo lo inseriamo insieme."}</p></Reveal>
-        <div className="mt-8 flex justify-center gap-2 overflow-x-auto">
-          {tabs.map((t, i) => (
-            <button key={t} onClick={() => setTab(i)}
-              className={`rounded-full border px-5 py-2 text-sm font-medium transition duration-300 ${tab === i ? "border-foreground bg-foreground text-background" : "bg-card hover:border-foreground/40"}`}>{t}</button>
-          ))}
-        </div>
-        <div key={tab} className="mt-8 border-t">
-          {(extra.menu[tabs[tab] ?? ""] ?? []).map((it, i) => (
-            <div key={it.name} className="pv-flip flex items-baseline justify-between gap-4 border-b py-4" style={{ animationDelay: `${i * 90}ms` }}>
-              <div><p className="font-semibold">{it.name}</p><p className="text-sm text-muted-foreground">{it.desc}</p></div>
-              <span className="pv-price shrink-0 font-display text-lg font-bold text-primary">{it.price}</span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* RECENSIONI */}
-      <section id="recensioni" className="bg-muted/50 px-5 py-16 md:py-28">
-        <div className="mx-auto max-w-6xl">
-          <Reveal><Eyebrow>{proof.some((r) => r.r) ? "Recensioni" : "Perché sceglierci"}</Eyebrow><h2 className="mt-3 max-w-2xl text-balance font-display text-3xl font-semibold tracking-tight md:text-5xl">Le ragioni per scegliere {data.n}</h2></Reveal>
-          <div className="mt-10 grid gap-3 md:grid-cols-3 md:gap-4">
-            {proof.map((r, i) => (
-              <Reveal key={i} delay={i * 90} from="up" className={i === 0 ? "md:col-span-2" : ""}>
-                <figure className="h-full rounded-[var(--radius)] border bg-card p-6 md:p-8">
-                  {r.r ? <Stars r={r.r} /> : <Quote className="h-5 w-5 text-primary" />}
-                  <blockquote className={`mt-4 whitespace-pre-line text-muted-foreground ${i === 0 ? "text-base md:text-lg" : "text-sm"} line-clamp-6`}>{r.text}</blockquote>
-                  <figcaption className="mt-4 font-display font-semibold">{r.title}</figcaption>
-                </figure>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* GALLERIA A MOSAICO */}
-      <section aria-label="Galleria" className="mx-auto max-w-6xl px-5 py-14 md:py-24">
-        <Reveal className="mb-10 text-center"><Eyebrow>Galleria</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">Uno sguardo da vicino</h2><p className="mt-2 text-sm text-muted-foreground">Tocca una foto per ingrandirla.</p></Reveal>
-        <Mosaic photos={gallery} name={data.n} />
-      </section>
-
-      {/* ORARI */}
-      {data.h?.length ? (
-        <section className="mx-auto max-w-3xl px-5 py-14 md:py-24">
-          <Reveal className="text-center"><Eyebrow>Orari</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">Quando trovarci</h2></Reveal>
-          <div className="mt-10 border-t">
-            {data.h.map((line, i) => {
-              const isToday = !!today && line.toLowerCase().startsWith(today);
-              const [day, ...rest] = line.split(": ");
-              return (
-                <Reveal key={line} from={i % 2 ? "right" : "left"} delay={i * 70}>
-                  <div className={`flex items-center justify-between gap-4 border-b px-1 py-3.5 ${isToday ? "font-semibold text-primary" : ""}`}>
-                    <span className="capitalize">{day}{isToday ? " · oggi" : ""}</span><span className="pv-price text-sm">{rest.join(": ")}</span>
-                  </div>
-                </Reveal>
-              );
-            })}
-          </div>
-        </section>
-      ) : null}
-
-      {/* FAQ */}
-      <section className="mx-auto max-w-3xl px-5 py-12 md:py-20">
-        <Reveal className="text-center"><Eyebrow>Domande frequenti</Eyebrow><h2 className="mt-2 text-3xl font-bold">Hai qualche dubbio?</h2></Reveal>
-        <div className="mt-8 border-t">
-          {extra.faq.map(([q, a], i) => (
-            <Reveal key={q} delay={i * 90}>
-              <button onClick={() => setFaq(faq === i ? null : i)} aria-expanded={faq === i} className="w-full border-b py-5 text-left">
-                <span className="flex items-center justify-between gap-4 font-display text-lg font-semibold tracking-tight">{q}<ChevronDown className={`h-5 w-5 transition-transform duration-500 ${faq === i ? "rotate-180" : ""}`} /></span>
-                <span className={`grid transition-all duration-500 ${faq === i ? "mt-2 grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}><span className="overflow-hidden text-sm text-muted-foreground">{a}</span></span>
-              </button>
-            </Reveal>
-          ))}
-        </div>
-      </section>
-
-      {/* CONTATTI */}
-      <section id="contatti" className="bg-muted/40 px-5 py-14 md:py-24">
-        <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-2">
-          <Reveal from="left">
-            <Eyebrow>Contatti</Eyebrow>
-            <h2 className="mt-2 text-3xl font-bold md:text-5xl">Vieni da {data.n}</h2>
-            <div className="mt-6 grid gap-4">
-              <p className="flex items-start gap-3"><MapPin className="mt-0.5 h-5 w-5 shrink-0 text-primary" />{data.a}</p>
-              {tel && <a href={`tel:${tel}`} className="flex items-center gap-3 hover:text-primary"><Phone className="h-5 w-5 text-primary" />{data.p}</a>}
-              {todayLine && <p className="flex items-center gap-3"><Clock className="h-5 w-5 text-primary" />{todayLine}</p>}
-              <div className="flex gap-3">
-                {data.ig && <a href={data.ig} target="_blank" rel="noreferrer" aria-label="Instagram" className="rounded-full border bg-card p-3 transition hover:-translate-y-1 hover:rotate-12 hover:text-primary"><Instagram className="h-5 w-5" /></a>}
-                {data.fb && <a href={data.fb} target="_blank" rel="noreferrer" aria-label="Facebook" className="rounded-full border bg-card p-3 transition hover:-translate-y-1 hover:-rotate-12 hover:text-primary"><Facebook className="h-5 w-5" /></a>}
-              </div>
-            </div>
-            {wa && (
-              <form className="mt-8 grid gap-3 rounded-[var(--radius)] border bg-card p-5" onSubmit={(e) => { e.preventDefault(); window.open(`${wa}?text=${encodeURIComponent(reqText)}`, "_blank", "noopener"); }}>
-                <p className="font-display text-lg font-semibold">Richiesta rapida</p>
-                <input required value={req.name} onChange={(e) => setReq({ ...req, name: e.target.value })} placeholder="Il tuo nome" aria-label="Il tuo nome" className="rounded-xl border bg-background/70 px-4 py-2.5 text-sm outline-hidden transition focus:border-primary focus:ring-2 focus:ring-primary/30" />
-                <input value={req.when} onChange={(e) => setReq({ ...req, when: e.target.value })} placeholder={theme === "food" ? "Quando? es. sabato sera, 4 persone" : "Quando ti farebbe comodo?"} aria-label="Quando" className="rounded-xl border bg-background/70 px-4 py-2.5 text-sm outline-hidden transition focus:border-primary focus:ring-2 focus:ring-primary/30" />
-                <textarea value={req.msg} onChange={(e) => setReq({ ...req, msg: e.target.value })} rows={2} placeholder="Scrivi la tua richiesta" aria-label="Messaggio" className="resize-none rounded-xl border bg-background/70 px-4 py-2.5 text-sm outline-hidden transition focus:border-primary focus:ring-2 focus:ring-primary/30" />
-                <Button type="submit" variant="whatsapp" className="pv-shine"><Send />Invia su WhatsApp</Button>
-              </form>
-            )}
-          </Reveal>
-          <Reveal from="right" delay={150}>
-            <div className="overflow-hidden rounded-[var(--radius)] border bg-card p-2">
-              <iframe title="Mappa" src={mapSrc} className="h-80 w-full rounded-[calc(var(--radius)*0.75)]" loading="lazy" />
-            </div>
-          </Reveal>
-        </div>
-      </section>
+      {FLOWS[flow].map((k) => <Fragment key={k}>{blocks[k]}</Fragment>)}
 
       </div>
       </div>)}

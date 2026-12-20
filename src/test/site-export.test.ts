@@ -16,7 +16,7 @@ describe("site export", () => {
     const out = standalonePage(readFileSync("src/routes/anteprima.tsx", "utf8"));
     expect(out).not.toContain("Clienti persi senza sito");
     expect(out).not.toContain("Voglio recuperarli");
-    expect(out).toContain("SERVIZI");
+    expect(out).toContain('id="servizi"');
   });
 
   it("includes the customization schema in the standalone project", async () => {
