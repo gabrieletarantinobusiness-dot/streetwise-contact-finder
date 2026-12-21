@@ -14,6 +14,31 @@ export type Database = {
   }
   public: {
     Tables: {
+      apify_runs: {
+        Row: {
+          cache_key: string
+          created_at: string
+          dataset_id: string
+          run_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cache_key: string
+          created_at?: string
+          dataset_id: string
+          run_id: string
+          user_id: string
+        }
+        Update: {
+          cache_key?: string
+          created_at?: string
+          dataset_id?: string
+          run_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       crm_leads: {
         Row: {
           data: NonNullable<Json>

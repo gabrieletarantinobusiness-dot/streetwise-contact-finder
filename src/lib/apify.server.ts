@@ -4,7 +4,6 @@ import { apifyLeads } from './apify-data';
 
 const GATEWAY = 'https://connector-gateway.lovable.dev/apify';
 const ACTOR = 'compass~crawler-google-places';
-const runs = new Map<string, { at: number; runId: string; datasetId: string }>();
 const results = new Map<string, { at: number; value: ApifySearchResult }>();
 interface ApifySearchResult {
   status: 'SUCCEEDED';
@@ -17,7 +16,6 @@ interface ApifySearchResult {
 
 function trimCache() {
   const dayAgo = Date.now() - 86400000;
-  for (const [key, value] of runs) if (value.at < dayAgo) runs.delete(key);
   for (const [key, value] of results) if (value.at < dayAgo) results.delete(key);
 }
 
@@ -45,12 +43,13 @@ async function apifyFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+export const apifyRunKey = (query: string, categories: Category[]) =>
+  `${query.trim().toLowerCase()}|${[...(categories.length ? categories : CATEGORIES)].sort().join('|')}`;
+
+// Starts a new run; the caller records who owns it before handing the ids out.
 export async function startApifySearch(data: { query: string; categories: Category[] }) {
   trimCache();
   const selected = data.categories.length ? data.categories : CATEGORIES;
-  const cacheKey = `${data.query.trim().toLowerCase()}|${[...selected].sort().join('|')}`;
-  const previous = runs.get(cacheKey);
-  if (previous) return { runId: previous.runId, datasetId: previous.datasetId };
   const perSearch = Math.max(1, Math.floor(100 / selected.length));
   const started = await apifyFetch<{ data?: { id?: string; defaultDatasetId?: string } }>(`/acts/${ACTOR}/runs`, {
     method: 'POST',
@@ -65,12 +64,13 @@ export async function startApifySearch(data: { query: string; categories: Catego
   const runId = started.data?.id;
   const datasetId = started.data?.defaultDatasetId;
   if (!runId || !datasetId) throw new Error('Apify non ha avviato la ricerca Google Maps.');
-  runs.set(cacheKey, { at: Date.now(), runId, datasetId });
   return { runId, datasetId };
 }
 
-export async function pollApifySearch(data: { runId: string; datasetId: string; query: string; categories: Category[] }) {
-  const cached = results.get(data.runId);
+// runId and datasetId come from the caller's own saved run, never from the request; results are cached per owner.
+export async function pollApifySearch(data: { userId: string; runId: string; datasetId: string; query: string; categories: Category[] }) {
+  const resultKey = `${data.userId}:${data.runId}`;
+  const cached = results.get(resultKey);
   if (cached && cached.at > Date.now() - 86400000) return cached.value;
   const run = await apifyFetch<{ data?: { status?: string } }>(`/actor-runs/${data.runId}`);
   const status = run.data?.status ?? 'UNKNOWN';
@@ -84,6 +84,6 @@ export async function pollApifySearch(data: { runId: string; datasetId: string; 
     status: 'SUCCEEDED', leads, center: { lat: first.lat, lng: first.lng }, city: data.query,
     truncated: leads.length >= 100, source: 'apify',
   };
-  results.set(data.runId, { at: Date.now(), value });
+  results.set(resultKey, { at: Date.now(), value });
   return value;
 }
