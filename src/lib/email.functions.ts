@@ -3,7 +3,7 @@ import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { z } from 'zod';
 import { getRequest } from '@tanstack/react-start/server';
 import { firecrawlFetch } from './firecrawl-fetch';
-import { EMAIL_DAILY_LIMIT, htmlFromText } from './email-message';
+import { EMAIL_DAILY_LIMIT, htmlFromText, requireEmailAccess } from './email-message';
 import { vercelSiteUrl } from './vercel';
 
 const GATEWAY = 'https://connector-gateway.lovable.dev/brevo';
@@ -78,8 +78,8 @@ async function gmailSend(to: string, subject: string, html: string, text: string
   return typeof json.id === 'string' ? json.id : null;
 }
 
-// The server builds the HTML itself (escaped) and only sends to an address
-// saved on one of the caller's own CRM leads, within a server-side daily cap.
+// Only allowlisted accounts may send. The server builds the HTML itself (escaped) and only sends
+// to an address saved on one of the caller's own CRM leads, within a server-side daily cap.
 export const sendOutreachEmail = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) =>
@@ -96,6 +96,9 @@ export const sendOutreachEmail = createServerFn({ method: 'POST' })
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
+    // Server-side allowlist (no client writes): signing up alone never grants use of the owner's mail accounts.
+    const { data: access, error: accessError } = await supabase.from('outreach_email_access').select('user_id').eq('user_id', userId).maybeSingle();
+    requireEmailAccess(!accessError && !!access);
     const preview = new URL(data.previewUrl);
     const origin = new URL(getRequest().url).origin;
     const h = preview.hostname;

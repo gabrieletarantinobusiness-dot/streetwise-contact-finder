@@ -6,6 +6,7 @@ import {
   emailVariantIndex,
   htmlFromText,
   nextEmailVariant,
+  requireEmailAccess,
 } from "@/lib/email-message";
 import type { Lead } from "@/lib/leads-data";
 
@@ -76,5 +77,12 @@ describe("outreach email drafts", () => {
 
   it("keeps the send cap at the free-plan daily limit", () => {
     expect(EMAIL_DAILY_LIMIT).toBe(300);
+  });
+});
+
+describe("outreach email access", () => {
+  it("blocks accounts that are not on the owner's allowlist", () => {
+    expect(() => requireEmailAccess(false)).toThrow();
+    expect(() => requireEmailAccess(true)).not.toThrow();
   });
 });

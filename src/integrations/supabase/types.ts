@@ -61,6 +61,22 @@ export type Database = {
         }
         Relationships: []
       }
+      outreach_email_access: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       preview_links: {
         Row: {
           access_token: string

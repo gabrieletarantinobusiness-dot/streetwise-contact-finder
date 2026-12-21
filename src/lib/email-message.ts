@@ -6,6 +6,11 @@ export const EMAIL_SIGNATURE = "Gabriele Tarantino\nSviluppatore Web & Consulent
 
 export const EMAIL_DAILY_LIMIT = 300; // Brevo free plan: 300 emails per day.
 
+// The mail connectors belong to the app owner: only allowlisted accounts may send.
+export function requireEmailAccess(allowed: boolean) {
+  if (!allowed) throw new Error("Questo account non è autorizzato a inviare email.");
+}
+
 type Ctx = { n: string; c: string; cat: string; r: number; s: string; who: string };
 
 const hash = (s: string) => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
