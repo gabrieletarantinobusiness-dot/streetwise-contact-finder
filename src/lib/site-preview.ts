@@ -86,7 +86,7 @@ export type PreviewTheme = "food" | "craft" | "beauty" | "health";
 export function themeFor(category: string): PreviewTheme {
   if (/ristorant|pizzeri|bar\b|trattoria|osteria|pub\b|caff/i.test(category)) return "food";
   if (/parrucchier|barbier|estetic|beauty|unghie|nail/i.test(category)) return "beauty";
-  if (/dentist|palestr|fisioterap|medic|clinic|studio/i.test(category)) return "health";
+  if (/dentist|nutrizion|dietolog|dietist|palestr|fisioterap|medic|clinic|studio/i.test(category)) return "health";
   return "craft";
 }
 

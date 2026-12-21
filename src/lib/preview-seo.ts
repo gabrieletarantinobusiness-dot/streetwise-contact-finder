@@ -24,6 +24,7 @@ const DETAILS: Record<string, [string, string]> = {
   parrucchiere: ["Parrucchiere", "Informazioni sul salone"],
   estetica: ["Centro estetico", "Informazioni sul centro estetico"],
   dentista: ["Studio dentistico", "Informazioni sullo studio dentistico"],
+  nutrizionista: ["Nutrizionista", "Informazioni sullo studio di nutrizione"],
   medico: ["Salute e benessere", "Informazioni sull’attività e i contatti"],
   palestra: ["Palestra e fitness", "Informazioni sul centro e i contatti"],
   studio: ["Studio professionale", "Informazioni sullo studio professionale"],

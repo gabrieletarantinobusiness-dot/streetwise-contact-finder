@@ -7,7 +7,7 @@ export const searchDirectory = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => z.object({
     query: z.string().trim().min(2).max(100),
-    categories: z.array(z.enum(CATEGORIES as [Category, ...Category[]])).max(8),
+    categories: z.array(z.enum(CATEGORIES as [Category, ...Category[]])).max(CATEGORIES.length),
   }).parse(input))
   .handler(async ({ data }) => {
     const { searchPg } = await import('./pg.server');

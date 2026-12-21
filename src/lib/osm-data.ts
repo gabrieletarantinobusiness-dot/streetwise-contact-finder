@@ -14,6 +14,7 @@ export const OSM_FILTERS: Record<Category, string[]> = {
   'Parrucchieri & Barbieri': ['[shop=hairdresser]'],
   'Centri Estetici': ['[shop~"^(beauty|massage)$"]'],
   Dentisti: ['[amenity=dentist]', '[healthcare=dentist]'],
+  Nutrizionisti: ['[healthcare~"^(dietitian|nutritionist)$"]', '[healthcare]["healthcare:speciality"~"(^|;)(nutrition|dietetics|nutritional_medicine)(;|$)"]'],
   Palestre: ['[leisure=fitness_centre]', '[leisure=fitness_station]'],
 };
 
@@ -24,6 +25,7 @@ function categoryOf(t: Record<string, string>): Category | undefined {
   if (t['shop'] === 'car_repair' || /^(car_repair|car_bodywork)$/.test(t['craft'] ?? '')) return 'Meccanici & Carrozzerie';
   if (t['shop'] === 'hairdresser') return 'Parrucchieri & Barbieri';
   if (/^(beauty|massage)$/.test(t['shop'] ?? '')) return 'Centri Estetici';
+  if (/^(dietitian|nutritionist)$/.test(t['healthcare'] ?? '') || (!!t['healthcare'] && /(^|;)(nutrition|dietetics|nutritional_medicine)(;|$)/.test(t['healthcare:speciality'] ?? ''))) return 'Nutrizionisti';
   if (t['amenity'] === 'dentist' || t['healthcare'] === 'dentist') return 'Dentisti';
   if (/^(fitness_centre|fitness_station)$/.test(t['leisure'] ?? '')) return 'Palestre';
   return undefined;

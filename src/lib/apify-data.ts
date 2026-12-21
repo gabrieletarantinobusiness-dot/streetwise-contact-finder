@@ -33,6 +33,7 @@ export function apifyCategory(place: ApifyPlace, requested: Category[]): Categor
     ['Meccanici & Carrozzerie', /car repair|meccanic|carrozzer|auto repair/],
     ['Parrucchieri & Barbieri', /hair|barber|parrucchier|barbiere/],
     ['Centri Estetici', /beauty|estetic|nail|spa/],
+    ['Nutrizionisti', /nutrizion|nutritionist|dietitian|dietician|dietolog|dietist/],
     ['Dentisti', /dentist|dental|dentista/],
     ['Palestre', /gym|fitness|palestra/],
   ];

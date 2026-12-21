@@ -9,6 +9,7 @@ export type Category =
   | "Meccanici & Carrozzerie"
   | "Parrucchieri & Barbieri"
   | "Centri Estetici"
+  | "Nutrizionisti"
   | "Dentisti"
   | "Palestre";
 
@@ -20,6 +21,7 @@ export const CATEGORIES: Category[] = [
   "Parrucchieri & Barbieri",
   "Centri Estetici",
   "Dentisti",
+  "Nutrizionisti",
   "Palestre",
 ];
 

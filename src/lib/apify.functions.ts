@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { CATEGORIES, type Category } from './leads-data';
 
-const categories = z.array(z.enum(CATEGORIES as [Category, ...Category[]])).max(8);
+const categories = z.array(z.enum(CATEGORIES as [Category, ...Category[]])).max(CATEGORIES.length);
 const query = z.string().trim().min(2).max(100);
 const runId = z.string().regex(/^[a-zA-Z0-9]+$/).max(80);
 

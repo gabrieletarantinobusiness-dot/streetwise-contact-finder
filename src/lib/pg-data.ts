@@ -6,7 +6,7 @@ import { isPlausiblePhone, normalizePhone } from './contact-extract';
 export const PG_TERMS: Record<Category, string> = {
   'Ristoranti & Pizzerie': 'pizzerie', Bar: 'bar', Idraulici: 'idraulici',
   'Meccanici & Carrozzerie': 'autofficine', 'Parrucchieri & Barbieri': 'parrucchieri',
-  'Centri Estetici': 'estetiste', Dentisti: 'dentisti', Palestre: 'palestre',
+  'Centri Estetici': 'estetiste', Dentisti: 'dentisti', Nutrizionisti: 'nutrizionisti', Palestre: 'palestre',
 };
 
 const decode = (s: string) => s
