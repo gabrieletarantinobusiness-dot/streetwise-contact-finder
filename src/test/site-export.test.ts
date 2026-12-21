@@ -24,6 +24,9 @@ describe("site export", () => {
     const { blob } = await buildSiteZip("Nonna Marì", "encoded-data");
     const zip = await JSZip.loadAsync(blob);
     expect(zip.file("src/lib/preview-custom.ts")).not.toBeNull();
+    const sectors = zip.file("src/lib/sectors.ts");
+    expect(sectors).not.toBeNull();
+    expect(await sectors!.async("string")).toContain("export const FLOWS");
     vi.unstubAllGlobals();
   });
 

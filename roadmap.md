@@ -1,4 +1,5 @@
 # Tasks
+- [x] Completare e verificare le sezioni interne per categoria: pizzeria, parrucchiere e idraulico controllati a 393px e 1280px, ordine differenziato e box centrale confermati; ZIP scaricato, compilato e navigato (menu, storia, home), pagina temporanea rimossa.
 - [x] Metadati per categoria sui link pubblici /p/: titolo, descrizione, foto coerente, indicizzazione selettiva; verificati HTML senza JavaScript, browser, immagine di settore 1200×630 e link inesistenti.
 - [x] Il pulsante «Anteprima sito» del CRM apre il link breve sul sito pubblicato, mai il vecchio link lungo sull’host di lavoro; contenuti salvati prima dell’apertura, percorso autenticato verificato su mobile con 5 pulsanti e anteprima anonima senza «Accesso negato», 143 test passati.
 - [x] Rimettere la pubblicazione su Pubblica così Lovable non blocca più l'accesso; verificato sul sito pubblicato: schermata 404 con «Accedi» funzionante, ricerca e CRM utilizzabili da autenticato, link breve del cliente apribile senza accesso.

@@ -11,7 +11,6 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AnteprimaRouteImport } from './routes/anteprima'
-import { Route as AnteprimazzRouteImport } from './routes/anteprimazz'
 import { Route as CrmRouteImport } from './routes/crm'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ScriptRouteImport } from './routes/script'
@@ -26,11 +25,6 @@ const IndexRoute = IndexRouteImport.update({
 const AnteprimaRoute = AnteprimaRouteImport.update({
   id: '/anteprima',
   path: '/anteprima',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AnteprimazzRoute = AnteprimazzRouteImport.update({
-  id: '/anteprimazz',
-  path: '/anteprimazz',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CrmRoute = CrmRouteImport.update({
@@ -62,7 +56,6 @@ const PIdRoute = PIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/anteprima': typeof AnteprimaRoute
-  '/anteprimazz': typeof AnteprimazzRoute
   '/crm': typeof CrmRoute
   '/reset-password': typeof ResetPasswordRoute
   '/script': typeof ScriptRoute
@@ -72,7 +65,6 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/anteprima': typeof AnteprimaRoute
-  '/anteprimazz': typeof AnteprimazzRoute
   '/crm': typeof CrmRoute
   '/reset-password': typeof ResetPasswordRoute
   '/script': typeof ScriptRoute
@@ -83,7 +75,6 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/anteprima': typeof AnteprimaRoute
-  '/anteprimazz': typeof AnteprimazzRoute
   '/crm': typeof CrmRoute
   '/reset-password': typeof ResetPasswordRoute
   '/script': typeof ScriptRoute
@@ -95,7 +86,6 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/anteprima'
-    | '/anteprimazz'
     | '/crm'
     | '/reset-password'
     | '/script'
@@ -105,7 +95,6 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/anteprima'
-    | '/anteprimazz'
     | '/crm'
     | '/reset-password'
     | '/script'
@@ -115,7 +104,6 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/anteprima'
-    | '/anteprimazz'
     | '/crm'
     | '/reset-password'
     | '/script'
@@ -126,7 +114,6 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AnteprimaRoute: typeof AnteprimaRoute
-  AnteprimazzRoute: typeof AnteprimazzRoute
   CrmRoute: typeof CrmRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ScriptRoute: typeof ScriptRoute
@@ -148,13 +135,6 @@ declare module '@tanstack/react-router' {
       path: '/anteprima'
       fullPath: '/anteprima'
       preLoaderRoute: typeof AnteprimaRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/anteprimazz': {
-      id: '/anteprimazz'
-      path: '/anteprimazz'
-      fullPath: '/anteprimazz'
-      preLoaderRoute: typeof AnteprimazzRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/crm': {
@@ -198,7 +178,6 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AnteprimaRoute: AnteprimaRoute,
-  AnteprimazzRoute: AnteprimazzRoute,
   CrmRoute: CrmRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ScriptRoute: ScriptRoute,
