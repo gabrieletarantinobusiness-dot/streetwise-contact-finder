@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { PreviewActivation } from "@/components/PreviewActivation";
 import { useSearchAuth } from "@/components/AuthProvider";
 import { ENGINE, previewDesign, calUrl, typebotUrl, socialProof, assistantReply, openStatus, strengths } from "@/lib/site-engine";
-import { FLOWS, sectorFor, type SectionId } from "@/lib/sectors";
+import { planFor, sectionsFor, sectorFor, type InfoBlock, type SectionId } from "@/lib/sectors";
 import { decodePreview, estimateLocalDemand, themeFor, type PreviewTheme } from "@/lib/site-preview";
 import food from "@/assets/preview-food.jpg";
 import beauty from "@/assets/preview-beauty.jpg";
@@ -611,7 +611,19 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
     else if (embedded) scrollContainer.current?.scrollTo({ top: 0, behavior: "smooth" });
     else window.scrollTo({ top: 0, behavior: "smooth" });
   };
-  const links: [string, () => void][] = [["Home", () => jump()], ["Chi siamo", () => jump("storia")], [sector.place, () => jump("studio")], ["Servizi", () => jump("servizi")], [extra.menuTitle, () => { setMenuOpen(false); go("menu"); }], ["La nostra storia", () => { setMenuOpen(false); go("storia"); }], ["Contattaci", () => jump("contatti")]];
+  const plan = planFor(sector);
+  const order = sectionsFor(sector);
+  const fill = (t: string) => t.replaceAll("{n}", data.n).replaceAll("{town}", town);
+  const ttl = (k: SectionId, i: 0 | 1, fallback: string) => fill(plan?.titles?.[k]?.[i] || fallback);
+  const galleryId = order.includes("carousel") ? "carousel" : "mosaic";
+  const sectionNav: Partial<Record<SectionId, [string, string]>> = { story: [ttl("story", 0, "Chi siamo"), "storia"], [galleryId]: [ttl(galleryId, 0, sector.place), "studio"], services: ["Servizi", "servizi"] };
+  const sectionLinks: [string, () => void][] = [];
+  for (const k of order) {
+    const hit = typeof k === "string" ? sectionNav[k] : k.nav ? ([k.nav, k.id] as [string, string]) : undefined;
+    if (hit) sectionLinks.push([hit[0], () => jump(hit[1])]);
+  }
+  const faqs = !ai && plan?.faq ? plan.faq : extra.faq;
+  const links: [string, () => void][] = [["Home", () => jump()], ...sectionLinks, [extra.menuTitle, () => { setMenuOpen(false); go("menu"); }], ["La nostra storia", () => { setMenuOpen(false); go("storia"); }], ["Contattaci", () => jump("contatti")]];
   const slides = Array.from({ length: Math.max(4, gallery.length) }, (_, i) => ({ src: gallery[i % gallery.length]!, title: copy.services[i % copy.services.length] ?? data.n }));
   const heroBadges = (
     <div className={`mt-6 flex flex-wrap gap-3 ${design.hero === "poster" ? "justify-center" : ""}`}>
@@ -629,6 +641,43 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
   );
 
   const flow = sector.flow;
+  const info = (b: InfoBlock) => (
+    <section id={b.id} aria-label={b.eyebrow} className={`scroll-mt-16 px-5 py-14 md:py-24 ${b.look === "cards" ? "bg-muted/40" : ""}`}>
+      <div className={`mx-auto max-w-6xl ${b.look === "rows" ? "grid gap-10 md:grid-cols-[0.8fr_1.2fr] md:gap-16" : ""}`}>
+        <Reveal className={b.look === "rows" ? "md:sticky md:top-24 md:self-start" : "max-w-2xl"}>
+          <Eyebrow>{b.eyebrow}</Eyebrow>
+          <h2 className="mt-3 text-balance font-display text-3xl font-semibold tracking-tight md:text-5xl">{fill(b.title)}</h2>
+          {b.text && <p className="mt-4 text-muted-foreground">{fill(b.text)}</p>}
+          {b.action === "book" && <Button className="mt-6" onClick={book}><CalendarDays />{copy.cta}</Button>}
+          {b.action === "call" && (tel ? <Button asChild className="mt-6"><a href={`tel:${tel}`}><Phone />{data.p}</a></Button> : <Button className="mt-6" onClick={book}><CalendarDays />{copy.cta}</Button>)}
+          {b.action === "social" && data.ig && <Button asChild variant="secondary" className="mt-6"><a href={data.ig} target="_blank" rel="noreferrer"><Instagram />Seguici su Instagram</a></Button>}
+        </Reveal>
+        <div className="min-w-0">
+          {b.look === "rows" && (
+            <ul className="divide-y border-y">
+              {b.items.map(([t, d], i) => <li key={t} className="py-6"><Reveal delay={i * 80}><h3 className="font-display text-lg font-semibold tracking-tight md:text-2xl">{fill(t)}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{fill(d)}</p></Reveal></li>)}
+            </ul>
+          )}
+          {b.look === "cards" && (
+            <ul className={`mt-10 grid gap-3 sm:grid-cols-2 ${b.items.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
+              {b.items.map(([t, d], i) => <li key={t} className="rounded-[var(--radius)] border bg-card p-5 md:p-6"><Reveal delay={i * 80}><Check className="h-5 w-5 text-primary" /><h3 className="mt-4 font-display text-lg font-semibold tracking-tight">{fill(t)}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{fill(d)}</p></Reveal></li>)}
+            </ul>
+          )}
+          {b.look === "steps" && (
+            <ol className="mt-10 grid gap-px overflow-hidden rounded-[var(--radius)] border bg-border md:grid-cols-3">
+              {b.items.map(([t, d], i) => <li key={t} className="bg-card p-5 md:p-7"><Reveal delay={i * 120}><span className="pv-price font-display text-sm font-semibold text-primary">0{i + 1}</span><h3 className="mt-3 font-display text-xl font-semibold tracking-tight">{fill(t)}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{fill(d)}</p></Reveal></li>)}
+            </ol>
+          )}
+          {b.look === "chips" && (
+            <ul className="mt-8 flex flex-wrap gap-2">
+              {b.items.map(([t, d]) => <li key={t} className="rounded-2xl border bg-card px-4 py-2.5 text-sm"><span className="font-semibold">{fill(t)}</span><span className="text-muted-foreground"> · {fill(d)}</span></li>)}
+            </ul>
+          )}
+          {b.draft && <p className="mt-6 text-xs text-muted-foreground">Esempio: le voci definitive le inseriamo insieme.</p>}
+        </div>
+      </div>
+    </section>
+  );
   const serviceText = (i: number) => (!ai && sector.details[i]) || SERVICE_TEXT[theme][i % 4]!;
   const blocks: Record<SectionId, ReactNode> = {
     statement: (<>
@@ -640,7 +689,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
     story: (<>
       <section id="storia" className="scroll-mt-16 mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 md:grid-cols-[1.1fr_1fr] md:gap-16 md:py-28">
         <Reveal from="up">
-          <Eyebrow>Chi siamo</Eyebrow>
+          <Eyebrow>{ttl("story", 0, "Chi siamo")}</Eyebrow>
           <h2 className="mt-3 text-balance font-display text-3xl font-semibold tracking-tight md:text-5xl">{data.n}, {data.c.toLowerCase()} a {town}.</h2>
           <p className="mt-5 max-w-prose text-base leading-relaxed text-muted-foreground md:text-lg">{data.s ? `${data.s} ${extra.story}` : extra.story}</p>
           <dl className="mt-8 grid gap-px overflow-hidden rounded-[var(--radius)] border bg-border text-sm sm:grid-cols-2">
@@ -658,8 +707,9 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
     carousel: (<>
       {gallery.length > 1 && (
         <section id="studio" className="scroll-mt-16 overflow-hidden bg-muted py-14 md:py-24 text-foreground">
-          <Reveal className="px-5 text-center"><Eyebrow>{sector.place}</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">Guarda dove ti aspettiamo</h2><p className="mt-2 text-sm opacity-70">Scorri le foto: trascina o usa le frecce.</p></Reveal>
+          <Reveal className="px-5 text-center"><Eyebrow>{ttl("carousel", 0, sector.place)}</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">{ttl("carousel", 1, "Guarda dove ti aspettiamo")}</h2><p className="mt-2 text-sm opacity-70">Scorri le foto: trascina o usa le frecce.</p></Reveal>
           <StudioCarousel slides={slides} />
+          {plan && data.ig && <p className="mt-6 text-center"><Button asChild variant="secondary"><a href={data.ig} target="_blank" rel="noreferrer"><Instagram />Altre foto su Instagram</a></Button></p>}
           {photos && <p className="mt-6 text-center text-xs text-muted-foreground">Foto salvate dell’attività</p>}
         </section>
       )}
@@ -734,6 +784,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
     </>),
     perks: (<>
       <section aria-label="Punti di forza" className="mx-auto max-w-6xl px-5 pt-14 md:pt-24">
+        {plan?.titles?.perks && <Reveal className="mb-8 max-w-2xl"><Eyebrow>{ttl("perks", 0, "")}</Eyebrow><h2 className="mt-3 text-balance font-display text-3xl font-semibold tracking-tight md:text-5xl">{ttl("perks", 1, "")}</h2></Reveal>}
         <ul className="grid grid-cols-1 gap-px overflow-hidden rounded-[var(--radius)] border bg-border sm:grid-cols-2 lg:grid-cols-4">
           {perks.map((k, i) => (
             <li key={k.title} className="bg-card p-5 md:p-7">
@@ -749,7 +800,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
     </>),
     menu: (<>
       <section id="menu" className="mx-auto max-w-4xl px-5 py-14 md:py-24">
-        <Reveal className="text-center"><Eyebrow>{extra.menuTitle}</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">Scopri {extra.menuTitle.toLowerCase()} di {data.n}</h2><p className="mt-2 text-xs text-muted-foreground">{ai ? "Prezzi indicativi: li confermiamo insieme." : "Esempio: il listino definitivo lo inseriamo insieme."}</p></Reveal>
+        <Reveal className="text-center"><Eyebrow>{extra.menuTitle}</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">Scopri {extra.menuTitle.toLowerCase()} di {data.n}</h2><p className="mt-2 text-xs text-muted-foreground">{ai ? "Prezzi indicativi: li confermiamo insieme." : "Esempio: il listino definitivo lo inseriamo insieme."}{plan?.menuNote ? ` ${plan.menuNote}` : ""}</p></Reveal>
         <div className="mt-8 flex justify-center gap-2 overflow-x-auto">
           {tabs.map((t, i) => (
             <button key={t} onClick={() => setTab(i)}
@@ -785,8 +836,8 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       </section>
     </>),
     mosaic: (<>
-      <section aria-label="Galleria" id={flow === "trust" ? "studio" : undefined} className="mx-auto max-w-6xl px-5 py-14 md:py-24">
-        <Reveal className="mb-10 text-center"><Eyebrow>Galleria</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">Uno sguardo da vicino</h2><p className="mt-2 text-sm text-muted-foreground">Tocca una foto per ingrandirla.</p></Reveal>
+      <section aria-label="Galleria" id={galleryId === "mosaic" ? "studio" : undefined} className="scroll-mt-16 mx-auto max-w-6xl px-5 py-14 md:py-24">
+        <Reveal className="mb-10 text-center"><Eyebrow>{ttl("mosaic", 0, "Galleria")}</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">{ttl("mosaic", 1, "Uno sguardo da vicino")}</h2><p className="mt-2 text-sm text-muted-foreground">Tocca una foto per ingrandirla.</p></Reveal>
         <Mosaic photos={gallery} name={data.n} />
       </section>
     </>),
@@ -814,7 +865,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       <section className="mx-auto max-w-3xl px-5 py-12 md:py-20">
         <Reveal className="text-center"><Eyebrow>Domande frequenti</Eyebrow><h2 className="mt-2 text-3xl font-bold">Hai qualche dubbio?</h2></Reveal>
         <div className="mt-8 border-t">
-          {extra.faq.map(([q, a], i) => (
+          {faqs.map(([q, a], i) => (
             <Reveal key={q} delay={i * 90}>
               <button onClick={() => setFaq(faq === i ? null : i)} aria-expanded={faq === i} className="w-full border-b py-5 text-left">
                 <span className="flex items-center justify-between gap-4 font-display text-lg font-semibold tracking-tight">{q}<ChevronDown className={`h-5 w-5 transition-transform duration-500 ${faq === i ? "rotate-180" : ""}`} /></span>
@@ -829,8 +880,8 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       <section id="contatti" className="bg-muted/40 px-5 py-14 md:py-24">
         <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-2">
           <Reveal from="left">
-            <Eyebrow>Contatti</Eyebrow>
-            <h2 className="mt-2 text-3xl font-bold md:text-5xl">{sector.callFirst ? "Chiama" : "Vieni da"} {data.n}</h2>
+            <Eyebrow>{ttl("contacts", 0, "Contatti")}</Eyebrow>
+            <h2 className="mt-2 text-3xl font-bold md:text-5xl">{ttl("contacts", 1, `${sector.callFirst ? "Chiama" : "Vieni da"} {n}`)}</h2>
             <div className="mt-6 grid gap-4">
               <p className="flex items-start gap-3"><MapPin className="mt-0.5 h-5 w-5 shrink-0 text-primary" />{data.a}</p>
               {tel && <a href={`tel:${tel}`} className="flex items-center gap-3 hover:text-primary"><Phone className="h-5 w-5 text-primary" />{data.p}</a>}
@@ -847,6 +898,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
                 <input value={req.when} onChange={(e) => setReq({ ...req, when: e.target.value })} placeholder={theme === "food" ? "Quando? es. sabato sera, 4 persone" : "Quando ti farebbe comodo?"} aria-label="Quando" className="rounded-xl border bg-background/70 px-4 py-2.5 text-sm outline-hidden transition focus:border-primary focus:ring-2 focus:ring-primary/30" />
                 <textarea value={req.msg} onChange={(e) => setReq({ ...req, msg: e.target.value })} rows={2} placeholder="Scrivi la tua richiesta" aria-label="Messaggio" className="resize-none rounded-xl border bg-background/70 px-4 py-2.5 text-sm outline-hidden transition focus:border-primary focus:ring-2 focus:ring-primary/30" />
                 <Button type="submit" variant="whatsapp" className="pv-shine"><Send />Invia su WhatsApp</Button>
+                {plan?.formHint && <p className="text-xs text-muted-foreground">{plan.formHint}</p>}
               </form>
             )}
           </Reveal>
@@ -983,7 +1035,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       {/* BARRA RAPIDA */}
       <nav aria-label="Azioni rapide" className="border-b bg-card">
         <div className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 py-3 text-sm [scrollbar-width:none]">
-          <button onClick={() => document.getElementById("menu")?.scrollIntoView()} className="shrink-0 rounded-full border bg-card px-4 py-2 font-medium transition hover:border-primary hover:text-primary">{extra.menuTitle}</button>
+          <button onClick={() => { const el = document.getElementById("menu"); if (el) el.scrollIntoView(); else go("menu"); }} className="shrink-0 rounded-full border bg-card px-4 py-2 font-medium transition hover:border-primary hover:text-primary">{extra.menuTitle}</button>
           {tel && <a href={`tel:${tel}`} className="flex shrink-0 items-center gap-1.5 rounded-full border bg-card px-4 py-2 font-medium transition hover:border-primary hover:text-primary"><Phone className="h-4 w-4" />Chiama</a>}
           <a href={directions} target="_blank" rel="noreferrer" className="flex shrink-0 items-center gap-1.5 rounded-full border bg-card px-4 py-2 font-medium transition hover:border-primary hover:text-primary"><Navigation className="h-4 w-4" />Indicazioni</a>
           <button onClick={() => document.getElementById("contatti")?.scrollIntoView()} className="flex shrink-0 items-center gap-1.5 rounded-full border bg-card px-4 py-2 font-medium transition hover:border-primary hover:text-primary"><Clock className="h-4 w-4" />Orari e contatti</button>
@@ -1013,7 +1065,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
         </section>
       )}
 
-      {FLOWS[flow].map((k) => <Fragment key={k}>{blocks[k]}</Fragment>)}
+      {order.map((k) => typeof k === "string" ? <Fragment key={k}>{blocks[k]}</Fragment> : <Fragment key={k.id}>{info(k)}</Fragment>)}
 
       </div>
       </div>)}

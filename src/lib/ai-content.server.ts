@@ -20,13 +20,13 @@ Tono: chiaro, diretto e vicino al cliente, niente toni di lusso o esclusività; 
 headline: diretta al risultato per il cliente, massimo 8 parole, zero frasi fatte. subheadline: una frase chiara sul valore unico di questa attività nella sua città. steps: 3 passi sequenziali "Come funziona" (titolo breve + una frase) per diventare cliente. Niente Lorem Ipsum: testi realistici e coerenti con il settore.`;
 
 const SECTOR_HINT: Record<string, string> = {
-  'Ristoranti & Pizzerie': 'piatti e pizze con specialità tipiche della città e della regione, prezzi realistici in euro per la zona',
-  Bar: 'colazioni, caffetteria, aperitivi e prodotti tipici locali con prezzi da bar',
+  'Ristoranti & Pizzerie': 'menu diviso per portate (es. antipasti, pizze o primi, dolci e bevande) con specialità tipiche della città e della regione, prezzi realistici in euro per la zona',
+  Bar: 'listino sintetico diviso per momento (caffetteria, tavola calda o fredda, cocktail e taglieri) con prodotti tipici locali e prezzi da bar',
   'Parrucchieri & Barbieri': 'tagli, colore, piega, barba con prezzi "da X€"',
   'Centri Estetici': 'trattamenti viso, corpo, unghie, epilazione con durata e prezzi "da X€"',
   Nutrizionisti: 'consulenza nutrizionale, piano alimentare e controlli: prezzi su richiesta; non inventare qualifiche, strumenti, specializzazioni, risultati o tempi di dimagrimento',
   Dentisti: 'prestazioni odontoiatriche (igiene, otturazioni, impianti, ortodonzia) con "su richiesta" o "da X€"',
-  Palestre: 'corsi, abbonamenti mensili e personal training con prezzi realistici',
+  Palestre: 'abbonamenti mensili e annuali, pacchetti ingressi e personal training con prezzi "a partire da X€"; non inventare orari dei corsi né nomi di istruttori',
   Idraulici: 'interventi precisi (perdite, caldaie, scarichi, sanitari) con "da X€" o "su preventivo"',
   'Meccanici & Carrozzerie': 'tagliandi, freni, gomme, diagnosi, carrozzeria con "da X€" o "su preventivo"',
 };
