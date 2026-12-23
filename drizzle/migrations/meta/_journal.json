@@ -85,6 +85,13 @@
       "when": 1797890542213,
       "tag": "0011_apify_runs",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798021584461,
+      "tag": "0012_ai_approvals_and_telegram_links",
+      "breakpoints": true
     }
   ]
 }

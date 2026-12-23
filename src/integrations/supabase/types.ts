@@ -14,6 +14,61 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_approvals: {
+        Row: {
+          action_type: string
+          body: string
+          created_at: string
+          decided_at: string | null
+          error: string | null
+          id: string
+          lead_id: string
+          lead_name: string
+          preview_url: string
+          recipient: string
+          status: string
+          subject: string
+          telegram_message_id: number | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action_type?: string
+          body: string
+          created_at?: string
+          decided_at?: string | null
+          error?: string | null
+          id?: string
+          lead_id: string
+          lead_name: string
+          preview_url: string
+          recipient: string
+          status?: string
+          subject: string
+          telegram_message_id?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          action_type?: string
+          body?: string
+          created_at?: string
+          decided_at?: string | null
+          error?: string | null
+          id?: string
+          lead_id?: string
+          lead_name?: string
+          preview_url?: string
+          recipient?: string
+          status?: string
+          subject?: string
+          telegram_message_id?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       apify_runs: {
         Row: {
           cache_key: string
@@ -165,6 +220,34 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      telegram_links: {
+        Row: {
+          chat_id: number | null
+          code_expires_at: string | null
+          link_code: string | null
+          rewrite_approval_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          chat_id?: number | null
+          code_expires_at?: string | null
+          link_code?: string | null
+          rewrite_approval_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          chat_id?: number | null
+          code_expires_at?: string | null
+          link_code?: string | null
+          rewrite_approval_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       vercel_publications: {
         Row: {
