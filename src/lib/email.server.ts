@@ -133,3 +133,4 @@ export async function deliverLeadEmail(supabase: SupabaseClient<Database>, userI
     await supabase.from('email_sends').insert({ user_id: userId, lead_id: data.leadId, recipient: data.to });
     const json = (await res.json().catch(() => ({}))) as { messageId?: string };
     return { ok: true as const, messageId: typeof json.messageId === 'string' ? json.messageId : null };
+}
