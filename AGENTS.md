@@ -41,7 +41,7 @@
 - Preview hero: full-screen muted looping sector video via AlwaysOnVideo (no controls, re-plays on pause; owner wants it unstoppable), scroll zoom+fade; real photos replace it; videos re-bundled to public/videos in ZIPs. Scroll-driven effects ignore reduced-motion (owner choice) and never set page-wide React state.
 - Random /p/ links recheck access; CRM deletion revokes atomically. Embedded previews need sign-in; ZIPs are independent.
 - Pixabay stock (stock.server.ts): once per sector on click, copied to private `stock-media` bucket (no hotlinking allowed), credited, bundled in ZIPs.
-- Sector designs and the owner's per-category section lists (PLANS: order, own text blocks, headings) live in src/lib/sectors.ts, bundled in ZIPs; own blocks never state unverified facts.
+- Sector designs and per-category section lists (PLANS) live in sectors.ts, bundled in ZIPs; own blocks never state unverified facts.
 
 - Public /p/ metadata uses current loader data via preview-seo.ts; only accessible previews are indexable, preserving revocation and private-page exclusion.
-- Agent emails (agent.server.ts) are template drafts in `ai_approvals`, written only by the server; one leaves only via sendApproved after an explicit approval (CRM AgentQueue or the linked Telegram chat), through deliverLeadEmail's checks. Groq only rewrites on request.
+- Agent emails: server-written drafts in `ai_approvals`, sent only by sendApproved after explicit approval.
