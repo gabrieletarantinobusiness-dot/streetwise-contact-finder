@@ -27,7 +27,7 @@
 - Site previews get AI-written services, menu/prices, story and FAQ (ai-content.server.ts, Lovable AI Gateway) generated once on the first explicit preview open from the CRM and cached on the lead (aiContent); without it the generic sector texts remain.
 - WhatsApp-safe = number listed as WhatsApp by the directory (Lead.whatsapp, 'verificato') or an Italian mobile starting with 3; landlines never qualify (whatsappSafe in leads-data.ts, shared by search and CRM filters).
 - Phone mockups are drawn client-side on a canvas (src/lib/mockup.ts) with bundled theme photos, so they cost nothing and avoid cross-origin image tainting.
-- Lost-customer estimates come from estimateLocalDemand (site-preview.ts): town population table × per-category search rate, ~20 nearby competitors, 40% lost, 15% conversion; the pitch box sits mid-page (never first or last) and is stripped from client ZIP exports.
+- Lost-customer estimates come from estimateLocalDemand (site-preview.ts): town population table × per-category rates; the pitch box sits mid-page (never first or last) and is stripped from client ZIP exports.
 - Instagram DM uses ig.me/m/<handle> parsed from Lead.instagram (src/lib/instagram.ts); the pitch is copied to the clipboard on click since Instagram links cannot prefill text.
 - Province sweep (index.tsx runSweep) lists comuni via Overpass (listProvinceTowns), runs free PG + OSM searches per town sequentially and merges with mergeLeads (src/lib/sweep.ts: same phone or same name+town = duplicate); no paid source.
 - Personal free-tier discovery never uses managed Firecrawl, Google Maps Platform, Brave or Lovable AI: CRM email lookup tries free sources, Hunter only for website domains, Exa, Serper, SerpApi, Tavily, anonymous Jina, personal ScraperAPI and personal Firecrawl with quota checks/fallback and sourced literal emails; explicit Apify Google Maps searches are capped at 100 places, cached 24h in worker/browser, and capped at 300 CRM email scans/day.
@@ -41,7 +41,7 @@
 - Preview hero: full-screen muted looping sector video via AlwaysOnVideo (no controls, re-plays on pause; owner wants it unstoppable), scroll zoom+fade; real photos replace it; videos re-bundled to public/videos in ZIPs. Scroll-driven effects ignore reduced-motion (owner choice) and never set page-wide React state.
 - Random /p/ links recheck access; CRM deletion revokes atomically. Embedded previews need sign-in; ZIPs are independent.
 - Pixabay stock (stock.server.ts): once per sector on click, copied to private `stock-media` bucket (no hotlinking allowed), credited, bundled in ZIPs.
-- Sector designs and per-category section lists (PLANS) live in sectors.ts, bundled in ZIPs; own blocks never state unverified facts.
+- Sector designs and section PLANS live in sectors.ts (in ZIPs); own blocks never state unverified facts.
 
 - Public /p/ metadata uses current loader data via preview-seo.ts; only accessible previews are indexable, preserving revocation and private-page exclusion.
 - Agent emails: server-written drafts in `ai_approvals`, sent only by sendApproved after explicit approval.
