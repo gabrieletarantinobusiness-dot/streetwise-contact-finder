@@ -36,6 +36,7 @@ import { discoverLeadEmailAutomatically } from '@/lib/auto-email';
 import { ExportZipButton } from '@/components/ExportZipButton';
 import { VercelPublishButton } from '@/components/VercelPublishButton';
 import { publishedSiteLink } from '@/lib/vercel';
+import { AgentQueue } from '@/components/AgentQueue';
 
 export const Route = createFileRoute("/crm")({
   head: () => ({
@@ -238,6 +239,7 @@ function CrmPage() {
         </div>
       </div>
 
+      {user && leads.length > 0 && <AgentQueue userId={user.id} onSent={() => setLeft(remainingEmailsToday())} />}
       {views.isError && <p role="alert" className="mt-3 text-sm text-destructive">Aperture non disponibili: riprova con il pulsante di aggiornamento.</p>}
       {leads.length === 0 ? (
         <div className="mt-10 rounded-2xl border border-dashed p-12 text-center">

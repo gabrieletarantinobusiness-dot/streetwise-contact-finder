@@ -44,3 +44,4 @@
 - Sector designs and the owner's per-category section lists (PLANS: order, own text blocks, headings) live in src/lib/sectors.ts, bundled in ZIPs; own blocks never state unverified facts.
 
 - Public /p/ metadata uses current loader data via preview-seo.ts; only accessible previews are indexable, preserving revocation and private-page exclusion.
+- Agent emails (agent.server.ts) are template drafts in `ai_approvals`, written only by the server; one leaves only via sendApproved after an explicit approval (CRM AgentQueue or the linked Telegram chat), through deliverLeadEmail's checks. Groq only rewrites on request.
