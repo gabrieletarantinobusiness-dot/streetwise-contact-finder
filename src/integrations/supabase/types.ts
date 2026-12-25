@@ -125,6 +125,31 @@ export type Database = {
         }
         Relationships: []
       }
+      discord_links: {
+        Row: {
+          approver_id: string
+          channel_id: string
+          channel_name: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          approver_id: string
+          channel_id: string
+          channel_name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          approver_id?: string
+          channel_id?: string
+          channel_name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       email_sends: {
         Row: {
           id: string

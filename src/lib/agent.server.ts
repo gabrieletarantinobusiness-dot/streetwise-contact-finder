@@ -87,6 +87,10 @@ const card = (a: Approval) =>
 
 /** Posts the draft to the user's linked chat. Returns false when no chat is linked or Telegram fails. */
 async function notify(admin: Admin, a: Approval) {
+  if (process.env['DISCORD_API_KEY']) {
+    const { notifyDiscord } = await import('./discord.server');
+    return notifyDiscord(admin, a);
+  }
   if (!telegramReady()) return false;
   const { data: link } = await admin
     .from("telegram_links")
@@ -386,6 +390,7 @@ export async function sendApproved(
   userId: string,
   id: string,
   provider: "brevo" | "gmail",
+  approved?: Pick<Approval, "subject" | "body" | "recipient" | "preview_url">,
 ) {
   const now = () => new Date().toISOString();
   // A send interrupted mid-way must not stay locked for ever.
@@ -395,14 +400,19 @@ export async function sendApproved(
     .eq("user_id", userId)
     .eq("status", "sending")
     .lt("updated_at", new Date(Date.now() - 600_000).toISOString());
-  const { data: row, error } = await admin
+  let claim = admin
     .from("ai_approvals")
     .update({ status: "sending", updated_at: now() })
     .eq("id", id)
     .eq("user_id", userId)
-    .eq("status", "pending")
-    .select()
-    .maybeSingle();
+    .eq("status", "pending");
+  if (approved)
+    claim = claim
+      .eq("subject", approved.subject)
+      .eq("body", approved.body)
+      .eq("recipient", approved.recipient)
+      .eq("preview_url", approved.preview_url);
+  const { data: row, error } = await claim.select().maybeSingle();
   if (error || !row)
     throw new Error("Questa bozza non è più in attesa: è già stata inviata o rifiutata.");
   const finish = (patch: Database["public"]["Tables"]["ai_approvals"]["Update"]) =>

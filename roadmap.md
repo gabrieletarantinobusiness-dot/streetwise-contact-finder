@@ -1,4 +1,6 @@
 # Tasks
+- [ ] Collegare Discord alla coda approvazioni e verificare firma, permessi e schermata telefono.
+- [ ] Verificare un'approvazione reale su Discord: attende invito del bot in un server privato e configurazione dell'indirizzo interazioni.
 - [x] Aggiungere Nutrizionisti a ricerca, riconoscimento fonti e anteprime dedicate; 176 test (inclusi 6 dedicati) e build verificati nel sandbox. Selezione mobile da ricontrollare nel browser.
 - [x] Completare e verificare le sezioni interne per categoria: pizzeria, parrucchiere e idraulico controllati a 393px e 1280px, ordine differenziato e box centrale confermati; ZIP scaricato, compilato e navigato (menu, storia, home), pagina temporanea rimossa.
 - [x] Metadati per categoria sui link pubblici /p/: titolo, descrizione, foto coerente, indicizzazione selettiva; verificati HTML senza JavaScript, browser, immagine di settore 1200×630 e link inesistenti.
