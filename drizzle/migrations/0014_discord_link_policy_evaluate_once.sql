@@ -1,0 +1,1 @@
+ALTER POLICY "Read own Discord link" ON public.discord_links USING ((select auth.uid()) = user_id);

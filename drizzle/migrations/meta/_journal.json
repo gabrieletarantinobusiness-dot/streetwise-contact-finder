@@ -92,6 +92,20 @@
       "when": 1798021584461,
       "tag": "0012_ai_approvals_and_telegram_links",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798192877932,
+      "tag": "0013_discord_agent_approvals",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798192994951,
+      "tag": "0014_discord_link_policy_evaluate_once",
+      "breakpoints": true
     }
   ]
 }

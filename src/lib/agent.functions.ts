@@ -55,3 +55,25 @@ export const linkTelegram = createServerFn({ method: 'POST' })
     const { startTelegramLink } = await import('./agent.server');
     return startTelegramLink(await admin(), context.userId);
   });
+
+export const getDiscordStatus = createServerFn({ method: 'GET' })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { discordStatus } = await import('./discord.server');
+    return discordStatus(await admin(), context.userId);
+  });
+
+export const linkDiscord = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ channelId: z.string().regex(/^\d{17,20}$/) }).parse(input))
+  .handler(async ({ context, data }) => {
+    const { configureDiscord } = await import('./discord.server');
+    return configureDiscord(await admin(), context.userId, data.channelId);
+  });
+
+export const updateDiscordDrafts = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { syncDiscordDrafts } = await import('./discord.server');
+    return syncDiscordDrafts(await admin(), context.userId);
+  });

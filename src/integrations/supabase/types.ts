@@ -20,6 +20,7 @@ export type Database = {
           body: string
           created_at: string
           decided_at: string | null
+          discord_message_id: string | null
           error: string | null
           id: string
           lead_id: string
@@ -38,6 +39,7 @@ export type Database = {
           body: string
           created_at?: string
           decided_at?: string | null
+          discord_message_id?: string | null
           error?: string | null
           id?: string
           lead_id: string
@@ -55,6 +57,7 @@ export type Database = {
           body?: string
           created_at?: string
           decided_at?: string | null
+          discord_message_id?: string | null
           error?: string | null
           id?: string
           lead_id?: string
@@ -111,6 +114,31 @@ export type Database = {
         Update: {
           data?: NonNullable<Json>
           lead_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      discord_links: {
+        Row: {
+          approver_id: string
+          channel_id: string
+          channel_name: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          approver_id: string
+          channel_id: string
+          channel_name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          approver_id?: string
+          channel_id?: string
+          channel_name?: string
           updated_at?: string
           user_id?: string
         }

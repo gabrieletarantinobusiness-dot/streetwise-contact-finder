@@ -10,21 +10,24 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { crm, flushCrmLead, useCrm } from "@/lib/crm-store";
 import { recordEmailsSent } from "@/lib/email-quota";
-import { decideAgentEmail, getAgentStatus, linkTelegram, prepareAgentEmails, rewriteAgentEmail } from "@/lib/agent.functions";
+import { decideAgentEmail, getDiscordStatus, linkDiscord, updateDiscordDrafts, prepareAgentEmails, rewriteAgentEmail } from "@/lib/agent.functions";
 
 interface Draft { id: string; lead_id: string; lead_name: string; recipient: string; subject: string; body: string; error: string | null }
 
 const fail = (e: unknown) => toast.error(e instanceof Error ? e.message : "Operazione non riuscita");
 
-/** The approval queue: the agent only writes drafts, and each one leaves only from a click here or in Telegram. */
+/** The approval queue: drafts leave only after approval here or in Discord. */
 export function AgentQueue({ userId, onSent }: { userId: string; onSent: () => void }) {
   const leads = useCrm();
+  const [setup, setSetup] = useState(false);
+  const [channelId, setChannelId] = useState("");
   const client = useQueryClient();
   const key = ["agent-approvals", userId];
   const refresh = () => client.invalidateQueries({ queryKey: key });
   const prepareFn = useServerFn(prepareAgentEmails);
-  const statusFn = useServerFn(getAgentStatus);
-  const linkFn = useServerFn(linkTelegram);
+  const statusFn = useServerFn(getDiscordStatus);
+  const linkFn = useServerFn(linkDiscord);
+  const syncFn = useServerFn(updateDiscordDrafts);
 
   const drafts = useQuery({
     queryKey: key,
@@ -37,9 +40,9 @@ export function AgentQueue({ userId, onSent }: { userId: string; onSent: () => v
       return data ?? [];
     },
   });
-  const status = useQuery({ queryKey: ["agent-status", userId], queryFn: () => statusFn(), refetchInterval: 20_000 });
+  const status = useQuery({ queryKey: ["discord-status", userId], queryFn: () => statusFn(), staleTime: 60_000 });
 
-  // Emails approved from Telegram are marked as sent on the CRM cards too.
+  // Emails approved from Discord are marked as sent on the CRM cards too.
   const sent = useQuery({
     queryKey: ["agent-sent", userId],
     refetchInterval: 30_000,
@@ -65,19 +68,20 @@ export function AgentQueue({ userId, onSent }: { userId: string; onSent: () => v
     },
     onSuccess: (r) => {
       void refresh();
-      if (r.created) toast.success(`${r.created} email pronte da approvare${r.notified ? " · inviate anche su Telegram" : ""}${r.remaining ? ` · altre ${r.remaining} al prossimo clic` : ""}`);
+      if (r.created) toast.success(`${r.created} email pronte da approvare${r.notified ? ` · ${r.notified} inviate anche su Discord` : ""}${r.remaining ? ` · altre ${r.remaining} al prossimo clic` : ""}`);
       else toast.info(r.noEmail ? `Nessuna nuova email da preparare: ${r.noEmail} lead non hanno ancora un indirizzo.` : "Nessuna nuova email da preparare: tutti i lead con un indirizzo sono già in coda o contattati.");
     },
     onError: fail,
   });
   const link = useMutation({
-    mutationFn: () => linkFn(),
-    onSuccess: (r) => { window.open(r.url, "_blank", "noopener"); toast.info("Apri Telegram e premi Avvia per collegare la chat."); },
+    mutationFn: () => linkFn({ data: { channelId: channelId.trim() } }),
+    onSuccess: (r) => { void client.invalidateQueries({ queryKey: ["discord-status", userId] }); setSetup(false); toast.success(`Discord collegato a #${r.channelName}`); },
     onError: fail,
   });
+  const sync = useMutation({ mutationFn: () => syncFn(), onSuccess: (r) => { toast.info(`${r.notified} di ${r.total} bozze aggiornate su Discord.`); }, onError: fail });
 
   const list = drafts.data ?? [];
-  const tg = status.data;
+  const dc = status.data;
   return (
     <section aria-labelledby="agent-title" className="mt-6 rounded-xl border bg-card p-4">
       <div className="flex flex-wrap items-center gap-3">
@@ -87,12 +91,12 @@ export function AgentQueue({ userId, onSent }: { userId: string; onSent: () => v
           <p className="text-sm text-muted-foreground">Prepara la prima email per ogni lead con un indirizzo. Non parte nulla senza il tuo ok.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {tg?.telegramLinked ? (
-            <span className="flex items-center gap-1 text-sm text-success"><Check className="h-4 w-4" />Telegram collegato</span>
-          ) : tg?.telegramAvailable ? (
-            <Button variant="outline" disabled={link.isPending} onClick={() => link.mutate()}><Send className="h-4 w-4" />Collega Telegram</Button>
-          ) : tg ? (
-            <span className="text-sm text-muted-foreground">Bot Telegram non ancora collegato</span>
+          {dc?.linked ? (
+            <><span className="flex items-center gap-1 text-sm text-success"><Check className="h-4 w-4" />Discord: #{dc.channelName}</span><Button variant="outline" onClick={() => setSetup(!setup)}>Configura Discord</Button><Button variant="outline" disabled={sync.isPending} onClick={() => sync.mutate()}>Aggiorna bozze su Discord</Button></>
+          ) : dc?.available ? (
+            <Button variant="outline" onClick={() => setSetup(!setup)}><Send className="h-4 w-4" />Collega Discord</Button>
+          ) : dc ? (
+            <span className="text-sm text-muted-foreground">Bot Discord non ancora collegato</span>
           ) : null}
           <Button disabled={prepare.isPending} onClick={() => prepare.mutate()}>
             {prepare.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bot className="h-4 w-4" />}
@@ -100,6 +104,22 @@ export function AgentQueue({ userId, onSent }: { userId: string; onSent: () => v
           </Button>
         </div>
       </div>
+      {status.isError && <p role="alert" className="mt-3 text-sm text-destructive">Non riesco a verificare Discord. Le approvazioni nel CRM restano disponibili.</p>}
+      {dc?.linked && !dc.endpointConfigured && <p className="mt-3 text-sm text-muted-foreground">Canale collegato, ma i pulsanti Discord attendono la configurazione dell'indirizzo interazioni. Apri Configura Discord.</p>}
+      {setup && dc && <div className="mt-4 grid min-w-0 gap-3 rounded-lg border p-3 text-sm">
+        <h3 className="font-semibold">Configura Discord</h3>
+        <p>1. Invita il bot nel tuo server e crea un canale testuale privato, visibile solo a te e al bot.</p>
+        {dc.inviteUrl && <a href={dc.inviteUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline">Invita Leadshunter su Discord</a>}
+        <p>2. In Discord attiva Impostazioni → Avanzate → Modalità sviluppatore. Tieni premuto sul canale e scegli Copia ID canale.</p>
+        <Label htmlFor="discord-channel">ID del canale privato</Label>
+        <Input id="discord-channel" inputMode="numeric" value={channelId} onChange={(e) => setChannelId(e.target.value)} placeholder="Incolla l'ID del canale" />
+        <p>Le bozze contengono indirizzi email e testi dei clienti. Collegando il canale autorizzi l'invio lì; solo il proprietario del bot potrà dare l'ok.</p>
+        <Button className="justify-self-start" disabled={link.isPending || !/^\d{17,20}$/.test(channelId.trim())} onClick={() => link.mutate()}>Collega questo canale</Button>
+        <p>3. Nel Discord Developer Portal apri la tua applicazione → General Information → Interactions Endpoint URL. Incolla l'indirizzo sotto e salva, dopo aver pubblicato l'app.</p>
+        <Label htmlFor="discord-endpoint">Indirizzo interazioni Discord</Label>
+        <Input id="discord-endpoint" readOnly value={dc.endpoint} className="min-w-0 text-xs" />
+        <Button variant="outline" className="justify-self-start" onClick={() => { void client.invalidateQueries({ queryKey: ["discord-status", userId] }); }}>Verifica configurazione Discord</Button>
+      </div>}
       {drafts.isError && <p role="alert" className="mt-3 text-sm text-destructive">Non riesco a leggere la coda: riprova tra poco.</p>}
       {list.length > 0 && (
         <>
@@ -122,7 +142,7 @@ function DraftCard({ draft, onChange, onSent }: { draft: Draft; onChange: () => 
   const [body, setBody] = useState(draft.body);
   const [open, setOpen] = useState(false);
   const [instruction, setInstruction] = useState("");
-  // A rewrite (here or from Telegram) replaces the text shown in the card.
+  // A rewrite (here or from Discord) replaces the text shown in the card.
   useEffect(() => { setSubject(draft.subject); setBody(draft.body); }, [draft.subject, draft.body]);
   const decideFn = useServerFn(decideAgentEmail);
   const rewriteFn = useServerFn(rewriteAgentEmail);
