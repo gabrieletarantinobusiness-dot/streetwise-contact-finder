@@ -81,7 +81,7 @@ function AlwaysOnVideo({ src, poster, lazy = false }: { src: string; poster: str
 
 /** Light "pill window" hero (adapted from the MotionSites Wild Pill design, MIT code): the business name splits apart while a
  *  hairline opens into a rounded window onto the always-on sector video; on scroll the window grows and the halves drift apart. */
-function PillHero({ name, video, poster, photo, embedded = false, children }: { name: string; video: string; poster: string; photo?: string | undefined; embedded?: boolean; children: ReactNode }) {
+function PillHero({ name, video, poster, embedded = false, children }: { name: string; video: string; poster: string; embedded?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = usePreviewScroll({ target: ref, offset: ["start start", "end start"] });
   const grow = useTransform(scrollYProgress, [0, 0.7], [1, 1.18]);
@@ -100,7 +100,7 @@ function PillHero({ name, video, poster, photo, embedded = false, children }: { 
         <h1 className="flex w-full flex-col items-center gap-3 font-display font-extrabold leading-[0.85] tracking-[-0.045em] md:flex-row md:justify-center md:gap-5">
           <motion.span style={{ x: left }} className="block text-balance text-[clamp(2.6rem,11vw,7.5rem)] md:whitespace-nowrap md:text-[clamp(2.6rem,6.2vw,6rem)]"><span className="pv-pill-word block">{a}</span></motion.span>
           <motion.span style={{ scale: grow }} className="pv-pill-window relative block aspect-[1.85/1] w-full max-w-[34rem] shrink-0 overflow-hidden rounded-full bg-muted md:w-[clamp(11rem,22vw,20rem)]">
-            {photo ? <img src={photo} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" /> : <AlwaysOnVideo src={video} poster={poster} />}
+            <AlwaysOnVideo src={video} poster={poster} />
           </motion.span>
           {b && <motion.span style={{ x: right }} className="block text-balance text-[clamp(2.6rem,11vw,7.5rem)] md:whitespace-nowrap md:text-[clamp(2.6rem,6.2vw,6rem)]"><span className="pv-pill-word block">{b}</span></motion.span>}
         </h1>
@@ -110,8 +110,8 @@ function PillHero({ name, video, poster, photo, embedded = false, children }: { 
   );
 }
 
-function EditorialHero({ name, label, video, poster, photo, embedded = false, children }: {
-  name: string; label: string; video: string; poster: string; photo?: string | undefined;
+function EditorialHero({ name, label, video, poster, embedded = false, children }: {
+  name: string; label: string; video: string; poster: string;
   embedded?: boolean; children: ReactNode;
 }) {
   const ref = useRef<HTMLElement>(null);
@@ -120,7 +120,7 @@ function EditorialHero({ name, label, video, poster, photo, embedded = false, ch
   return (
     <section ref={ref} className={`pv-editorial-hero relative isolate flex overflow-hidden text-preview-hero ${embedded ? "min-h-full" : "min-h-[100svh]"}`}>
       <motion.div style={{ scale }} className="absolute inset-0 -z-10 will-change-transform">
-        {photo ? <img src={photo} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" /> : <AlwaysOnVideo src={video} poster={poster} />}
+        <AlwaysOnVideo src={video} poster={poster} />
       </motion.div>
       <div className="pv-editorial-overlay absolute inset-0 -z-10" />
       <div className={`mx-auto flex w-full max-w-7xl flex-col justify-end px-6 ${embedded ? "pb-12 pt-28" : "pb-28 pt-36 md:px-10 md:pb-24"}`}>
@@ -135,7 +135,7 @@ function EditorialHero({ name, label, video, poster, photo, embedded = false, ch
 
 /** Split "frame" hero (adapted from MotionSites split/editorial designs, MIT code): big type on the left, an always-on video
  *  in a tall rounded frame on the right that slowly lifts and tilts on scroll, with a glass caption chip over it. */
-function SplitHero({ name, label, video, poster, photo, embedded = false, children }: { name: string; label: string; video: string; poster: string; photo?: string | undefined; embedded?: boolean; children: ReactNode }) {
+function SplitHero({ name, label, video, poster, embedded = false, children }: { name: string; label: string; video: string; poster: string; embedded?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = usePreviewScroll({ target: ref, offset: ["start start", "end start"] });
   const lift = useTransform(scrollYProgress, [0, 1], ["0%", "-10%"]);
@@ -150,7 +150,7 @@ function SplitHero({ name, label, video, poster, photo, embedded = false, childr
         </div>
         <motion.div style={{ y: lift }} className="relative mx-auto w-full max-w-md">
           <motion.div style={{ scale }} className="relative aspect-[4/5] overflow-hidden rounded-[2.25rem] border bg-muted shadow-card">
-            {photo ? <img src={photo} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" /> : <AlwaysOnVideo src={video} poster={poster} />}
+            <AlwaysOnVideo src={video} poster={poster} />
           </motion.div>
           <span className="absolute -bottom-4 left-4 rounded-2xl border bg-card/80 px-4 py-3 text-sm font-medium shadow-card backdrop-blur-md">{label}</span>
         </motion.div>
@@ -160,7 +160,7 @@ function SplitHero({ name, label, video, poster, photo, embedded = false, childr
 }
 
 /** Full-screen looping muted background; on scroll it zooms 1→1.2 and fades while the next content slides over it. */
-function VideoHero({ video, poster, photo, embedded = false, children }: { video: string; poster: string; photo?: string | undefined; embedded?: boolean; children: ReactNode }) {
+function VideoHero({ video, poster, embedded = false, children }: { video: string; poster: string; embedded?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
   // Scroll effects always run: the owner wants them even when the phone asks for reduced motion.
   const staticMotion = false;
@@ -172,8 +172,7 @@ function VideoHero({ video, poster, photo, embedded = false, children }: { video
   return (
     <section ref={ref} className={`relative isolate overflow-hidden text-preview-hero ${embedded ? "h-full min-h-full" : "h-[100svh] min-h-[560px]"}`}>
       <motion.div style={{ scale, opacity, y }} className="absolute inset-0 -z-10 will-change-transform">
-        {photo ? <img src={photo} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" />
-          : <AlwaysOnVideo src={video} poster={poster} />}
+        <AlwaysOnVideo src={video} poster={poster} />
       </motion.div>
       <div className="pv-media-overlay absolute inset-0 -z-10" />
       <motion.div style={{ y: textY, opacity }} className={`mx-auto flex h-full max-w-6xl flex-col justify-end px-5 will-change-transform ${embedded ? "pb-10 pt-20" : "pb-24 pt-24 md:pb-20 md:pt-28"}`}>{children}</motion.div>
@@ -1041,23 +1040,23 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       ) : (<div key="home" className={`pv-page-in ${embedded ? "h-full" : ""}`}>
       {/* HERO: video a schermo intero con zoom e dissolvenza allo scroll */}
       {design.hero === "editorial" ? (
-        <EditorialHero name={data.n} label={`${data.c} · ${data.t}`} video={heroVideo} poster={heroPoster} photo={photos?.[0]} embedded={embedded}>
+        <EditorialHero name={data.n} label={`${data.c} · ${data.t}`} video={heroVideo} poster={heroPoster} embedded={embedded}>
           <p className="pv-drop max-w-xl text-base text-white/90 md:text-xl">{heroText}</p>
           {heroBadges}{heroActions}
         </EditorialHero>
       ) : design.hero === "poster" ? (
-        <PillHero name={data.n} video={heroVideo} poster={heroPoster} photo={photos?.[0]} embedded={embedded}>
+        <PillHero name={data.n} video={heroVideo} poster={heroPoster} embedded={embedded}>
           <span className="pv-drop block w-fit rounded-full border bg-card px-3 py-1 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">{data.c} · {data.t}</span>
           <p className="pv-drop mt-4 max-w-xl text-base text-muted-foreground md:text-xl">{heroText}</p>
           {heroBadges}{heroActions}
         </PillHero>
       ) : design.hero === "split" ? (
-        <SplitHero name={data.n} label={`${data.c} · ${data.t}`} video={heroVideo} poster={heroPoster} photo={photos?.[0]} embedded={embedded}>
+        <SplitHero name={data.n} label={`${data.c} · ${data.t}`} video={heroVideo} poster={heroPoster} embedded={embedded}>
           <p className="pv-drop max-w-xl text-base text-muted-foreground md:text-xl">{heroText}</p>
           {heroBadges}{heroActions}
         </SplitHero>
       ) : (
-      <VideoHero video={heroVideo} poster={heroPoster} photo={photos?.[0]} embedded={embedded}>
+      <VideoHero video={heroVideo} poster={heroPoster} embedded={embedded}>
         <div className="pv-media-copy pv-glass-panel w-fit max-w-4xl rounded-[2rem] border border-preview-hero/20 bg-preview-hero/5 p-6 backdrop-blur-md md:p-10">
           <span className="pv-drop block w-fit rounded-full border bg-card/80 px-3 py-1 text-xs font-medium uppercase tracking-[0.2em] text-card-foreground">{data.c} · {data.t}</span>
           <h1 className="mt-4 max-w-4xl font-display text-[2.6rem] font-bold leading-[0.95] tracking-tight sm:text-6xl md:text-8xl"><SplitTitle text={data.n} /></h1>
