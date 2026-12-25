@@ -19,6 +19,9 @@ export type Database = {
           action_type: string
           body: string
           created_at: string
+          discord_channel_id: string | null
+          discord_draft_hash: string | null
+          discord_message_id: string | null
           decided_at: string | null
           error: string | null
           id: string
@@ -37,6 +40,9 @@ export type Database = {
           action_type?: string
           body: string
           created_at?: string
+          discord_channel_id?: string | null
+          discord_draft_hash?: string | null
+          discord_message_id?: string | null
           decided_at?: string | null
           error?: string | null
           id?: string
@@ -54,6 +60,9 @@ export type Database = {
           action_type?: string
           body?: string
           created_at?: string
+          discord_channel_id?: string | null
+          discord_draft_hash?: string | null
+          discord_message_id?: string | null
           decided_at?: string | null
           error?: string | null
           id?: string

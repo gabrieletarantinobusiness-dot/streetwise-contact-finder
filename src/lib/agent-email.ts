@@ -102,8 +102,8 @@ export function agentFirstEmail(l: AgentLead, previewUrl?: string) {
   const reviews = hasGoogleReviews(l);
   const site = !!l.website;
   const noticed = reviews
-    ? `${t.place} ha un'ottima reputazione su Google (complimenti per le recensioni!), ma ${site ? `il sito web è ${t.dated}` : 'non ha ancora un sito web ottimizzato per telefono'}.`
-    : site ? `il sito web ${t.of} è ${t.dated}.` : `${t.place} non ha ancora un sito web ottimizzato per telefono.`;
+    ? `${t.place} ha un'ottima reputazione su Google (complimenti per le recensioni!), ma ${site ? `il sito web è ${t.dated}` : 'la scheda pubblica che ho consultato non indica un sito web'}.`
+    : site ? `il sito web ${t.of} è ${t.dated}.` : `la scheda pubblica che ho consultato non indica un sito web per ${t.place}.`;
   const text = [
     greeting(t, l.owner),
     `Mi chiamo Gabriele e mi occupo di sviluppo web per ${t.field}${town ? ` a ${town}` : ''}.`,

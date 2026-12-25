@@ -27,6 +27,7 @@ import { findLeadEmailsFree } from '@/lib/free-emails.functions';
 import { discoverLeadEmailAutomatically } from '@/lib/auto-email';
 import { startApifyLeadSearch, pollApifyLeadSearch } from '@/lib/apify.functions';
 import { readApifyRun, writeApifyRun } from '@/lib/apify-cache';
+import { AgentRunButton } from '@/components/AgentRunButton';
 
 const LeadMap = lazy(() => import("@/components/LeadMap"));
 
@@ -173,10 +174,11 @@ function LeadFinder() {
 
   const listTowns = useServerFn(provinceTowns);
   const [sweep, setSweep] = useState<{ done: number; total: number; town: string } | null>(null);
+  const [agentBusy, setAgentBusy] = useState(false);
   const stopSweep = useRef(false);
   // Free province sweep: every comune, all categories, PagineGialle + OpenStreetMap, merged without duplicates.
   const runSweep = async () => {
-    if (!user || loading || sweep) return;
+    if (!user || loading || sweep || agentBusy) return;
     const id = ++requestId.current;
     stopSweep.current = false; setError(""); setMail(null);
     try {
@@ -289,7 +291,8 @@ function LeadFinder() {
           {sweep ? <>
             <span className="text-sm">Ricerca a tappeto: {sweep.total ? `${sweep.done}/${sweep.total} comuni · ${sweep.town}` : sweep.town} · {leads.length} attività</span>
             <Button size="sm" variant="outline" onClick={() => { stopSweep.current = true; }}>Ferma</Button>
-          </> : <Button size="sm" variant="secondary" disabled={!user || loading || !ready} onClick={() => { void runSweep(); }}>Ricerca a tappeto in tutta la provincia</Button>}
+          </> : <Button size="sm" variant="secondary" disabled={!user || loading || agentBusy || !ready} onClick={() => { void runSweep(); }}>Ricerca a tappeto in tutta la provincia</Button>}
+          <AgentRunButton province={query} disabled={loading || !!sweep} onBusyChange={setAgentBusy} />
           <span className="text-xs text-muted-foreground">Tutti i comuni e tutte le categorie, PagineGialle + OpenStreetMap senza doppioni · gratis. Scrivi il nome della provincia sopra.</span>
         </div>
 

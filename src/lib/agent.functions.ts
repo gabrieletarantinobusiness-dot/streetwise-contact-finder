@@ -14,6 +14,16 @@ export const prepareAgentEmails = createServerFn({ method: 'POST' })
     return prepareDrafts(await admin(), context.userId);
   });
 
+export const prepareAgentEmailsFor = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) =>
+    z.object({ leadIds: z.array(z.string().trim().min(1).max(200)).min(1).max(20) }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { prepareDrafts } = await import('./agent.server');
+    return prepareDrafts(await admin(), context.userId, data.leadIds);
+  });
+
 export const decideAgentEmail = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => z.object({

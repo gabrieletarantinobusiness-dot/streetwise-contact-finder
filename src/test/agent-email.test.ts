@@ -20,8 +20,8 @@ describe("agent first-contact email", () => {
     expect(text).toContain("Sviluppatore Web & Consulente Digitale");
   });
 
-  it("mentions a dated website only when the lead has one", () => {
-    expect(agentFirstEmail(base, URL).text).toContain("non ha ancora un sito web ottimizzato per telefono");
+  it("does not claim a business has no website when the listing omits it", () => {
+    expect(agentFirstEmail(base, URL).text).toContain("la scheda pubblica che ho consultato non indica un sito web");
     const withSite = agentFirstEmail({ ...base, website: "https://damario.it" }, URL).text;
     expect(withSite).toContain("datato e non ottimizzato per telefono");
     expect(withSite).not.toContain("non ha ancora un sito");
