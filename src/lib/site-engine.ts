@@ -30,6 +30,29 @@ export type PreviewDesign = {
   palette: Record<string, string>;
 };
 
+const CLIENT_ACCENTS: Record<PreviewTheme, { primary: string; accent: string }[]> = {
+  food: [
+    { primary: "oklch(0.48 0.15 30)", accent: "oklch(0.82 0.12 82)" },
+    { primary: "oklch(0.42 0.11 12)", accent: "oklch(0.84 0.1 70)" },
+    { primary: "oklch(0.43 0.1 145)", accent: "oklch(0.86 0.09 93)" },
+  ],
+  beauty: [
+    { primary: "oklch(0.48 0.13 355)", accent: "oklch(0.87 0.08 35)" },
+    { primary: "oklch(0.43 0.1 155)", accent: "oklch(0.86 0.08 85)" },
+    { primary: "oklch(0.44 0.11 315)", accent: "oklch(0.87 0.08 65)" },
+  ],
+  health: [
+    { primary: "oklch(0.43 0.1 195)", accent: "oklch(0.86 0.09 155)" },
+    { primary: "oklch(0.45 0.11 235)", accent: "oklch(0.86 0.08 80)" },
+    { primary: "oklch(0.44 0.1 150)", accent: "oklch(0.87 0.08 92)" },
+  ],
+  craft: [
+    { primary: "oklch(0.44 0.13 255)", accent: "oklch(0.84 0.13 82)" },
+    { primary: "oklch(0.47 0.11 65)", accent: "oklch(0.86 0.1 135)" },
+    { primary: "oklch(0.43 0.1 150)", accent: "oklch(0.86 0.09 90)" },
+  ],
+};
+
 /** Base semantic tokens for genuinely different art directions; sector colors are merged in below. */
 const DESIGN_BASE: Record<PreviewDesignId, Omit<PreviewDesign, "palette"> & { base: Record<string, string> }> = {
   immersive: {
@@ -66,6 +89,8 @@ export function previewDesign(d: Pick<PreviewData, "n" | "c" | "t" | "custom">):
   let hash = 0;
   for (const ch of `${d.n}|${d.c}|${d.t}`.toLowerCase()) hash = (Math.imul(hash, 31) + (ch.codePointAt(0) ?? 0)) >>> 0;
   const automaticId = ids[hash % ids.length] ?? "immersive";
+  const theme = themeFor(d.c);
+  const accent = CLIENT_ACCENTS[theme][hash % CLIENT_ACCENTS[theme].length]!;
   const id = d.custom?.design && PREVIEW_DESIGN_IDS.includes(d.custom.design) ? d.custom.design : automaticId;
   const { base, ...design } = DESIGN_BASE[id];
   return {
@@ -81,8 +106,8 @@ export function previewDesign(d: Pick<PreviewData, "n" | "c" | "t" | "custom">):
       "--popover": "var(--preview-surface)",
       "--popover-foreground": "var(--preview-ink)",
       "--primary-foreground": "var(--preview-surface)",
-      ...PALETTES[themeFor(d.c)],
-      "--primary": sector.palette.primary, "--ring": sector.palette.primary, "--accent": sector.palette.accent,
+      ...PALETTES[theme],
+      "--primary": accent.primary, "--ring": accent.primary, "--accent": accent.accent,
       ...(d.custom?.accent ? { "--primary": d.custom.accent, "--ring": d.custom.accent } : {}),
     },
   };

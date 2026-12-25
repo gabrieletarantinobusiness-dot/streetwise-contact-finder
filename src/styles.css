@@ -225,6 +225,27 @@
 .pv-glass-bg h1, .pv-glass-bg h2, .pv-glass-bg h3, .pv-glass-bg h4, .pv-glass-bg .font-display { font-family: var(--font-display); }
 .pv-design-poster .pv-glass { background: color-mix(in oklab, var(--card) 82%, transparent); }
 .pv-design-editorial .pv-glass { backdrop-filter: none; box-shadow: none; }
+.pv-design-editorial {
+  --preview-paper: oklch(0.985 0.009 80);
+  --preview-mist: oklch(0.94 0.025 145);
+  --preview-silver: oklch(0.91 0.014 80);
+  --preview-line: oklch(0.85 0.018 80);
+  background: var(--preview-paper);
+}
+.pv-design-editorial .pv-content-overlap { border-radius: 0; box-shadow: none; }
+.pv-design-editorial .pv-editorial-header { background: color-mix(in oklab, var(--preview-paper) 96%, transparent); }
+.pv-editorial-overlay {
+  background:
+    linear-gradient(90deg, color-mix(in oklab, black 68%, transparent), color-mix(in oklab, black 24%, transparent) 72%, color-mix(in oklab, black 8%, transparent)),
+    linear-gradient(to top, color-mix(in oklab, black 42%, transparent), transparent 62%);
+}
+.pv-editorial-hero { min-height: max(42rem, 100svh); }
+.pv-design-editorial .pv-editorial-copy h2 { color: white; }
+.pv-design-editorial .pv-editorial-copy p { text-shadow: 0 1px 14px rgb(0 0 0 / 35%); }
+.pv-design-editorial .pv-editorial-menu { scroll-margin-top: 5rem; }
+.pv-design-editorial .pv-editorial-menu > div:nth-of-type(2) { border-color: var(--preview-line); }
+.pv-design-editorial .pv-editorial-menu img { background: var(--preview-mist); }
+.pv-design-editorial .pv-editorial-actions { box-shadow: 0 -8px 28px rgb(30 25 20 / 8%); }
 .pv-service-row { border-radius: 0; border-left: 0; border-right: 0; background: transparent; box-shadow: none; }
 
 /* Native tracks are the accessible reduced-motion fallback. */

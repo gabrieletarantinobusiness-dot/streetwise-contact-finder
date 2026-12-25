@@ -110,6 +110,29 @@ function PillHero({ name, video, poster, photo, embedded = false, children }: { 
   );
 }
 
+function EditorialHero({ name, label, video, poster, photo, embedded = false, children }: {
+  name: string; label: string; video: string; poster: string; photo?: string | undefined;
+  embedded?: boolean; children: ReactNode;
+}) {
+  const ref = useRef<HTMLElement>(null);
+  const { scrollYProgress } = usePreviewScroll({ target: ref, offset: ["start start", "end start"] });
+  const scale = useTransform(scrollYProgress, [0, 1], [1, 1.12]);
+  return (
+    <section ref={ref} className={`pv-editorial-hero relative isolate flex overflow-hidden text-preview-hero ${embedded ? "min-h-full" : "min-h-[100svh]"}`}>
+      <motion.div style={{ scale }} className="absolute inset-0 -z-10 will-change-transform">
+        {photo ? <img src={photo} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" /> : <AlwaysOnVideo src={video} poster={poster} />}
+      </motion.div>
+      <div className="pv-editorial-overlay absolute inset-0 -z-10" />
+      <div className={`mx-auto flex w-full max-w-7xl flex-col justify-end px-6 ${embedded ? "pb-12 pt-28" : "pb-28 pt-36 md:px-10 md:pb-24"}`}>
+        <p className="pv-drop mb-4 text-xs font-medium uppercase tracking-[0.24em] text-white/80">{label}</p>
+        <h1 className="pv-drop max-w-5xl text-balance font-display text-[clamp(3.2rem,12vw,8rem)] font-medium leading-[0.9] tracking-[-0.055em] text-white">{name}</h1>
+        <div className="pv-editorial-copy mt-6 max-w-2xl">{children}</div>
+        {!embedded && <button onClick={() => document.getElementById("menu")?.scrollIntoView({ behavior: "smooth" })} className="mt-10 flex w-fit items-center gap-2 text-xs uppercase tracking-[0.18em] text-white/80 transition hover:text-white" aria-label="Scorri ai contenuti">Scopri di più <ChevronDown className="h-4 w-4" /></button>}
+      </div>
+    </section>
+  );
+}
+
 /** Split "frame" hero (adapted from MotionSites split/editorial designs, MIT code): big type on the left, an always-on video
  *  in a tall rounded frame on the right that slowly lifts and tilts on scroll, with a glass caption chip over it. */
 function SplitHero({ name, label, video, poster, photo, embedded = false, children }: { name: string; label: string; video: string; poster: string; photo?: string | undefined; embedded?: boolean; children: ReactNode }) {
@@ -799,7 +822,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       </section>
     </>),
     menu: (<>
-      <section id="menu" className="mx-auto max-w-4xl px-5 py-14 md:py-24">
+      <section id="menu" className={`mx-auto px-5 py-14 md:py-24 ${design.id === "editorial" ? "pv-editorial-menu max-w-6xl" : "max-w-4xl"}`}>
         <Reveal className="text-center"><Eyebrow>{extra.menuTitle}</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">Scopri {extra.menuTitle.toLowerCase()} di {data.n}</h2><p className="mt-2 text-xs text-muted-foreground">{ai ? "Prezzi indicativi: li confermiamo insieme." : "Esempio: il listino definitivo lo inseriamo insieme."}{plan?.menuNote ? ` ${plan.menuNote}` : ""}</p></Reveal>
         <div className="mt-8 flex justify-center gap-2 overflow-x-auto">
           {tabs.map((t, i) => (
@@ -809,10 +832,18 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
         </div>
         <div key={tab} className="mt-8 border-t">
           {(extra.menu[tabs[tab] ?? ""] ?? []).map((it, i) => (
-            <div key={it.name} className="pv-flip flex items-baseline justify-between gap-4 border-b py-4" style={{ animationDelay: `${i * 90}ms` }}>
-              <div><p className="font-semibold">{it.name}</p><p className="text-sm text-muted-foreground">{it.desc}</p></div>
-              <span className="pv-price shrink-0 font-display text-lg font-bold text-primary">{it.price}</span>
-            </div>
+            design.id === "editorial" ? (
+              <article key={it.name} className="pv-flip grid grid-cols-[5.5rem_1fr_auto] items-center gap-4 border-b py-5 sm:grid-cols-[8rem_1fr_auto] sm:gap-6" style={{ animationDelay: `${i * 90}ms` }}>
+                <img src={gallery[i % gallery.length]} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-square h-[5.5rem] w-[5.5rem] rounded-sm object-cover sm:h-32 sm:w-32" />
+                <div><p className="font-display text-lg font-semibold sm:text-xl">{it.name}</p><p className="mt-1 text-sm leading-relaxed text-muted-foreground">{it.desc}</p></div>
+                <span className="pv-price font-display text-base font-medium text-primary sm:text-lg">{it.price}</span>
+              </article>
+            ) : (
+              <div key={it.name} className="pv-flip flex items-baseline justify-between gap-4 border-b py-4" style={{ animationDelay: `${i * 90}ms` }}>
+                <div><p className="font-semibold">{it.name}</p><p className="text-sm text-muted-foreground">{it.desc}</p></div>
+                <span className="pv-price shrink-0 font-display text-lg font-bold text-primary">{it.price}</span>
+              </div>
+            )
           ))}
         </div>
       </section>
@@ -918,12 +949,15 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
 >
       <div aria-hidden className="pointer-events-none fixed inset-0 z-0"><FloatingField theme={theme} p={pageProgress} tone="text-primary/10" glow={false} /></div>
       <motion.div className="fixed inset-x-0 top-0 z-30 h-1 origin-left bg-gradient-to-r from-primary to-accent" style={{ scaleX: pageProgress }} />
-      <header className={`fixed inset-x-0 top-0 z-20 text-foreground transition-all duration-500 ${scrolled ? "border-b bg-background/85 backdrop-blur" : "bg-gradient-to-b from-background/80 to-transparent"}`}>
+      <header className={`fixed inset-x-0 top-0 z-20 text-foreground transition-all duration-500 ${design.id === "editorial" ? "pv-editorial-header border-b bg-background/95" : scrolled ? "border-b bg-background/85 backdrop-blur" : "bg-gradient-to-b from-background/80 to-transparent"}`}>
         <div className={`mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 transition-all duration-500 ${scrolled ? "py-2" : "py-4"}`}>
-          <button onClick={() => jump()} className="min-w-0 truncate text-left font-display text-lg font-bold">{data.n}</button>
+          <button onClick={() => jump()} className="min-w-0 text-left font-display text-lg font-semibold">
+            <span className="block truncate">{data.n}</span>
+            {design.id === "editorial" && <span className="block truncate font-sans text-[0.6rem] font-normal uppercase tracking-[0.2em] text-muted-foreground">{data.c} · {town}</span>}
+          </button>
           <div className="flex shrink-0 items-center gap-2">
-            <Button size="sm" className="pv-pulse" onClick={book}><CalendarDays />Prenota</Button>
-            {tel && <Button asChild size="sm" variant="secondary" className="hidden sm:inline-flex"><a href={`tel:${tel}`}><Phone />Chiama</a></Button>}
+            {design.id !== "editorial" && <Button size="sm" className="pv-pulse" onClick={book}><CalendarDays />Prenota</Button>}
+            {design.id !== "editorial" && tel && <Button asChild size="sm" variant="secondary" className="hidden sm:inline-flex"><a href={`tel:${tel}`}><Phone />Chiama</a></Button>}
             <button aria-label="Apri menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)} className="grid h-10 w-10 place-items-center rounded-full border bg-card/80 text-card-foreground transition hover:border-primary hover:text-primary"><Menu className="h-5 w-5" /></button>
           </div>
         </div>
@@ -1006,7 +1040,12 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
         </div>
       ) : (<div key="home" className={`pv-page-in ${embedded ? "h-full" : ""}`}>
       {/* HERO: video a schermo intero con zoom e dissolvenza allo scroll */}
-      {design.hero === "poster" || design.hero === "editorial" ? (
+      {design.hero === "editorial" ? (
+        <EditorialHero name={data.n} label={`${data.c} · ${data.t}`} video={heroVideo} poster={heroPoster} photo={photos?.[0]} embedded={embedded}>
+          <p className="pv-drop max-w-xl text-base text-white/90 md:text-xl">{heroText}</p>
+          {heroBadges}{heroActions}
+        </EditorialHero>
+      ) : design.hero === "poster" ? (
         <PillHero name={data.n} video={heroVideo} poster={heroPoster} photo={photos?.[0]} embedded={embedded}>
           <span className="pv-drop block w-fit rounded-full border bg-card px-3 py-1 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">{data.c} · {data.t}</span>
           <p className="pv-drop mt-4 max-w-xl text-base text-muted-foreground md:text-xl">{heroText}</p>
@@ -1140,9 +1179,18 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       </div>
 
       {/* STICKY MOBILE */}
-      <div className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-2 gap-2 border-t bg-background/90 p-3 backdrop-blur md:hidden">
-        {tel ? <Button asChild><a href={`tel:${tel}`}><Phone />Chiama</a></Button> : <Button asChild variant="outline"><a href={directions}><Navigation />Indicazioni</a></Button>}
-        {wa ? <Button asChild variant="whatsapp" className="pv-shine"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle />WhatsApp</a></Button> : <Button asChild variant="secondary"><a href={directions} target="_blank" rel="noreferrer"><Navigation />Mappa</a></Button>}
+      <div className={`fixed inset-x-0 bottom-0 z-20 grid grid-cols-2 gap-2 border-t bg-background/95 p-3 backdrop-blur md:hidden ${design.id === "editorial" ? "pv-editorial-actions" : ""}`}>
+        {design.id === "editorial" ? (
+          <>
+            <Button variant="outline" onClick={() => page === "home" ? jump("menu") : go("menu")}><UtensilsCrossed />{extra.menuTitle}</Button>
+            <Button onClick={book}><CalendarDays />Prenota</Button>
+          </>
+        ) : (
+          <>
+            {tel ? <Button asChild><a href={`tel:${tel}`}><Phone />Chiama</a></Button> : <Button asChild variant="outline"><a href={directions}><Navigation />Indicazioni</a></Button>}
+            {wa ? <Button asChild variant="whatsapp" className="pv-shine"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle />WhatsApp</a></Button> : <Button asChild variant="secondary"><a href={directions} target="_blank" rel="noreferrer"><Navigation />Mappa</a></Button>}
+          </>
+        )}
       </div>
     </div>
     </PreviewScrollContainer.Provider>
