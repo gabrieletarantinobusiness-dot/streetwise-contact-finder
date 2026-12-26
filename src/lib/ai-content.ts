@@ -17,6 +17,12 @@ export const aiContentSchema = z.object({
 });
 export type AiContent = z.infer<typeof aiContentSchema>;
 
+export const reviewedAiContentSchema = z.object({
+  content: aiContentSchema,
+  summary: z.string().min(1).max(300),
+});
+export type ReviewedAiContent = z.infer<typeof reviewedAiContentSchema>;
+
 const str = { type: 'string' } as const;
 const obj = (properties: Record<string, unknown>) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
 export const AI_CONTENT_JSON_SCHEMA = obj({
@@ -26,4 +32,8 @@ export const AI_CONTENT_JSON_SCHEMA = obj({
   faq: { type: 'array', items: obj({ q: str, a: str }) },
   headline: str, subheadline: str,
   steps: { type: 'array', items: obj({ title: str, text: str }) },
+});
+export const REVIEWED_AI_CONTENT_JSON_SCHEMA = obj({
+  content: AI_CONTENT_JSON_SCHEMA,
+  summary: { type: 'string', maxLength: 300 },
 });

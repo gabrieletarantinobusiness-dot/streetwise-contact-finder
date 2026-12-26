@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, Check, Copy, ExternalLink, ImagePlus, LoaderCircle, MessageSquareText, Monitor, Plus, Smartphone, SlidersHorizontal, Trash2 } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { ArrowDown, ArrowUp, Check, Copy, ExternalLink, ImagePlus, LoaderCircle, MessageSquareText, Monitor, Plus, Smartphone, SlidersHorizontal, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
@@ -9,12 +11,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { ExportZipButton } from "@/components/ExportZipButton";
 import { VercelPublishButton } from "@/components/VercelPublishButton";
 import { StudioChat } from "@/components/StudioChat";
-import { crm, previewLink, type CrmLead } from "@/lib/crm-store";
+import { crm, flushCrmLead, previewLink, type CrmLead } from "@/lib/crm-store";
 import { aiContentSchema, type AiContent } from "@/lib/ai-content";
 import { fileToPreviewPhoto, isPreviewPhoto, parseCustomization, PREVIEW_DESIGN_IDS, type PreviewCustomization, type PreviewDesignId } from "@/lib/preview-custom";
 import { applyStudioCustomization, type StudioEdit } from "@/lib/studio-chat";
 import { encodePreview, previewFromLead, THEME_COPY, themeFor, type PreviewData } from "@/lib/site-preview";
 import { EXTRA, PreviewPage, STORY } from "@/routes/anteprima";
+import { reviewPreviewCopy } from "@/lib/preview-review.functions";
 
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
@@ -99,6 +102,25 @@ export function StudioEditor({ lead }: { lead: CrmLead }) {
     setChatUndo(null);
     toast.success("Ultima modifica della chat annullata");
   };
+  const reviewFn = useServerFn(reviewPreviewCopy);
+  const review = useMutation({
+    mutationFn: async () => {
+      await flushCrmLead(lead.id);
+      return reviewFn({ data: { leadId: lead.id, content: ai } });
+    },
+    onSuccess: (result) => {
+      if (result.error || !result.content || !result.summary) {
+        toast.error(result.error ?? "Controllo non riuscito: nessuna modifica applicata.");
+        return;
+      }
+      setChatUndo({ ai, custom });
+      commit(result.content, custom);
+      toast.success(result.summary);
+    },
+    onError: (error) => {
+      toast.error(error instanceof Error ? error.message : "Controllo non riuscito: nessuna modifica applicata.");
+    },
+  });
   const patchCustom = (patch: Partial<PreviewCustomization>) => updateCustom({ ...custom, ...patch });
   const patchAi = (patch: Partial<AiContent>) => updateAi({ ...ai, ...patch });
   const optionalText = (key: "headline" | "subheadline", value: string) => {
@@ -163,10 +185,15 @@ export function StudioEditor({ lead }: { lead: CrmLead }) {
           <div className={`mt-3 flex-wrap gap-2 ${panel === "chat" ? "hidden lg:flex" : "flex"}`}>
             <Button size="sm" variant="outline" onClick={() => { void navigator.clipboard.writeText(publicUrl); toast.success("Link breve copiato"); }}><Copy />Copia link</Button>
             <Button asChild size="sm" variant="outline"><a href={publicUrl} target="_blank" rel="noreferrer"><ExternalLink />Apri pubblico</a></Button>
+            <Button size="sm" variant="outline" disabled={review.isPending} onClick={() => review.mutate()}>
+              {review.isPending ? <LoaderCircle className="animate-spin" /> : <Sparkles />}
+              {review.isPending ? "Controllo testi…" : "Controlla e correggi testi"}
+            </Button>
             <ExportZipButton name={lead.name} encoded={encoded} className="h-9" />
             <VercelPublishButton lead={previewLead} className="w-full" />
           </div>
           <p className={`mt-2 text-xs text-muted-foreground ${panel === "chat" ? "hidden lg:block" : ""}`}>Il link breve e lo ZIP usano queste modifiche. Testi e prezzi restano bozze da confermare con l’attività.</p>
+          <p className={`mt-1 text-xs text-muted-foreground ${panel === "chat" ? "hidden lg:block" : ""}`}>Il controllo corregge solo i testi usando i dati del lead; design, immagini e contatti non cambiano. Puoi annullare la modifica.</p>
         </div>
 
         <div className={panel === "chat" ? "block" : "hidden lg:block"}>

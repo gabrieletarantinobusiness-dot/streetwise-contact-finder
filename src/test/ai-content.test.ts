@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aiContentSchema } from '@/lib/ai-content';
+import { aiContentSchema, reviewedAiContentSchema } from '@/lib/ai-content';
 import { decodePreview, encodePreview, previewFromLead } from '@/lib/site-preview';
 import type { Lead } from '@/lib/leads-data';
 
@@ -12,6 +12,11 @@ describe('Tailored preview content', () => {
   it('accepts well-formed content and rejects missing sections', () => {
     expect(aiContentSchema.safeParse(ai).success).toBe(true);
     expect(aiContentSchema.safeParse({ ...ai, menu: [] }).success).toBe(false);
+  });
+  it('validates both the corrected copy and a bounded review summary', () => {
+    expect(reviewedAiContentSchema.safeParse({ content: ai, summary: 'Testi controllati e corretti.' }).success).toBe(true);
+    expect(reviewedAiContentSchema.safeParse({ content: { ...ai, faq: [] }, summary: 'Controllato.' }).success).toBe(false);
+    expect(reviewedAiContentSchema.safeParse({ content: ai, summary: '' }).success).toBe(false);
   });
   it('travels with the lead into the preview link', () => {
     const lead = { id: 'pg:x', name: 'Nonna Marì', category: 'Ristoranti & Pizzerie', address: '', city: 'Palermo', lat: 0, lng: 0, rating: 0, reviews: 0, aiContent: ai } as Lead;
