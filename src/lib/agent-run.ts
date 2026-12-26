@@ -28,3 +28,33 @@ export function previewTextProblem(text: string): string | null {
   for (const [pattern, reason] of LEFTOVERS) if (pattern.test(text)) return reason;
   return null;
 }
+
+const PROVINCE_PREFIX_RE =
+  /^(?:(?:città|citta)\s+metropolitana\s+di\s+|libero\s+consorzio\s+comunale\s+di\s+|provincia\s+autonoma\s+di\s+|provincia\s+(?:(?:di|del|della|degli|delle)\s+|dell'\s*))/i;
+
+/** Strips administrative prefixes and trailing province codes (e.g. "Roma, RM" → "Roma"). */
+export function normalizeProvinceName(input: string): string {
+  return input
+    .trim()
+    .replace(PROVINCE_PREFIX_RE, "")
+    .replace(/,\s*[A-Za-z]{2}\s*$/, "")
+    .replace(/\s*\([A-Za-z]{2}\)\s*$/, "")
+    .replace(/[^\p{L}\s'-]/gu, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Puts the entered town/capoluogo first instead of starting alphabetically with tiny villages. */
+export function prioritizeTowns(towns: string[], query: string): string[] {
+  const target = normalizeProvinceName(query).toLowerCase();
+  const unique = [...new Set(towns.map((t) => t.trim()).filter(Boolean))];
+  if (!target) return unique.sort((a, b) => a.localeCompare(b, "it"));
+  return unique.sort((a, b) => {
+    const al = a.toLowerCase();
+    const bl = b.toLowerCase();
+    const aScore = al === target ? 0 : al.startsWith(target) ? 1 : 2;
+    const bScore = bl === target ? 0 : bl.startsWith(target) ? 1 : 2;
+    if (aScore !== bScore) return aScore - bScore;
+    return a.localeCompare(b, "it");
+  });
+}

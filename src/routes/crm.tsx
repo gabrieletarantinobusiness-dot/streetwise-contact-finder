@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { PreviewViewsBadge } from "@/components/PreviewViewsBadge";
 import { recentPreviewFirst, type PreviewViewStats } from "@/lib/preview-views";
-import { Bell, Download, Globe, Copy, ExternalLink, Pencil, MessageCircle, Phone, Trash2, Send, RefreshCw, LayoutTemplate } from "lucide-react";
+import { AlertTriangle, Bell, CheckCircle2, Download, Globe, Copy, ExternalLink, Pencil, MessageCircle, Phone, Trash2, Send, RefreshCw, LayoutTemplate } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -278,6 +278,7 @@ function CrmPage() {
                       </div>
                       <p className="mt-0.5 text-xs text-muted-foreground">{l.category} · {l.city}</p>
                       <PreviewViewsBadge stats={viewStats[l.id]} />
+                      <PreviewCheckBadge lead={l} />
                       {whatsappSafe(l) && (
                         <div className="mt-1 flex flex-wrap items-center gap-1" onClick={(e) => e.stopPropagation()}>
                           <WhatsappSafeBadge lead={l} />
@@ -357,6 +358,7 @@ function LeadDetail({ lead, stats, onClose }: { lead: CrmLead; stats: PreviewVie
       </SheetHeader>
       <div className="mt-4 grid gap-5 px-4 pb-6">
         <PreviewViewsBadge stats={stats} />
+        <PreviewCheckBadge lead={lead} />
         <Button asChild variant="outline"><a href={mapsUrl(lead)} target="_blank" rel="noreferrer"><ExternalLink />{lead.source === 'osm' ? 'Scheda OpenStreetMap' : lead.source === 'pg' ? 'Scheda PagineGialle' : lead.source === 'apify' ? 'Scheda Google Maps' : 'Scheda salvata'}</a></Button>
         <div className="grid grid-cols-2 gap-2">
           <InstagramDmButton lead={lead} previewUrl={previewUrl(lead)} full />
@@ -414,6 +416,35 @@ function LeadDetail({ lead, stats, onClose }: { lead: CrmLead; stats: PreviewVie
 
 const previewUrl = (l: Lead) => publishedSiteLink(l, previewLink(l));
 
+function PreviewCheckBadge({ lead }: { lead: CrmLead }) {
+  const check = lead.previewCheck;
+  if (!check) return null;
+  if (check.copy && check.layout) {
+    return (
+      <p className="mt-1 flex items-center gap-1 text-xs font-medium text-success">
+        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+        Anteprima verificata (testi e layout ok)
+      </p>
+    );
+  }
+  const issue = !check.copy && !check.layout
+    ? check.reason ? `testi da rivedere · ${check.reason}` : "testi e layout da rivedere"
+    : !check.copy
+      ? "testi da rivedere"
+      : check.reason ?? "layout da sistemare";
+  return (
+    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-warning" onClick={(e) => e.stopPropagation()}>
+      <span className="flex items-center gap-1 font-medium">
+        <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+        Anteprima: {issue}
+      </span>
+      <Link to="/studio" search={{ lead: lead.id }} className="underline hover:text-foreground">
+        Apri Studio
+      </Link>
+    </div>
+  );
+}
+
 function EmailPanel({ lead }: { lead: CrmLead }) {
   const sendEmail = useServerFn(sendOutreachEmail);
   const { user } = useSearchAuth();
@@ -425,7 +456,7 @@ function EmailPanel({ lead }: { lead: CrmLead }) {
   if (!lead.emails?.length) {
     return (
       <div className="rounded-xl border border-dashed p-3 text-xs text-muted-foreground">
-        Nessuna email trovata per questo lead: usa «Cerca contatti» qui sotto per cercarla online.
+        Nessuna email trovata per questo lead: usa «Trova email per tutti» in alto per cercarla online.
       </div>
     );
   }

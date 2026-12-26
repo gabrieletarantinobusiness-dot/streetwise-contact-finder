@@ -1,10 +1,20 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
-import { firecrawlFetch } from './firecrawl-fetch';
 import { EMAIL_DAILY_LIMIT, htmlFromText, requireEmailAccess } from './email-message';
 import { vercelSiteUrl } from './vercel';
 
 const GATEWAY = 'https://connector-gateway.lovable.dev/brevo';
+
+async function retryFetch(url: string, init: RequestInit, retries = 4): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(url, init);
+    if (res.status !== 429 || attempt >= retries) return res;
+    const after = Number(res.headers.get('retry-after'));
+    const wait = Number.isFinite(after) && after > 0 ? Math.min(after * 1000, 15000) : 1500 * 2 ** attempt;
+    await res.body?.cancel().catch(() => {});
+    await new Promise((r) => setTimeout(r, wait + Math.random() * 500));
+  }
+}
 
 // Every Brevo call goes through the connector gateway: the Lovable key plus the
 // connection key, never the provider credentials themselves.
@@ -12,7 +22,7 @@ async function brevoFetch(path: string, init: RequestInit, retries = 4) {
   const lovableKey = process.env['LOVABLE_API_KEY'];
   const brevoKey = process.env['BREVO_API_KEY'];
   if (!lovableKey || !brevoKey) throw new Error('Invio email non configurato in questo progetto.');
-  return firecrawlFetch(`${GATEWAY}${path}`, {
+  return retryFetch(`${GATEWAY}${path}`, {
     ...init,
     headers: {
       'Content-Type': 'application/json',

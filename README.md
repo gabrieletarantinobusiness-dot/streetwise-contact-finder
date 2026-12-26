@@ -1,42 +1,52 @@
-# Remix of Pixel-Perfect Screenshot
+# LeadHunter
 
-Implement exactly the screenshot and nothing else
+App web per trovare attività locali italiane senza sito web, generare e verificare anteprime sito personalizzate, gestire la pipeline CRM e approvare email di outreach via Discord.
 
-This project was built with [Lovable](https://lovable.dev).
+## Stack principale
 
-**Live app**: https://streetwise-contact-finder.lovable.app
+- **Frontend**: React 19, TanStack Start / Router / Query, TypeScript, Tailwind CSS 4, Radix UI
+- **Backend / Dati**: Supabase (Auth, Postgres, RLS, Storage), server functions TanStack Start
+- **Mappe e ricerca gratuita**: PagineGialle (elenco pubblico), OpenStreetMap (Nominatim / Overpass) e ricerca opzionale Apify
+- **Export e anteprime**: Vite + React standalone esportabile in ZIP, pubblicazione opzionale Vercel
+- **Test**: Vitest
 
-## Build with Lovable
+## Avvio locale
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/526189c5-c427-4198-a5e8-e541b5941f8c).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+Il progetto usa **Bun** (`bun.lock`):
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+bun install
+bun run dev
 ```
 
-## Discord approvals for agent email drafts
+Comandi utili:
 
-From the Lead Finder, **Avvia agenti** scans the selected province across all towns and categories using the existing free PagineGialle and OpenStreetMap sources. It handles up to 20 new leads whose listings do not show a website per run, uses the existing capped email lookup, creates missing preview copy on this explicit click, checks the preview at mobile and desktop widths, and can switch that lead to another sector design when it detects horizontal overflow. It then prepares email drafts and posts them to the CRM queue and the configured Discord channel. It never sends an email without an individual approval.
+```sh
+bun test          # esegue i test automatici (Vitest)
+bun run lint      # controllo ESLint
+bun run build     # build di produzione
+```
 
-Preview QA is deliberately measurable (missing preview content, missing viewport/headline, and horizontal overflow); it is not an AI judgment of visual taste or an independent fact-check of every generated sentence. Existing/manual design choices are not overwritten.
+## Flusso agenti (3 pulsanti affiancati nel Lead Finder)
 
-Configure these server-side environment variables (never expose them in browser code):
+1. **Trova leads**: scansiona la città/provincia inserita usando PagineGialle e OpenStreetMap (capoluogo per primo, fallback automatico se l'elenco comuni Overpass non risponde, rispetto delle categorie selezionate). Salva fino a **20** nuovi lead senza sito nel CRM e avvia la ricerca email gratuita.
+2. **Correggi le anteprime**: prende fino a **20** lead del CRM non ancora verificati, genera i testi mancanti con AI, li revisiona contro i fatti reali del lead, controlla l'impaginazione su telefono (`390px`) e desktop (`1280px`) e salva l'esito (`previewCheck`) su ogni lead.
+3. **Scrivi le email e invia su Discord**: prepara fino a **20** bozze per i lead che hanno email pubblica, nessun sito e anteprima verificata, poi le invia al canale Discord configurato. **Nessuna email parte ai clienti senza approvazione individuale.**
 
-- `DISCORD_BOT_TOKEN`: bot token with permission to send messages in the approval channel.
-- `DISCORD_APPLICATION_ID` and `DISCORD_PUBLIC_KEY`: values from the Discord Developer Portal.
-- `DISCORD_APPROVAL_CHANNEL_ID`: private channel where drafts are posted.
-- `DISCORD_CRM_USER_ID`: Supabase user UUID allowed to receive and approve drafts.
-- `DISCORD_APPROVAL_USER_ID`: Discord user ID allowed to use the buttons.
+## Variabili ambiente server (principali)
 
-Set the application's **Interactions Endpoint URL** to `https://<app-host>/api/public/discord/interactions`, apply migration `0013_discord_agent_approvals`, and install the bot in the server containing the private channel. The endpoint verifies Discord's Ed25519 signatures; approvals are restricted to the configured Discord user, CRM user, channel, and original pending message.
+Configura solo lato server (mai nel codice browser):
+
+- `GROQ_API_KEY`: chiave Groq per riscrivere bozze su richiesta *(supportata anche la chiave legacy precedente finché non viene rinominata)*
+- `BREVO_API_KEY` / `GOOGLE_MAIL_API_KEY` / `LOVABLE_API_KEY`: invio email tramite connettori
+- `DISCORD_API_KEY`: integrazione bot Discord (endpoint interazioni: `https://<app-host>/api/public/discord/interactions`)
+- Provider gratuiti opzionali per la ricerca email: `TAVILY_API_KEY`, `EXA_API_KEY`, `SERPER_API_KEY`, `SERPAPI_API_KEY`, `HUNTER_API_KEY`, `SCRAPERAPI_KEY`, `FIRECRAWL_API_KEY`
+- `APIFY_API_KEY`: ricerca Google Maps opzionale (tetto 100 attività per ricerca)
+- `PIXABAY_API_KEY`: media stock di settore
+- `VERCEL_API_TOKEN`: pubblicazione opzionale dei siti esportati
+
+## Regole di sicurezza e qualità
+
+- I link pubblici `/p/<token>` usano token casuali da 128 bit e vengono revocati automaticamente alla rimozione del lead dal CRM.
+- Le email partono solo dopo clic/approvazione esplicita e sono protette da allowlist e limite giornaliero lato server (`300/giorno`).
+- Nessuna testimonianza o recensione inventata nelle anteprime.

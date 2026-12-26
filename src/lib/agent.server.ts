@@ -10,84 +10,12 @@ type Admin = SupabaseClient<Database>;
 export type Approval = Database["public"]["Tables"]["ai_approvals"]["Row"];
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
-const TG = "https://connector-gateway.lovable.dev/telegram";
-// ---------- Telegram (through the connector gateway; the bot token never reaches this code) ----------
 
-export const telegramReady = () =>
-  !!process.env["TELEGRAM_API_KEY"] && !!process.env["LOVABLE_API_KEY"];
-
-async function tg<T = unknown>(method: string, body: Record<string, unknown>): Promise<T> {
-  const res = await fetch(`${TG}/${method}`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${process.env["LOVABLE_API_KEY"]}`,
-      "X-Connection-Api-Key": process.env["TELEGRAM_API_KEY"] ?? "",
-    },
-    body: JSON.stringify(body),
-  });
-  const raw = await res.text();
-  let json: { ok?: boolean; result?: T } = {};
-  try {
-    json = JSON.parse(raw) as typeof json;
-  } catch {
-    /* not JSON */
-  }
-  if (!res.ok || !json.ok) {
-    console.error(`Telegram ${method} [${res.status}]: ${raw}`);
-    throw new Error(`Telegram non ha risposto (${res.status}).`);
-  }
-  return json.result as T;
-}
-
-const say = (chatId: number, text: string) =>
-  tg("sendMessage", { chat_id: chatId, text }).catch(() => null);
-
-const keyboard = (id: string) => ({
-  inline_keyboard: [
-    [{ text: "✅ Approva e invia (Brevo)", callback_data: `s:${id}` }],
-    [{ text: "📧 Invia da Gmail", callback_data: `g:${id}` }],
-    [
-      { text: "✏️ Riscrivi", callback_data: `w:${id}` },
-      { text: "❌ Rifiuta", callback_data: `r:${id}` },
-    ],
-  ],
-});
-
-const card = (a: Approval) =>
-  `✉️ Prima email da approvare\n${a.lead_name}\nA: ${a.recipient}\nOggetto: ${a.subject}\n\n${a.body}`.slice(
-    0,
-    3900,
-  );
-
-/** Posts the draft to the user's linked chat. Returns false when no chat is linked or Telegram fails. */
+/** Posts the draft to the user's linked Discord channel. Returns false when Discord is not configured or fails. */
 async function notify(admin: Admin, a: Approval) {
-  if (process.env['DISCORD_API_KEY']) {
-    const { notifyDiscord } = await import('./discord.server');
-    return notifyDiscord(admin, a);
-  }
-  if (!telegramReady()) return false;
-  const { data: link } = await admin
-    .from("telegram_links")
-    .select("chat_id")
-    .eq("user_id", a.user_id)
-    .maybeSingle();
-  if (!link?.chat_id) return false;
-  try {
-    const sent = await tg<{ message_id: number }>("sendMessage", {
-      chat_id: link.chat_id,
-      text: card(a),
-      reply_markup: keyboard(a.id),
-      disable_web_page_preview: true,
-    });
-    await admin
-      .from("ai_approvals")
-      .update({ telegram_message_id: sent.message_id })
-      .eq("id", a.id);
-    return true;
-  } catch {
-    return false;
-  }
+  if (!process.env['DISCORD_API_KEY']) return false;
+  const { notifyDiscord } = await import('./discord.server');
+  return notifyDiscord(admin, a);
 }
 
 // ---------- Drafts ----------
@@ -181,7 +109,6 @@ export async function prepareDrafts(admin: Admin, userId: string, leadIds?: stri
     ready.push({ lead: { ...lead, id: row.lead_id }, to, url: `${PUBLIC_ORIGIN}/p/${t}` });
   }
   let created = 0,
-    notified = 0,
     discordNotified = 0;
   for (const r of ready.slice(0, AGENT_BATCH)) {
     const d = agentFirstEmail(r.lead, r.url);
@@ -203,14 +130,10 @@ export async function prepareDrafts(admin: Admin, userId: string, leadIds?: stri
       continue;
     }
     created++;
-    // One approval channel per run: Discord when it is connected, otherwise the Telegram chat.
-    const delivered = await notify(admin, saved);
-    if (delivered && process.env["DISCORD_API_KEY"]) discordNotified++;
-    else if (delivered) notified++;
+    if (await notify(admin, saved)) discordNotified++;
   }
   return {
     created,
-    notified,
     discordNotified,
     remaining: Math.max(0, ready.length - AGENT_BATCH),
     noEmail,
@@ -365,7 +288,7 @@ const REWRITE_RULES = [
 
 export async function rewriteDraft(admin: Admin, userId: string, id: string, instruction: string) {
   const row = await pending(admin, userId, id);
-  const key = process.env["sburrogroq"];
+  const key = process.env["GROQ_API_KEY"] || process.env["sburrogroq"];
   if (!key) throw new Error("La chiave Groq non è configurata.");
   const { data: crmRow } = await admin
     .from("crm_leads")
@@ -430,178 +353,4 @@ export async function rewriteDraft(admin: Admin, userId: string, id: string, ins
       "L'AI ha dato una risposta non utilizzabile: riprova con una richiesta più semplice.",
     );
   return editDraft(admin, userId, id, subject, body);
-}
-
-// ---------- Linking a Telegram chat to an account ----------
-
-export async function agentStatus(admin: Admin, userId: string) {
-  const { data } = await admin
-    .from("telegram_links")
-    .select("chat_id")
-    .eq("user_id", userId)
-    .maybeSingle();
-  return { telegramAvailable: telegramReady(), telegramLinked: !!data?.chat_id };
-}
-
-/** One-time code, valid 15 minutes: opening the bot with it ties that chat to this account. */
-export async function startTelegramLink(admin: Admin, userId: string) {
-  if (!telegramReady())
-    throw new Error("Il bot Telegram non è ancora collegato a questo progetto.");
-  const code = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
-    b.toString(16).padStart(2, "0"),
-  ).join("");
-  const { error } = await admin.from("telegram_links").upsert({
-    user_id: userId,
-    link_code: code,
-    code_expires_at: new Date(Date.now() + 900_000).toISOString(),
-    updated_at: new Date().toISOString(),
-  });
-  if (error) {
-    console.error("telegram link", error);
-    throw new Error("Non riesco a preparare il collegamento.");
-  }
-  const me = await tg<{ username?: string }>("getMe", {});
-  if (!me.username) throw new Error("Il bot Telegram non ha un nome utente.");
-  return { url: `https://t.me/${me.username}?start=${code}` };
-}
-
-// ---------- Incoming Telegram updates (the webhook has already verified the secret header) ----------
-
-interface TgChat {
-  id?: number;
-  type?: string;
-}
-export interface TgUpdate {
-  message?: { text?: string; chat?: TgChat };
-  callback_query?: { id?: string; data?: string; message?: { message_id?: number; chat?: TgChat } };
-}
-
-export async function handleTelegramUpdate(admin: Admin, update: TgUpdate) {
-  const cq = update.callback_query;
-  const chat = cq?.message?.chat ?? update.message?.chat;
-  if (typeof chat?.id !== "number" || chat.type !== "private") return;
-  const chatId = chat.id;
-  const text = update.message?.text?.trim() ?? "";
-
-  const start = /^\/start(?:@\w+)?(?:\s+([a-f0-9]{32}))?$/.exec(text);
-  if (start?.[1]) {
-    const { data: claim } = await admin
-      .from("telegram_links")
-      .select("user_id")
-      .eq("link_code", start[1])
-      .gt("code_expires_at", new Date().toISOString())
-      .maybeSingle();
-    if (!claim) {
-      await say(
-        chatId,
-        "Codice scaduto o non valido. Apri il CRM di LeadHunter e premi di nuovo «Collega Telegram».",
-      );
-      return;
-    }
-    await admin.from("telegram_links").update({ chat_id: null }).eq("chat_id", chatId);
-    const { error } = await admin
-      .from("telegram_links")
-      .update({
-        chat_id: chatId,
-        link_code: null,
-        code_expires_at: null,
-        rewrite_approval_id: null,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("user_id", claim.user_id);
-    await say(
-      chatId,
-      error
-        ? "Collegamento non riuscito: riprova dal CRM."
-        : "✅ Chat collegata a LeadHunter. Qui riceverai ogni email preparata dall'agente: non parte nulla finché non premi «Approva e invia».",
-    );
-    return;
-  }
-
-  // From here on only the chat linked to an account can do anything.
-  const { data: link } = await admin
-    .from("telegram_links")
-    .select("user_id, rewrite_approval_id")
-    .eq("chat_id", chatId)
-    .maybeSingle();
-  if (!link) {
-    if (cq?.id)
-      await tg("answerCallbackQuery", {
-        callback_query_id: cq.id,
-        text: "Chat non autorizzata.",
-      }).catch(() => null);
-    else
-      await say(
-        chatId,
-        "Questa chat non è collegata a nessun account. Apri il CRM di LeadHunter e premi «Collega Telegram».",
-      );
-    return;
-  }
-  const userId = link.user_id;
-
-  if (cq?.id) {
-    const m = /^([sgwr]):([0-9a-f-]{36})$/.exec(cq.data ?? "");
-    const answer = (t: string) =>
-      tg("answerCallbackQuery", { callback_query_id: cq.id, text: t }).catch(() => null);
-    if (!m?.[1] || !m[2]) {
-      await answer("Pulsante non valido.");
-      return;
-    }
-    const [, action, id] = m;
-    const replace = (t: string) =>
-      cq.message?.message_id
-        ? tg("editMessageText", {
-            chat_id: chatId,
-            message_id: cq.message.message_id,
-            text: t,
-          }).catch(() => null)
-        : say(chatId, t);
-    try {
-      if (action === "w") {
-        const row = await pending(admin, userId, id);
-        await admin
-          .from("telegram_links")
-          .update({ rewrite_approval_id: id })
-          .eq("user_id", userId);
-        await answer("Dimmi cosa cambiare");
-        await say(
-          chatId,
-          `✏️ Scrivimi in un messaggio cosa cambiare nell'email per ${row.lead_name} (es. «più breve», «tono più informale»).`,
-        );
-      } else if (action === "r") {
-        const row = await rejectDraft(admin, userId, id);
-        await answer("Rifiutata");
-        await replace(`❌ Rifiutata: ${row.lead_name}. Non verrà inviato nulla.`);
-      } else {
-        await answer("Invio in corso…");
-        const row = await sendApproved(admin, userId, id, action === "g" ? "gmail" : "brevo");
-        await replace(
-          `✅ Inviata a ${row.recipient} (${row.lead_name})${action === "g" ? " da Gmail" : ""}.`,
-        );
-      }
-    } catch (e) {
-      await answer("Non riuscito");
-      await say(chatId, `⚠️ ${e instanceof Error ? e.message : "Operazione non riuscita."}`);
-    }
-    return;
-  }
-
-  if (!text || text.startsWith("/")) {
-    await say(
-      chatId,
-      "Qui arrivano le email preparate dall'agente. Per crearne di nuove apri il CRM e premi «Prepara email con l'agente».",
-    );
-    return;
-  }
-  if (!link.rewrite_approval_id) {
-    await say(chatId, "Per modificare una bozza premi prima «✏️ Riscrivi» sotto l'email.");
-    return;
-  }
-  await admin.from("telegram_links").update({ rewrite_approval_id: null }).eq("user_id", userId);
-  try {
-    const row = await rewriteDraft(admin, userId, link.rewrite_approval_id, text.slice(0, 500));
-    if (!(await notify(admin, row))) await say(chatId, "Bozza aggiornata: la trovi nel CRM.");
-  } catch (e) {
-    await say(chatId, `⚠️ ${e instanceof Error ? e.message : "Riscrittura non riuscita."}`);
-  }
 }

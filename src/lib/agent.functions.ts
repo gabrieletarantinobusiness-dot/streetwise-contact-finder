@@ -52,20 +52,6 @@ export const rewriteAgentEmail = createServerFn({ method: 'POST' })
     return { subject: row.subject, body: row.body };
   });
 
-export const getAgentStatus = createServerFn({ method: 'GET' })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const { agentStatus } = await import('./agent.server');
-    return agentStatus(await admin(), context.userId);
-  });
-
-export const linkTelegram = createServerFn({ method: 'POST' })
-  .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
-    const { startTelegramLink } = await import('./agent.server');
-    return startTelegramLink(await admin(), context.userId);
-  });
-
 export const getDiscordStatus = createServerFn({ method: 'GET' })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {

@@ -17,7 +17,6 @@ import { Route as ScriptRouteImport } from './routes/script'
 import { Route as StudioRouteImport } from './routes/studio'
 import { Route as PIdRouteImport } from './routes/p.$id'
 import { Route as ApiPublicDiscordInteractionsRouteImport } from './routes/api/public/discord/interactions'
-import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -60,12 +59,6 @@ const ApiPublicDiscordInteractionsRoute =
     path: '/api/public/discord/interactions',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ApiPublicTelegramWebhookRoute =
-  ApiPublicTelegramWebhookRouteImport.update({
-    id: '/api/public/telegram/webhook',
-    path: '/api/public/telegram/webhook',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -76,7 +69,6 @@ export interface FileRoutesByFullPath {
   '/studio': typeof StudioRoute
   '/p/$id': typeof PIdRoute
   '/api/public/discord/interactions': typeof ApiPublicDiscordInteractionsRoute
-  '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -87,7 +79,6 @@ export interface FileRoutesByTo {
   '/studio': typeof StudioRoute
   '/p/$id': typeof PIdRoute
   '/api/public/discord/interactions': typeof ApiPublicDiscordInteractionsRoute
-  '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -99,7 +90,6 @@ export interface FileRoutesById {
   '/studio': typeof StudioRoute
   '/p/$id': typeof PIdRoute
   '/api/public/discord/interactions': typeof ApiPublicDiscordInteractionsRoute
-  '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -112,7 +102,6 @@ export interface FileRouteTypes {
     | '/studio'
     | '/p/$id'
     | '/api/public/discord/interactions'
-    | '/api/public/telegram/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -123,7 +112,6 @@ export interface FileRouteTypes {
     | '/studio'
     | '/p/$id'
     | '/api/public/discord/interactions'
-    | '/api/public/telegram/webhook'
   id:
     | '__root__'
     | '/'
@@ -134,7 +122,6 @@ export interface FileRouteTypes {
     | '/studio'
     | '/p/$id'
     | '/api/public/discord/interactions'
-    | '/api/public/telegram/webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -146,7 +133,6 @@ export interface RootRouteChildren {
   StudioRoute: typeof StudioRoute
   PIdRoute: typeof PIdRoute
   ApiPublicDiscordInteractionsRoute: typeof ApiPublicDiscordInteractionsRoute
-  ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -207,13 +193,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicDiscordInteractionsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/telegram/webhook': {
-      id: '/api/public/telegram/webhook'
-      path: '/api/public/telegram/webhook'
-      fullPath: '/api/public/telegram/webhook'
-      preLoaderRoute: typeof ApiPublicTelegramWebhookRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
@@ -226,7 +205,6 @@ const rootRouteChildren: RootRouteChildren = {
   StudioRoute: StudioRoute,
   PIdRoute: PIdRoute,
   ApiPublicDiscordInteractionsRoute: ApiPublicDiscordInteractionsRoute,
-  ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

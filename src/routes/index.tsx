@@ -1,6 +1,6 @@
 import { createFileRoute, ClientOnly } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { ExternalLink, Globe, List, Map as MapIcon, MapPin, MessageCircle, Phone, Plus, Search, Star, Check, Download, Mail } from "lucide-react";
+import { Globe, List, Map as MapIcon, MapPin, MessageCircle, Phone, Plus, Search, Star, Check } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,15 +9,13 @@ import { WhatsappSafeBadge } from "@/components/WhatsappSafeBadge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CATEGORIES, distanceKm, hasNoReviews, isHotLead, leadScore, mapsUrl, whatsappSafe, whatsappUrl, type Category, type Lead } from "@/lib/leads-data";
-import { crm, useCrm, emailsCsv } from "@/lib/crm-store";
-import { enrichLeadContacts } from "@/lib/enrich.functions";
+import { crm, useCrm } from "@/lib/crm-store";
 
 import { useServerFn } from "@tanstack/react-start";
 import { searchPlaces, provinceTowns } from "@/lib/places.functions";
 import { mergeLeads } from "@/lib/sweep";
 import { searchDirectory } from "@/lib/directory.functions";
-import { verifyWebsite } from "@/lib/website.functions";
-import { applySiteCache, CONTACT_RUN_MAX, pendingSiteChecks, rememberSiteCheck, SITE_CHECK_MAX } from "@/lib/site-cache";
+import { applySiteCache } from "@/lib/site-cache";
 import { loadSnapshot, saveSnapshot, validSearchRadius } from "@/lib/search-cache";
 import { SearchAccess } from "@/components/SearchAccess";
 import { useSearchAuth } from "@/components/AuthProvider";
@@ -100,7 +98,7 @@ function LeadFinder() {
 
   const results = useMemo(() => leads
       .map((l) => ({ ...l, distance: distanceKm(center, l), score: leadScore(l) }))
-       .filter((l) => city.startsWith("Provincia di ") || l.distance <= Math.min(Number(validSearchRadius(radius)), searchRadius))
+       .filter((l) => city.startsWith("Provincia di ") || (l.lat === 0 && l.lng === 0) || l.distance <= Math.min(Number(validSearchRadius(radius)), searchRadius))
       .filter((l) => !cats.length || cats.includes(l.category))
       .filter((l) => !noSite || !l.website)
       .filter((l) => !phoneOnly || l.phone)
@@ -109,30 +107,6 @@ function LeadFinder() {
       .sort((a, b) => (sort === "distance" ? a.distance - b.distance : sort === "reviews" ? b.reviews - a.reviews : b.score - a.score)),
     [leads, center, city, radius, searchRadius, cats, noSite, phoneOnly, mobileOnly, minReviews, sort]);
 
-  // A website check costs a paid web lookup, so it never runs by itself: you
-  // start it, it covers at most SITE_CHECK_MAX businesses, and every result is
-  // remembered so a business is looked up only once, ever.
-  const checkSite = useServerFn(verifyWebsite);
-  const pendingSites = useMemo(() => pendingSiteChecks(leads), [leads]);
-  const [siteRun, setSiteRun] = useState<{ done: number; total: number } | null>(null);
-  const verifySites = async () => {
-    const queue = pendingSites.slice(0, SITE_CHECK_MAX);
-    if (!queue.length) { toast.info("Tutti i siti risultano già verificati."); return; }
-    setSiteRun({ done: 0, total: queue.length });
-    let done = 0;
-    for (const l of queue) {
-      try {
-        const { website } = await checkSite({ data: { name: l.name, city: l.city || city } });
-        const patch: Partial<Lead> = website ? { website, websiteCheck: "found" } : { websiteCheck: "none" };
-        rememberSiteCheck(l.id, website ?? null);
-        setLeads((prev) => prev.map((x) => (x.id === l.id ? { ...x, ...patch } : x)));
-        crm.update(l.id, patch);
-      } catch { /* leave it unchecked: it can be retried later */ }
-      setSiteRun((m) => m && { ...m, done: ++done });
-    }
-    setSiteRun(null);
-  };
-
   const startApify = useServerFn(startApifyLeadSearch);
   const pollApify = useServerFn(pollApifyLeadSearch);
 
@@ -140,7 +114,7 @@ function LeadFinder() {
     e.preventDefault();
     if (!user || loading) return;
     const id = ++requestId.current;
-    setLoading(true); setError(""); setLeads([]); setSearched(false); setMail(null);
+    setLoading(true); setError(""); setLeads([]); setSearched(false);
     try {
       let result: { leads: Lead[]; center: { lat: number; lng: number }; city: string; truncated: boolean; source?: 'apify' };
       if (source === 'apify') {
@@ -180,7 +154,7 @@ function LeadFinder() {
   const runSweep = async () => {
     if (!user || loading || sweep || agentBusy) return;
     const id = ++requestId.current;
-    stopSweep.current = false; setError(""); setMail(null);
+    stopSweep.current = false; setError("");
     try {
       setSweep({ done: 0, total: 0, town: "elenco comuni…" });
       const towns = await listTowns({ data: { province: query } });
@@ -205,52 +179,6 @@ function LeadFinder() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Ricerca a tappeto non riuscita.");
     } finally { setSweep(null); }
-  };
-
-  const enrich = useServerFn(enrichLeadContacts);
-  const [mail, setMail] = useState<{ done: number; total: number; blob?: Blob } | null>(null);
-  const collectEmails = async () => {
-    const all = results.filter((l) => !l.website);
-    const targets = all.slice(0, CONTACT_RUN_MAX);
-    if (all.length > targets.length) toast.info(`Cerco email per i primi ${targets.length} su ${all.length}: così la ricerca resta economica.`);
-    if (!targets.length) { toast.info("Nessuna attività senza sito nei risultati."); return; }
-    setMail({ done: 0, total: targets.length });
-    const found = new Map<string, Lead>();
-    let i = 0, done = 0;
-    const worker = async () => {
-      while (i < targets.length) {
-        const l = targets[i++];
-        if (!l) break;
-        let lead: Lead = l;
-        if (l.source !== "osm" && !l.contactsCheckedAt) {
-          try {
-            const c = await enrich({ data: { name: l.name, city: l.city || city, category: l.category, address: l.address } });
-            const patch: Partial<Lead> = { emails: c.emails, extraPhones: c.phones, contactSources: c.sources, contactsCheckedAt: c.checkedAt,
-              ...(c.facebook ? { facebook: c.facebook } : {}), ...(c.instagram ? { instagram: c.instagram } : {}),
-              ...(c.linkedin ? { linkedin: c.linkedin } : {}), ...(c.owner ? { owner: c.owner } : {}),
-              ...(c.website ? { website: c.website, websiteCheck: "found" as const } : {}) };
-            lead = { ...l, ...patch };
-            setLeads((prev) => prev.map((x) => (x.id === l.id ? { ...x, ...patch } : x)));
-            crm.update(l.id, patch);
-          } catch { /* skip this business */ }
-        }
-        found.set(l.id, lead);
-        setMail((m) => m && { ...m, done: ++done });
-      }
-    };
-    await Promise.all(Array.from({ length: 1 }, worker));
-    const list = [...found.values()];
-    const count = list.filter((l) => !l.website).reduce((n, l) => n + (l.emails?.length ?? 0), 0);
-    setMail({ done, total: targets.length, blob: emailsCsv(list) });
-    toast.success(`${count} email trovate`);
-  };
-  const downloadMail = () => {
-    if (!mail?.blob) return;
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(mail.blob);
-    a.download = `email-senza-sito-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
   };
 
   const toggleCat = (c: Category) => setCats((p) => (p.includes(c) ? p.filter((x) => x !== c) : [...p, c]));
@@ -292,7 +220,19 @@ function LeadFinder() {
             <span className="text-sm">Ricerca a tappeto: {sweep.total ? `${sweep.done}/${sweep.total} comuni · ${sweep.town}` : sweep.town} · {leads.length} attività</span>
             <Button size="sm" variant="outline" onClick={() => { stopSweep.current = true; }}>Ferma</Button>
           </> : <Button size="sm" variant="secondary" disabled={!user || loading || agentBusy || !ready} onClick={() => { void runSweep(); }}>Ricerca a tappeto in tutta la provincia</Button>}
-          <AgentRunButton province={query} disabled={loading || !!sweep} onBusyChange={setAgentBusy} />
+          <AgentRunButton
+            province={query}
+            categories={cats}
+            disabled={loading || !!sweep}
+            onBusyChange={setAgentBusy}
+            onLeadsFound={(found, foundCenter, foundCity) => {
+              setLeads(applySiteCache(found));
+              setCenter(foundCenter);
+              setCity(foundCity);
+              setSearchRadius(30);
+              setSearched(true);
+            }}
+          />
           <span className="text-xs text-muted-foreground">Tutti i comuni e tutte le categorie, PagineGialle + OpenStreetMap senza doppioni · gratis. Scrivi il nome della provincia sopra.</span>
         </div>
 
@@ -337,20 +277,6 @@ function LeadFinder() {
             <span className="font-semibold text-foreground">{results.length}</span> attività{searched ? ` a ${city}` : ""}
           </p>
           <div className="flex items-center gap-2">
-            {siteRun ? (
-              <Button size="sm" variant="outline" disabled>Verifico {siteRun.done}/{siteRun.total}</Button>
-            ) : pendingSites.length ? (
-              <Button size="sm" variant="outline" disabled={!user} onClick={verifySites} title="Ogni verifica è una ricerca web a pagamento">
-                <Globe className="h-4 w-4" />Verifica siti ({Math.min(pendingSites.length, SITE_CHECK_MAX)})
-              </Button>
-            ) : null}
-            {mail?.blob ? (
-              <Button size="sm" onClick={downloadMail}><Download className="h-4 w-4" />Scarica CSV email</Button>
-            ) : (
-              <Button size="sm" variant="outline" disabled={!user || !results.length || !!mail} onClick={collectEmails}>
-                <Mail className="h-4 w-4" />{mail ? `Cerco email ${mail.done}/${mail.total}` : `CSV email (max ${CONTACT_RUN_MAX})`}
-              </Button>
-            )}
             {view === "list" && (
               <Select value={sort} onValueChange={(v) => setSort(v as "distance" | "reviews" | "score")}>
                 <SelectTrigger className="h-9 w-40 text-sm"><SelectValue /></SelectTrigger>

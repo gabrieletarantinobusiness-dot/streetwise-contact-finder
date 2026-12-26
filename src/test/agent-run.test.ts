@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { draftAllowed, previewTextProblem } from "@/lib/agent-run";
+import { draftAllowed, normalizeProvinceName, previewTextProblem, prioritizeTowns } from "@/lib/agent-run";
 
 const lead = { emails: ["info@pizzeriadamario.it"], website: null };
 
@@ -32,5 +32,23 @@ describe("agent run: leftover text in the preview", () => {
     expect(
       previewTextProblem("Pizzeria Da Mario a Bagheria. Prezzi su richiesta, chiamaci per prenotare."),
     ).toBeNull();
+  });
+});
+
+describe("agent run: province normalization and town order", () => {
+  it("strips Italian administrative prefixes and province codes", () => {
+    expect(normalizeProvinceName("Provincia di Palermo")).toBe("Palermo");
+    expect(normalizeProvinceName("Città metropolitana di Roma")).toBe("Roma");
+    expect(normalizeProvinceName("Provincia dell'Aquila")).toBe("Aquila");
+    expect(normalizeProvinceName("Milano, MI")).toBe("Milano");
+    expect(normalizeProvinceName("Catania (CT)")).toBe("Catania");
+  });
+  it("puts the entered capoluogo before tiny villages in alphabetical order", () => {
+    expect(prioritizeTowns(["Alia", "Bagheria", "Palermo", "Alimena"], "Provincia di Palermo")).toEqual([
+      "Palermo",
+      "Alia",
+      "Alimena",
+      "Bagheria",
+    ]);
   });
 });

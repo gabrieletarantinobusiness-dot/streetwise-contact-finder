@@ -1,4 +1,5 @@
 import { osmSearchLeads, osmSearchQuery, osmDetails, type OsmElement } from './osm-data';
+import { normalizeProvinceName, prioritizeTowns } from './agent-run';
 import type { Category } from './leads-data';
 
 const USER_AGENT = 'LeadHunter/1.0 (+https://streetwise-contact-finder.lovable.app)';
@@ -20,10 +21,10 @@ async function cached<T>(key: string, run: () => Promise<T>): Promise<T> {
   pending.set(key, promise); return promise;
 }
 
-async function read<T>(url: string, init?: RequestInit): Promise<T> {
+async function read<T>(url: string, init?: RequestInit, timeoutMs = 25000): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(url, { ...init, headers: { 'User-Agent': USER_AGENT, ...init?.headers }, signal: AbortSignal.timeout(25000) });
+    response = await fetch(url, { ...init, headers: { 'User-Agent': USER_AGENT, ...init?.headers }, signal: AbortSignal.timeout(timeoutMs) });
   } catch {
     throw new Error('Il servizio gratuito OpenStreetMap non risponde. Riprova più tardi: nessuna ricerca a pagamento verrà avviata.');
   }
@@ -34,23 +35,24 @@ async function read<T>(url: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-async function overpass<T>(body: string): Promise<T> {
+async function overpass<T>(body: string, timeoutMs = 25000): Promise<T> {
   let last: unknown;
   for (const url of OVERPASS) {
-    try { return await read<T>(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body }); }
+    try { return await read<T>(url, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body }, timeoutMs); }
     catch (e) { last = e; console.error(`Overpass failed at ${url}`); }
   }
   throw last;
 }
 
 export function geocode(query: string) {
-  return cached(`geo:${query.toLowerCase()}`, () => {
+  const cleaned = normalizeProvinceName(query) || query.trim();
+  return cached(`geo:${cleaned.toLowerCase()}`, () => {
     const task = geoQueue.then(async () => {
       const wait = 1100 - (Date.now() - lastGeo);
       if (wait > 0) await new Promise(r => setTimeout(r, wait));
       lastGeo = Date.now();
       const url = new URL('https://nominatim.openstreetmap.org/search');
-      url.search = new URLSearchParams({ q: query, format: 'jsonv2', countrycodes: 'it', limit: '1', 'accept-language': 'it' }).toString();
+      url.search = new URLSearchParams({ q: cleaned, format: 'jsonv2', countrycodes: 'it', limit: '1', 'accept-language': 'it' }).toString();
       const rows = await read<{ lat: string; lon: string; display_name: string }[]>(url.href);
       const first = rows[0]; if (!first) throw new Error('Località non trovata in OpenStreetMap. Prova con città e provincia.');
       const center = { lat: Number(first.lat), lng: Number(first.lon) };
@@ -84,12 +86,16 @@ export async function getOsmDetails(id: string) {
   });
 }
 // Comuni (admin_level 8) of an Italian province / metropolitan city, for the province sweep.
+const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 export async function listProvinceTowns(province: string) {
-  const name = province.trim().replace(/[^\p{L}\s'-]/gu, '');
+  const name = normalizeProvinceName(province);
+  if (!name) throw new Error('Scrivi il nome di una città o provincia (es. Palermo).');
   return cached(`towns:${name.toLowerCase()}`, async () => {
-    const q = `[out:json][timeout:60];area["boundary"="administrative"]["admin_level"="6"]["name"~"(^|di |del |della )${name}$",i]->.p;rel(area.p)["boundary"="administrative"]["admin_level"="8"];out tags;`;
-    const result = await overpass<{ elements: { tags?: { name?: string } }[]; remark?: string }>(new URLSearchParams({ data: q }).toString());
-    const towns = [...new Set((result.elements ?? []).map(e => e.tags?.name).filter((n): n is string => !!n))].sort((a, b) => a.localeCompare(b, 'it'));
+    const escaped = escapeRegex(name);
+    const q = `[out:json][timeout:45];area["boundary"="administrative"]["admin_level"="6"]["name"~"(^|di |del |della |dell'|degli |delle )${escaped}$",i]->.p;rel(area.p)["boundary"="administrative"]["admin_level"="8"];out tags;`;
+    const result = await overpass<{ elements: { tags?: { name?: string } }[]; remark?: string }>(new URLSearchParams({ data: q }).toString(), 48000);
+    const towns = prioritizeTowns((result.elements ?? []).map(e => e.tags?.name).filter((n): n is string => !!n), name);
     if (!towns.length) throw new Error('Provincia non trovata in OpenStreetMap. Scrivi il nome del capoluogo (es. Palermo).');
     return towns.slice(0, 150);
   });

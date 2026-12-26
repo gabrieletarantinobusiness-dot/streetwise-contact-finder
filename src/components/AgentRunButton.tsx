@@ -1,21 +1,21 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Bot, Loader2 } from "lucide-react";
+import { Loader2, Search, Send, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useSearchAuth } from "@/components/AuthProvider";
-import { crm, flushCrmLead, previewLink } from "@/lib/crm-store";
+import { crm, flushCrmLead, previewLink, useCrm } from "@/lib/crm-store";
 import { discoverLeadEmailAutomatically } from "@/lib/auto-email";
 import { findLeadEmailsFree } from "@/lib/free-emails.functions";
 import { prepareAgentEmailsFor } from "@/lib/agent.functions";
 import { generateSiteContent } from "@/lib/ai-content.functions";
 import { reviewPreviewCopy } from "@/lib/preview-review.functions";
-import { draftAllowed, previewTextProblem } from "@/lib/agent-run";
+import { draftAllowed, normalizeProvinceName, previewTextProblem } from "@/lib/agent-run";
 import { aiContentSchema } from "@/lib/ai-content";
 import { provinceTowns, searchPlaces } from "@/lib/places.functions";
 import { searchDirectory } from "@/lib/directory.functions";
 import { mergeLeads } from "@/lib/sweep";
-import { leadScore, type Lead } from "@/lib/leads-data";
+import { leadScore, type Category, type Lead } from "@/lib/leads-data";
 import { previewFromLead } from "@/lib/site-preview";
 import { PREVIEW_DESIGN_IDS } from "@/lib/preview-custom";
 import { previewDesign } from "@/lib/site-engine";
@@ -52,8 +52,13 @@ async function checkPreviewLayout(url: string): Promise<LayoutCheck> {
       };
       frame.src = url;
     });
-    await delay(500);
-    const doc = frame.contentDocument;
+    let doc = frame.contentDocument;
+    const readyAt = Date.now() + 4500;
+    while (Date.now() < readyAt) {
+      doc = frame.contentDocument;
+      if (doc?.body && doc.querySelector(".pv-glass-bg") && doc.querySelector("h1")) break;
+      await delay(150);
+    }
     if (!doc?.body || !doc.querySelector(".pv-glass-bg") || !doc.querySelector("h1")) {
       return { ok: false, reason: "contenuto principale mancante" };
     }
@@ -86,16 +91,23 @@ async function checkPreviewLayout(url: string): Promise<LayoutCheck> {
   }
 }
 
+type AgentTask = "find" | "previews" | "discord";
+
 export function AgentRunButton({
   province,
+  categories = [],
   disabled = false,
   onBusyChange,
+  onLeadsFound,
 }: {
   province: string;
+  categories?: Category[];
   disabled?: boolean;
   onBusyChange: (busy: boolean) => void;
+  onLeadsFound?: (leads: Lead[], center: { lat: number; lng: number }, city: string) => void;
 }) {
   const { user } = useSearchAuth();
+  const crmLeads = useCrm();
   const listTowns = useServerFn(provinceTowns);
   const findDirectory = useServerFn(searchDirectory);
   const findPlaces = useServerFn(searchPlaces);
@@ -104,42 +116,96 @@ export function AgentRunButton({
   const reviewCopy = useServerFn(reviewPreviewCopy);
   const prepareEmails = useServerFn(prepareAgentEmailsFor);
   const cancelled = useRef(false);
-  const [run, setRun] = useState<{ phase: string; done: number; total: number } | null>(null);
+  const [run, setRun] = useState<{ task: AgentTask; phase: string; done: number; total: number } | null>(null);
 
-  const start = async () => {
+  const pendingPreviews = useMemo(
+    () =>
+      crmLeads
+        .filter((l) => !l.website && !l.emailSentAt && (!l.previewCheck?.copy || !l.previewCheck?.layout))
+        .sort((a, b) => Number(!!b.emails?.length) - Number(!!a.emails?.length) || leadScore(b) - leadScore(a)),
+    [crmLeads],
+  );
+
+  const readyForDiscord = useMemo(
+    () =>
+      crmLeads
+        .filter(
+          (l) =>
+            !l.emailSentAt &&
+            l.previewCheck &&
+            draftAllowed(l, { copy: l.previewCheck.copy, layout: l.previewCheck.layout }),
+        )
+        .sort((a, b) => leadScore(b) - leadScore(a)),
+    [crmLeads],
+  );
+
+  const findLeads = async () => {
     if (!user || run || disabled || !province.trim()) return;
     cancelled.current = false;
     let failedReads = 0;
     let all: Lead[] = [];
     try {
       onBusyChange(true);
-      setRun({ phase: "Cerco attività", done: 0, total: 0 });
-      const towns = await listTowns({ data: { province: province.trim() } });
-      if (!towns.length)
-        throw new Error(
-          "Non trovo comuni per questa provincia: controlla il nome nel campo di ricerca.",
+      setRun({ task: "find", phase: "Cerco attività", done: 0, total: 0 });
+      const rawProvince = province.trim();
+      const targetName = normalizeProvinceName(rawProvince) || rawProvince;
+      let towns: string[] = [];
+      let fallbackSingleCity = false;
+      try {
+        towns = await listTowns({ data: { province: targetName } });
+      } catch (err) {
+        console.warn("listProvinceTowns failed, falling back to direct city search", err);
+      }
+      if (!towns.length) {
+        fallbackSingleCity = true;
+        towns = [targetName];
+        toast.info(
+          `Elenco comuni non disponibile ora: cerco direttamente a ${targetName} (raggio 15 km).`,
         );
-      setRun({ phase: "Cerco attività", done: 0, total: towns.length });
+      }
+      let firstCenter: { lat: number; lng: number } | null = null;
+      let lastError = "";
+      setRun({ task: "find", phase: "Cerco attività", done: 0, total: towns.length });
       for (let i = 0; i < towns.length; i++) {
         if (cancelled.current) break;
         const town = towns[i]!;
-        setRun({ phase: `Cerco a ${town}`, done: i, total: towns.length });
+        setRun({ task: "find", phase: `Cerco a ${town}`, done: i, total: towns.length });
+        const osmQuery = fallbackSingleCity ? targetName : `${town}, ${targetName}`;
+        const osmRadius: 5 | 15 = fallbackSingleCity ? 15 : 5;
         const [pg, osm] = await Promise.allSettled([
-          findDirectory({ data: { query: town, categories: [] } }),
-          findPlaces({ data: { query: `${town}, ${province.trim()}`, radius: 5, categories: [] } }),
+          findDirectory({ data: { query: town, categories, maxPages: fallbackSingleCity ? 2 : 1 } }),
+          findPlaces({ data: { query: osmQuery, radius: osmRadius, categories } }),
         ]);
         for (const result of [pg, osm]) {
           if (result.status === "rejected") {
             failedReads++;
+            lastError =
+              result.reason instanceof Error ? result.reason.message : "Errore durante la ricerca";
             continue;
           }
+          if (!firstCenter && (result.value.center.lat !== 0 || result.value.center.lng !== 0)) {
+            firstCenter = result.value.center;
+          }
           all = mergeLeads(all, result.value.leads);
+        }
+        if (all.length) {
+          onLeadsFound?.(
+            all,
+            firstCenter ?? { lat: 41.9028, lng: 12.4964 },
+            fallbackSingleCity ? targetName : `Provincia di ${targetName}`,
+          );
         }
         const freshNoSite = all.filter((lead) => !lead.website && !crm.isSaved(lead.id));
         if (freshNoSite.length >= BATCH_SIZE) break;
       }
       if (cancelled.current) {
-        toast.info("Ricerca agenti fermata. I lead trovati restano nei risultati.");
+        toast.info("Ricerca leads fermata. I risultati trovati restano visibili.");
+        return;
+      }
+      if (!all.length && failedReads > 0) {
+        toast.error(
+          lastError || "Nessuna fonte gratuita ha risposto. Riprova tra poco o scegli una categoria.",
+        );
         return;
       }
       const batch = all
@@ -151,23 +217,55 @@ export function AgentRunButton({
         return;
       }
 
-      const preparedIds: string[] = [];
-      let repairedLayouts = 0;
-      let layoutIssues = 0;
-      let copyFallbacks = 0;
-      let copyIssues = 0;
-      let fixedCopies = 0;
+      let foundEmails = 0;
       for (let i = 0; i < batch.length; i++) {
         if (cancelled.current) break;
         let lead = batch[i]!;
-        setRun({ phase: `Preparo ${lead.name}`, done: i, total: batch.length });
+        setRun({ task: "find", phase: `Salvo e cerco email: ${lead.name}`, done: i, total: batch.length });
         crm.add(lead);
         await flushCrmLead(lead.id);
-
         if (!lead.emails?.length) {
           const lookup = await discoverLeadEmailAutomatically(lead, findFree);
-          if (lookup.patch) lead = { ...lead, ...lookup.patch };
+          if (lookup.patch) {
+            lead = { ...lead, ...lookup.patch };
+            if (lookup.patch.emails?.length) foundEmails += lookup.patch.emails.length;
+            await flushCrmLead(lead.id);
+          }
+        } else {
+          foundEmails += lead.emails.length;
         }
+      }
+      toast.success(
+        `${batch.length} nuovi lead salvati nel CRM${foundEmails ? ` · ${foundEmails} email trovate` : ""}${failedReads ? ` · ${failedReads} letture non riuscite` : ""}. Ora puoi premere «Correggi le anteprime».`,
+      );
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Ricerca leads non riuscita.");
+    } finally {
+      setRun(null);
+      onBusyChange(false);
+    }
+  };
+
+  const fixPreviews = async () => {
+    if (!user || run || disabled) return;
+    const batch = pendingPreviews.slice(0, BATCH_SIZE);
+    if (!batch.length) {
+      toast.info("Tutte le anteprime dei lead nel CRM risultano già controllate.");
+      return;
+    }
+    cancelled.current = false;
+    let passed = 0;
+    let fixedCopies = 0;
+    let repairedLayouts = 0;
+    let copyFallbacks = 0;
+    let copyIssues = 0;
+    let layoutIssues = 0;
+    try {
+      onBusyChange(true);
+      for (let i = 0; i < batch.length; i++) {
+        if (cancelled.current) break;
+        let lead: Lead = batch[i]!;
+        setRun({ task: "previews", phase: `Genero testi: ${lead.name}`, done: i, total: batch.length });
 
         if (!aiContentSchema.safeParse(lead.aiContent).success) {
           const ai = await writeContent({
@@ -187,12 +285,10 @@ export function AgentRunButton({
         }
         await flushCrmLead(lead.id);
 
-        // Text check: the saved texts are reviewed against the lead's own facts and the corrected
-        // version replaces them before the page is checked and the link is put in an email.
         let copyOk = false;
         const written = aiContentSchema.safeParse(lead.aiContent);
         if (written.success) {
-          setRun({ phase: `Controllo i testi di ${lead.name}`, done: i, total: batch.length });
+          setRun({ task: "previews", phase: `Correggo testi: ${lead.name}`, done: i, total: batch.length });
           try {
             const reviewed = await reviewCopy({ data: { leadId: lead.id, content: written.data } });
             if (reviewed.content && !reviewed.error) {
@@ -208,6 +304,7 @@ export function AgentRunButton({
         }
         if (!copyOk) copyIssues++;
 
+        setRun({ task: "previews", phase: `Controllo pagina: ${lead.name}`, done: i, total: batch.length });
         const previewPath = new URL(previewLink(lead, user.id)).pathname;
         const url = `${window.location.origin}${previewPath}?qa=${Date.now()}`;
         let layout = await checkPreviewLayout(url);
@@ -237,65 +334,136 @@ export function AgentRunButton({
           }
         }
         if (!layout.ok) layoutIssues++;
-        if (draftAllowed(lead, { copy: copyOk, layout: layout.ok })) preparedIds.push(lead.id);
+
+        const previewCheck = {
+          copy: copyOk,
+          layout: layout.ok,
+          checkedAt: new Date().toISOString(),
+          ...(layout.reason ? { reason: layout.reason } : {}),
+        };
+        crm.update(lead.id, { previewCheck });
+        await flushCrmLead(lead.id);
+        if (copyOk && layout.ok) passed++;
       }
 
       if (cancelled.current) {
-        toast.info("Preparazione fermata. Le modifiche salvate restano nel CRM.");
+        toast.info("Controllo anteprime fermato. I controlli salvati restano nel CRM.");
         return;
       }
-      if (!preparedIds.length) {
-        toast.info(
-          `Ho salvato ${batch.length} lead nel CRM, ma nessuno ha sia un'email pubblica sia un'anteprima che ha superato i due controlli: nessuna bozza creata.${copyIssues ? ` ${copyIssues} con testi da rivedere.` : ""}${layoutIssues ? ` ${layoutIssues} con pagina da sistemare.` : ""}`,
-        );
-        return;
-      }
-      setRun({ phase: "Creo le bozze da approvare", done: batch.length, total: batch.length });
-      const result = await prepareEmails({ data: { leadIds: preparedIds } });
       toast.success(
-        `${result.created} bozze pronte${result.discordNotified ? ` · ${result.discordNotified} inviate su Discord` : ""}${fixedCopies ? ` · ${fixedCopies} testi corretti` : ""}${repairedLayouts ? ` · ${repairedLayouts} impaginazioni corrette` : ""}${copyIssues || layoutIssues ? ` · ${copyIssues + layoutIssues} controlli non superati: nessuna bozza per quei lead` : ""}${failedReads ? ` · ${failedReads} letture non riuscite` : ""}`,
+        `${passed}/${batch.length} anteprime ok${fixedCopies ? ` · ${fixedCopies} testi corretti` : ""}${repairedLayouts ? ` · ${repairedLayouts} impaginazioni sistemate` : ""}${copyIssues || layoutIssues ? ` · ${copyIssues + layoutIssues} controlli non superati` : ""}.`,
       );
       if (copyFallbacks) {
         toast.warning(
-          `${copyFallbacks} anteprime usano i testi standard: l'AI non ha generato contenuti validi, quindi per loro non ho creato bozze.`,
+          `${copyFallbacks} anteprime usano ancora i testi standard perché l'AI non ha risposto.`,
         );
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Avvio agenti non riuscito.");
+      toast.error(error instanceof Error ? error.message : "Controllo anteprime non riuscito.");
     } finally {
       setRun(null);
       onBusyChange(false);
     }
   };
 
+  const sendToDiscord = async () => {
+    if (!user || run || disabled) return;
+    const batch = readyForDiscord.slice(0, BATCH_SIZE);
+    if (!batch.length) {
+      const hasAnyVerified = crmLeads.some(
+        (l) => !l.emailSentAt && l.previewCheck?.copy && l.previewCheck?.layout,
+      );
+      toast.info(
+        hasAnyVerified
+          ? "I lead con anteprima verificata non hanno ancora un'email pubblica salvata."
+          : "Prima premi «Correggi le anteprime» per verificare testi e impaginazione.",
+      );
+      return;
+    }
+    try {
+      onBusyChange(true);
+      setRun({ task: "discord", phase: "Scrivo le email e invio su Discord", done: 0, total: batch.length });
+      await Promise.all(batch.map((lead) => flushCrmLead(lead.id)));
+      const result = await prepareEmails({ data: { leadIds: batch.map((l) => l.id) } });
+      if (result.created) {
+        toast.success(
+          `${result.created} bozze pronte${result.discordNotified ? ` · ${result.discordNotified} inviate su Discord` : " (collega Discord nel CRM per riceverle lì)"}${result.remaining ? ` · altre ${result.remaining} al prossimo clic` : ""}`,
+        );
+      } else {
+        toast.info(
+          result.noEmail
+            ? `Nessuna nuova bozza: ${result.noEmail} lead non hanno un'email.`
+            : "Nessuna nuova bozza: questi lead sono già in coda o già contattati.",
+        );
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Invio bozze su Discord non riuscito.");
+    } finally {
+      setRun(null);
+      onBusyChange(false);
+    }
+  };
+
+  const busy = !!run;
+
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button
         size="sm"
-        disabled={!user || !!run || disabled || !province.trim()}
-        onClick={() => void start()}
-        title="Scansiona questa provincia, prepara fino a 20 lead e bozze; gli invii aspettano il tuo OK."
+        disabled={!user || busy || disabled || !province.trim()}
+        onClick={() => void findLeads()}
+        title="Scansiona città/provincia, salva fino a 20 nuovi lead senza sito nel CRM e cerca la loro email pubblica."
       >
-        {run ? <Loader2 className="h-4 w-4 animate-spin" /> : <Bot className="h-4 w-4" />}
-        {run ? `${run.phase} · ${run.done}/${run.total}` : "Avvia agenti · prepara 20 lead"}
+        {run?.task === "find" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
+        Trova leads
+      </Button>
+      <Button
+        size="sm"
+        variant="secondary"
+        disabled={!user || busy || disabled || pendingPreviews.length === 0}
+        onClick={() => void fixPreviews()}
+        title="Genera/corregge i testi e verifica l'anteprima su telefono e desktop (max 20 lead)."
+      >
+        {run?.task === "previews" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+        Correggi le anteprime
+        {pendingPreviews.length > 0 && (
+          <span className="ml-1 rounded-full bg-background/80 px-1.5 text-xs text-foreground">
+            {pendingPreviews.length}
+          </span>
+        )}
+      </Button>
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={!user || busy || disabled || readyForDiscord.length === 0}
+        onClick={() => void sendToDiscord()}
+        title="Scrive le email per i lead con email e anteprima verificata e invia le bozze su Discord (nessun invio automatico ai clienti)."
+      >
+        {run?.task === "discord" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+        Scrivi le email e invia su Discord
+        {readyForDiscord.length > 0 && (
+          <span className="ml-1 rounded-full bg-primary/15 px-1.5 text-xs text-primary">
+            {readyForDiscord.length}
+          </span>
+        )}
       </Button>
       {run && (
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            cancelled.current = true;
-          }}
-        >
-          Ferma
-        </Button>
-      )}
-      {!run && (
-        <span className="text-xs text-muted-foreground">
-          Cerca in tutti i comuni e categorie; trova contatti, genera e corregge i testi, controlla
-          la pagina e manda su Discord solo le bozze con anteprima a posto. Massimo 20 lead per
-          avvio.
-        </span>
+        <>
+          <span className="text-xs text-muted-foreground">
+            {run.phase} · {run.done}/{run.total}
+          </span>
+          {run.task !== "discord" && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                cancelled.current = true;
+              }}
+            >
+              Ferma
+            </Button>
+          )}
+        </>
       )}
     </div>
   );
