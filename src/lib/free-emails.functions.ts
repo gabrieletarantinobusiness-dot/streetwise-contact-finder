@@ -16,7 +16,10 @@ export const findLeadEmailsFree = createServerFn({ method: 'POST' })
     website: z.string().url().max(500).optional(),
     skipProviders: z.array(z.string().max(80)).max(12).optional(),
   }).parse(input))
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
+    const { claimEmailLookup } = await import('./email-lookup-quota.server');
+    const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+    await claimEmailLookup(supabaseAdmin, context.userId);
     const { findFreeEmails } = await import('./free-emails.server');
     return findFreeEmails(data, {
       tavilyKey: process.env['TAVILY_API_KEY'],

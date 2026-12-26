@@ -144,6 +144,25 @@ export type Database = {
         }
         Relationships: []
       }
+      email_lookup_usage: {
+        Row: {
+          day: string
+          used: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          day: string
+          used?: number
+          user_id: string
+        }
+        Update: {
+          day?: string
+          used?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       email_sends: {
         Row: {
           id: string
@@ -346,6 +365,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      claim_email_lookup: {
+        Args: { _limit: number; _user_id: string }
+        Returns: boolean
+      }
       get_preview_link: { Args: { _id: string }; Returns: string }
       register_preview_view: {
         Args: { _id: string; _visit_id: string }

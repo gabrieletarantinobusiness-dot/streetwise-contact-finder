@@ -335,6 +335,7 @@ export async function sendApproved(
         provider,
       },
       PUBLIC_ORIGIN,
+      admin,
     );
     await finish({ status: "sent", decided_at: now(), error: null });
     return { ...row, status: "sent" };

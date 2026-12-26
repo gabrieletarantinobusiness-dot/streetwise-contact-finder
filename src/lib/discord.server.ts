@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
 import { createHash } from 'node:crypto';
-import { discordInteractionSchema, privateDiscordChannel, requireDiscordApprover, requireDiscordVersion, type DiscordInteraction } from './discord-data';
+import { discordInteractionSchema, privateDiscordChannel, requireDiscordApprover, requireOwnDiscordServer, requireDiscordVersion, type DiscordInteraction } from './discord-data';
 import { verifyDiscordSignature } from './discord-signature.server';
 import { requireEmailAccess } from './email-message';
 import { rejectDraft, rewriteDraft, sendApproved, type Approval } from './agent.server';
@@ -73,8 +73,12 @@ export async function configureDiscord(admin: Admin, userId: string, channelId: 
   if (!app.owner?.id) throw new Error('Serve un bot Discord personale con un proprietario identificabile.');
   const channel = await discord<{ id: string; name: string; type: number; guild_id?: string; permission_overwrites?: { id: string; type: number; deny?: string }[] }>(`channels/${channelId}`);
   if (!privateDiscordChannel(channel)) throw new Error('Scegli un canale testuale privato: @everyone non deve poterlo vedere.');
-  // This action explicitly authorizes this destination; no customer data is posted in setup.
-  await discord(`channels/${channelId}/messages`, 'POST', { content: 'LeadHunter collegato. Qui riceverai le bozze: solo il proprietario del bot può approvare, rifiutare o chiedere modifiche. Nessuna email parte automaticamente.', allowed_mentions: { parse: [] } });
+  // The destination must be a server owned by the bot's owner, so the bot never writes where it was merely invited.
+  const guild = await discord<{ owner_id?: string }>(`guilds/${channel.guild_id}`);
+  requireOwnDiscordServer(guild.owner_id, app.owner.id);
+  // The notice is posted once per destination: re-linking the same channel sends nothing.
+  const { data: current } = await admin.from('discord_links').select('channel_id').eq('user_id', userId).maybeSingle();
+  if (current?.channel_id !== channelId) await discord(`channels/${channelId}/messages`, 'POST', { content: 'LeadHunter collegato. Qui riceverai le bozze: solo il proprietario del bot può approvare, rifiutare o chiedere modifiche. Nessuna email parte automaticamente.', allowed_mentions: { parse: [] } });
   const { error } = await admin.from('discord_links').upsert({ user_id: userId, channel_id: channelId, channel_name: channel.name, approver_id: app.owner.id, updated_at: new Date().toISOString() });
   if (error) throw new Error('Non riesco a salvare il canale: potrebbe essere già collegato a un altro account.');
   return { channelName: channel.name };

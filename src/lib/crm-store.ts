@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { csvCell } from "./csv";
 import type { Lead } from "./leads-data";
 import { supabase } from "@/integrations/supabase/client";
 import { encodePreview, previewFromLead } from "./site-preview";
@@ -162,7 +163,7 @@ export function useCrm(): CrmLead[] {
 
 export function exportCsv(leads: CrmLead[]) {
   const head = ["Nome", "Categoria", "Indirizzo", "Telefono", "Sito", "Valutazione", "Recensioni", "Stato", "Valore €", "Follow-up", "Note", "Email", "Altri telefoni", "Facebook", "Instagram", "Fonti contatti"];
-  const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const esc = csvCell;
   const rows = leads.map((l) =>
     [l.name, l.category, l.address, l.phone, l.website, l.rating, l.reviews, STAGES.find((s) => s.id === l.stage)?.label, l.value, l.followUp, l.notes, l.emails?.join(', '), l.extraPhones?.join(', '), l.facebook, l.instagram, l.contactSources?.join(', ')].map(esc).join(";"),
   );
@@ -176,7 +177,7 @@ export function exportCsv(leads: CrmLead[]) {
 
 // One row per email, only for businesses with no website.
 export function emailsCsv(leads: Lead[]): Blob {
-  const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const esc = csvCell;
   const rows = leads.filter((l) => !l.website).flatMap((l) =>
     (l.emails ?? []).map((e) => [e, l.name, l.category, l.city, l.address, l.phone, l.owner].map(esc).join(";")));
   const head = ["Email", "Nome", "Categoria", "Città", "Indirizzo", "Telefono", "Titolare"].map(esc).join(";");

@@ -81,7 +81,9 @@ export interface LeadEmail { leadId: string; to: string; subject: string; text: 
 // Shared by the CRM buttons and the approval queue. Only allowlisted accounts may send; the HTML is
 // built here (escaped) and goes only to an address saved on one of the user's own CRM leads, within
 // the daily cap. Every query is scoped to userId, so it is safe with the user's or the admin client.
-export async function deliverLeadEmail(supabase: SupabaseClient<Database>, userId: string, data: LeadEmail, origin: string) {
+// The sent-email history is written only here with the service client (the browser cannot insert rows):
+// the row is claimed before sending, and its unique (user, lead) key allows one first email per lead.
+export async function deliverLeadEmail(supabase: SupabaseClient<Database>, userId: string, data: LeadEmail, origin: string, writer?: SupabaseClient<Database>) {
     // Server-side allowlist (no client writes): signing up alone never grants use of the owner's mail accounts.
     const { data: access, error: accessError } = await supabase.from('outreach_email_access').select('user_id').eq('user_id', userId).maybeSingle();
     requireEmailAccess(!accessError && !!access);
@@ -110,11 +112,20 @@ export async function deliverLeadEmail(supabase: SupabaseClient<Database>, userI
     if (countErr) { console.error('email quota', countErr); throw new Error('Impossibile verificare il limite giornaliero.'); }
     if ((count ?? 0) >= EMAIL_DAILY_LIMIT) throw new Error(`Limite di ${EMAIL_DAILY_LIMIT} email raggiunto: riprova domani.`);
 
+    const admin = writer ?? (await import('@/integrations/supabase/client.server')).supabaseAdmin;
+    const { data: claim, error: claimError } = await admin.from('email_sends').insert({ user_id: userId, lead_id: data.leadId, recipient: data.to }).select('id').maybeSingle();
+    if (claimError?.code === '23505') throw new Error('A questo lead è già stata inviata un’email.');
+    if (claimError || !claim) { console.error('email claim', claimError?.message); throw new Error('Impossibile registrare l’invio: riprova.'); }
+    // A failed send frees the lead again, so it can be retried.
+    const release = async () => { const { error: e } = await admin.from('email_sends').delete().eq('id', claim.id).eq('user_id', userId); if (e) console.error('email claim release', e.message); };
+
     if (data.provider === 'gmail') {
-      const messageId = await gmailSend(data.to, data.subject, htmlFromText(data.text, preview.href, name), data.text);
-      await supabase.from('email_sends').insert({ user_id: userId, lead_id: data.leadId, recipient: data.to });
-      return { ok: true as const, messageId };
+      try {
+        const messageId = await gmailSend(data.to, data.subject, htmlFromText(data.text, preview.href, name), data.text);
+        return { ok: true as const, messageId };
+      } catch (e) { await release(); throw e; }
     }
+    try {
     const sender = await pickSender();
     const res = await brevoFetch('/smtp/email', {
       method: 'POST',
@@ -130,7 +141,7 @@ export async function deliverLeadEmail(supabase: SupabaseClient<Database>, userI
       console.error(`Brevo send [${res.status}]: ${await res.text()}`);
       throw new Error(`Brevo ha rifiutato l'invio (${res.status}).`);
     }
-    await supabase.from('email_sends').insert({ user_id: userId, lead_id: data.leadId, recipient: data.to });
     const json = (await res.json().catch(() => ({}))) as { messageId?: string };
     return { ok: true as const, messageId: typeof json.messageId === 'string' ? json.messageId : null };
+    } catch (e) { await release(); throw e; }
 }

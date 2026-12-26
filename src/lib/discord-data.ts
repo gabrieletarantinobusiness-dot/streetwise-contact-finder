@@ -28,3 +28,7 @@ export function privateDiscordChannel(channel: { guild_id?: string; type: number
   return channel.type === 0 && !!channel.guild_id && !!channel.permission_overwrites?.some((p) =>
     p.type === 0 && p.id === channel.guild_id && (BigInt(p.deny ?? '0') & 1024n) !== 0n);
 }
+/** The bot may only be pointed at a server that belongs to the bot's own owner, never at someone else's. */
+export function requireOwnDiscordServer(serverOwnerId: string | undefined, botOwnerId: string | undefined) {
+  if (!serverOwnerId || !botOwnerId || serverOwnerId !== botOwnerId) throw new Error('Puoi collegare solo un canale di un server Discord di cui sei proprietario.');
+}
