@@ -9,6 +9,8 @@ import { discoverLeadEmailAutomatically } from "@/lib/auto-email";
 import { findLeadEmailsFree } from "@/lib/free-emails.functions";
 import { prepareAgentEmailsFor } from "@/lib/agent.functions";
 import { generateSiteContent } from "@/lib/ai-content.functions";
+import { reviewPreviewCopy } from "@/lib/preview-review.functions";
+import { draftAllowed, previewTextProblem } from "@/lib/agent-run";
 import { aiContentSchema } from "@/lib/ai-content";
 import { provinceTowns, searchPlaces } from "@/lib/places.functions";
 import { searchDirectory } from "@/lib/directory.functions";
@@ -69,6 +71,10 @@ async function checkPreviewLayout(url: string): Promise<LayoutCheck> {
         return { ok: false, reason: `elementi oltre il bordo a ${width}px` };
       }
     }
+    const leftover = previewTextProblem(doc.body.innerText ?? "");
+    if (leftover) return { ok: false, reason: leftover };
+    const broken = Array.from(doc.images).some((image) => image.complete && !image.naturalWidth);
+    if (broken) return { ok: false, reason: "foto non caricata" };
     return { ok: true };
   } catch (error) {
     return {
@@ -95,6 +101,7 @@ export function AgentRunButton({
   const findPlaces = useServerFn(searchPlaces);
   const findFree = useServerFn(findLeadEmailsFree);
   const writeContent = useServerFn(generateSiteContent);
+  const reviewCopy = useServerFn(reviewPreviewCopy);
   const prepareEmails = useServerFn(prepareAgentEmailsFor);
   const cancelled = useRef(false);
   const [run, setRun] = useState<{ phase: string; done: number; total: number } | null>(null);
@@ -148,6 +155,8 @@ export function AgentRunButton({
       let repairedLayouts = 0;
       let layoutIssues = 0;
       let copyFallbacks = 0;
+      let copyIssues = 0;
+      let fixedCopies = 0;
       for (let i = 0; i < batch.length; i++) {
         if (cancelled.current) break;
         let lead = batch[i]!;
@@ -178,6 +187,27 @@ export function AgentRunButton({
         }
         await flushCrmLead(lead.id);
 
+        // Text check: the saved texts are reviewed against the lead's own facts and the corrected
+        // version replaces them before the page is checked and the link is put in an email.
+        let copyOk = false;
+        const written = aiContentSchema.safeParse(lead.aiContent);
+        if (written.success) {
+          setRun({ phase: `Controllo i testi di ${lead.name}`, done: i, total: batch.length });
+          try {
+            const reviewed = await reviewCopy({ data: { leadId: lead.id, content: written.data } });
+            if (reviewed.content && !reviewed.error) {
+              if (JSON.stringify(reviewed.content) !== JSON.stringify(written.data)) fixedCopies++;
+              lead = { ...lead, aiContent: reviewed.content };
+              crm.update(lead.id, { aiContent: reviewed.content });
+              await flushCrmLead(lead.id);
+              copyOk = true;
+            }
+          } catch (error) {
+            console.error("agent copy review", error);
+          }
+        }
+        if (!copyOk) copyIssues++;
+
         const previewPath = new URL(previewLink(lead, user.id)).pathname;
         const url = `${window.location.origin}${previewPath}?qa=${Date.now()}`;
         let layout = await checkPreviewLayout(url);
@@ -207,7 +237,7 @@ export function AgentRunButton({
           }
         }
         if (!layout.ok) layoutIssues++;
-        if (lead.emails?.length && !lead.website) preparedIds.push(lead.id);
+        if (draftAllowed(lead, { copy: copyOk, layout: layout.ok })) preparedIds.push(lead.id);
       }
 
       if (cancelled.current) {
@@ -216,18 +246,18 @@ export function AgentRunButton({
       }
       if (!preparedIds.length) {
         toast.info(
-          `Ho salvato e controllato ${batch.length} anteprime, ma non ho trovato email pubbliche.${layoutIssues ? ` ${layoutIssues} anteprime richiedono un controllo manuale.` : ""}`,
+          `Ho salvato ${batch.length} lead nel CRM, ma nessuno ha sia un'email pubblica sia un'anteprima che ha superato i due controlli: nessuna bozza creata.${copyIssues ? ` ${copyIssues} con testi da rivedere.` : ""}${layoutIssues ? ` ${layoutIssues} con pagina da sistemare.` : ""}`,
         );
         return;
       }
       setRun({ phase: "Creo le bozze da approvare", done: batch.length, total: batch.length });
       const result = await prepareEmails({ data: { leadIds: preparedIds } });
       toast.success(
-        `${result.created} bozze pronte${result.discordNotified ? ` · ${result.discordNotified} inviate su Discord` : ""}${repairedLayouts ? ` · ${repairedLayouts} anteprime corrette` : ""}${layoutIssues ? ` · ${layoutIssues} da controllare nel CRM` : ""}${failedReads ? ` · ${failedReads} letture non riuscite` : ""}`,
+        `${result.created} bozze pronte${result.discordNotified ? ` · ${result.discordNotified} inviate su Discord` : ""}${fixedCopies ? ` · ${fixedCopies} testi corretti` : ""}${repairedLayouts ? ` · ${repairedLayouts} impaginazioni corrette` : ""}${copyIssues || layoutIssues ? ` · ${copyIssues + layoutIssues} controlli non superati: nessuna bozza per quei lead` : ""}${failedReads ? ` · ${failedReads} letture non riuscite` : ""}`,
       );
       if (copyFallbacks) {
         toast.warning(
-          `${copyFallbacks} anteprime usano i testi standard: l'AI non ha generato contenuti validi.`,
+          `${copyFallbacks} anteprime usano i testi standard: l'AI non ha generato contenuti validi, quindi per loro non ho creato bozze.`,
         );
       }
     } catch (error) {
@@ -262,8 +292,9 @@ export function AgentRunButton({
       )}
       {!run && (
         <span className="text-xs text-muted-foreground">
-          Cerca in tutti i comuni e categorie; trova contatti, genera testi, controlla il layout e
-          prepara le bozze per Discord. Massimo 20 lead per avvio.
+          Cerca in tutti i comuni e categorie; trova contatti, genera e corregge i testi, controlla
+          la pagina e manda su Discord solo le bozze con anteprima a posto. Massimo 20 lead per
+          avvio.
         </span>
       )}
     </div>

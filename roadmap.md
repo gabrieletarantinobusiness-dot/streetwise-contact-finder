@@ -1,4 +1,5 @@
 # Tasks
+- [x] Giro «Avvia agenti»: controllo e correzione testi collegato prima del controllo pagina; bozza su Discord solo se entrambi i controlli passano (test in agent-run.test.ts). Prova reale su una provincia non eseguita.
 - [ ] Collegare Discord alla coda approvazioni e verificare firma, permessi e schermata telefono.
 - [ ] Verificare un'approvazione reale su Discord: attende invito del bot in un server privato e configurazione dell'indirizzo interazioni.
 - [x] Aggiungere Nutrizionisti a ricerca, riconoscimento fonti e anteprime dedicate; 176 test (inclusi 6 dedicati) e build verificati nel sandbox. Selezione mobile da ricontrollare nel browser.

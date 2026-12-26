@@ -1,4 +1,3 @@
-import { createHash } from "crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { CATEGORIES, type Lead } from "./leads-data";
@@ -12,30 +11,6 @@ export type Approval = Database["public"]["Tables"]["ai_approvals"]["Row"];
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
 const TG = "https://connector-gateway.lovable.dev/telegram";
-const DISCORD = "https://discord.com/api/v10";
-
-const discordConfig = () => ({
-  token: process.env["DISCORD_BOT_TOKEN"],
-  channelId: process.env["DISCORD_APPROVAL_CHANNEL_ID"],
-  applicationId: process.env["DISCORD_APPLICATION_ID"],
-  publicKey: process.env["DISCORD_PUBLIC_KEY"],
-  crmUserId: process.env["DISCORD_CRM_USER_ID"],
-  discordUserId: process.env["DISCORD_APPROVAL_USER_ID"],
-});
-
-export const discordReady = () => {
-  const c = discordConfig();
-  return !!(
-    c.token &&
-    c.channelId &&
-    c.applicationId &&
-    c.publicKey &&
-    /^[\da-f]{64}$/i.test(c.publicKey) &&
-    c.crmUserId &&
-    c.discordUserId
-  );
-};
-
 // ---------- Telegram (through the connector gateway; the bot token never reaches this code) ----------
 
 export const telegramReady = () =>
@@ -111,94 +86,6 @@ async function notify(admin: Admin, a: Approval) {
       .eq("id", a.id);
     return true;
   } catch {
-    return false;
-  }
-}
-
-async function discord<T = unknown>(
-  path: string,
-  method: "POST" | "PATCH",
-  body?: Record<string, unknown>,
-  interactionToken?: string,
-): Promise<T> {
-  const c = discordConfig();
-  const url = interactionToken
-    ? `${DISCORD}/webhooks/${c.applicationId}/${interactionToken}/messages/@original`
-    : `${DISCORD}${path}`;
-  const init: RequestInit = {
-    method,
-    headers: {
-      "Content-Type": "application/json",
-      ...(interactionToken ? {} : { Authorization: `Bot ${c.token}` }),
-    },
-    ...(body ? { body: JSON.stringify(body) } : {}),
-  };
-  let res = await fetch(url, init);
-  if (res.status === 429) {
-    const retry = (await res.json().catch(() => null)) as { retry_after?: number } | null;
-    await new Promise((resolve) =>
-      setTimeout(resolve, Math.min(5000, Math.max(0, (retry?.retry_after ?? 1) * 1000))),
-    );
-    res = await fetch(url, init);
-  }
-  if (!res.ok) {
-    const raw = await res.text();
-    console.error(`Discord API ${method} [${res.status}]: ${raw}`);
-    throw new Error(`Discord non ha risposto (${res.status}).`);
-  }
-  if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
-}
-
-const discordButton = (label: string, id: string, style: number) => ({
-  type: 2,
-  style,
-  label,
-  custom_id: id,
-});
-
-/** Notifies only the configured owner, with per-draft approval buttons in their private channel. */
-async function notifyDiscord(admin: Admin, a: Approval) {
-  const c = discordConfig();
-  if (!discordReady() || c.crmUserId !== a.user_id) return false;
-  try {
-    const detail = `✉️ Email da approvare · ${a.lead_name}\nA: ${a.recipient}\nOggetto: ${a.subject}\n\n${a.body}`;
-    const chunks = detail.match(/[\s\S]{1,1800}/g) ?? [detail];
-    let messageId = "";
-    for (let i = 0; i < chunks.length; i++) {
-      const sent = await discord<{ id: string }>(`/channels/${c.channelId}/messages`, "POST", {
-        content: chunks.length > 1 ? `[${i + 1}/${chunks.length}]\n${chunks[i]}` : chunks[i],
-        allowed_mentions: { parse: [] },
-        ...(i === chunks.length - 1
-          ? {
-              components: [
-                {
-                  type: 1,
-                  components: [
-                    discordButton("Approva · Brevo", `agent:brevo:${a.id}`, 3),
-                    discordButton("Approva · Gmail", `agent:gmail:${a.id}`, 1),
-                    discordButton("Rifiuta", `agent:reject:${a.id}`, 4),
-                  ],
-                },
-              ],
-            }
-          : {}),
-      });
-      messageId = sent.id;
-    }
-    const { error } = await admin
-      .from("ai_approvals")
-      .update({
-        discord_channel_id: c.channelId!,
-        discord_message_id: messageId,
-        discord_draft_hash: createHash("sha256").update(`${a.subject}\0${a.body}`).digest("hex"),
-      })
-      .eq("id", a.id)
-      .eq("user_id", a.user_id);
-    if (error) throw error;
-    return true;
-  } catch (e) {
-    console.error("Discord approval notification", e);
     return false;
   }
 }
@@ -316,12 +203,10 @@ export async function prepareDrafts(admin: Admin, userId: string, leadIds?: stri
       continue;
     }
     created++;
-    const [telegramSent, discordSent] = await Promise.all([
-      notify(admin, saved),
-      notifyDiscord(admin, saved),
-    ]);
-    if (telegramSent) notified++;
-    if (discordSent) discordNotified++;
+    // One approval channel per run: Discord when it is connected, otherwise the Telegram chat.
+    const delivered = await notify(admin, saved);
+    if (delivered && process.env["DISCORD_API_KEY"]) discordNotified++;
+    else if (delivered) notified++;
   }
   return {
     created,
@@ -554,162 +439,7 @@ export async function agentStatus(admin: Admin, userId: string) {
     .select("chat_id")
     .eq("user_id", userId)
     .maybeSingle();
-  const c = discordConfig();
-  return {
-    telegramAvailable: telegramReady(),
-    telegramLinked: !!data?.chat_id,
-    discordAvailable: discordReady() && c.crmUserId === userId,
-  };
-}
-
-export interface DiscordInteraction {
-  type?: number;
-  id?: string;
-  application_id?: string;
-  token?: string;
-  member?: { user?: { id?: string } };
-  user?: { id?: string };
-  channel_id?: string;
-  message?: { id?: string };
-  data?: { custom_id?: string };
-}
-
-/** Handles a Discord button only when both the configured Discord user and original message match. */
-export async function handleDiscordInteraction(admin: Admin, interaction: DiscordInteraction) {
-  if (interaction.type !== 3)
-    return { inline: { type: 4, data: { content: "Interazione non supportata.", flags: 64 } } };
-  const c = discordConfig();
-  const discordUserId = interaction.member?.user?.id ?? interaction.user?.id;
-  const match = /^agent:(brevo|gmail|reject):([0-9a-f-]{36})$/.exec(
-    interaction.data?.custom_id ?? "",
-  );
-  const action = match?.[1];
-  const id = match?.[2];
-  if (
-    !discordReady() ||
-    !c.crmUserId ||
-    discordUserId !== c.discordUserId ||
-    (action !== "brevo" && action !== "gmail" && action !== "reject") ||
-    !id ||
-    !interaction.id ||
-    !interaction.token ||
-    interaction.application_id !== c.applicationId
-  ) {
-    return {
-      inline: { type: 4, data: { content: "Azione non autorizzata o non valida.", flags: 64 } },
-    };
-  }
-  const acknowledge = await fetch(
-    `${DISCORD}/interactions/${interaction.id}/${interaction.token}/callback`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ type: 6 }),
-    },
-  );
-  if (!acknowledge.ok) {
-    console.error(
-      `Discord interaction acknowledgement [${acknowledge.status}]: ${await acknowledge.text()}`,
-    );
-    return {
-      inline: {
-        type: 4,
-        data: { content: "Discord non ha accettato il comando: riprova.", flags: 64 },
-      },
-    };
-  }
-  const { data: row, error } = await admin
-    .from("ai_approvals")
-    .select()
-    .eq("id", id)
-    .eq("user_id", c.crmUserId)
-    .eq("discord_channel_id", interaction.channel_id ?? "")
-    .eq("discord_message_id", interaction.message?.id ?? "")
-    .eq("status", "pending")
-    .maybeSingle();
-  if (error || !row) {
-    if (error) console.error("Discord approval lookup", error);
-    await discord(
-      "",
-      "PATCH",
-      {
-        content: "Questa bozza non è più in attesa.",
-        embeds: [],
-        components: [],
-      },
-      interaction.token,
-    );
-    return { accepted: true };
-  }
-  const currentHash = createHash("sha256").update(`${row.subject}\0${row.body}`).digest("hex");
-  if (row.discord_draft_hash !== currentHash) {
-    await notifyDiscord(admin, row);
-    await discord(
-      "",
-      "PATCH",
-      {
-        content:
-          "⚠️ Bozza modificata nel CRM: controlla il nuovo messaggio Discord prima di approvarla.",
-        embeds: [],
-        components: [],
-      },
-      interaction.token,
-    );
-    return { accepted: true };
-  }
-  try {
-    if (action === "reject") {
-      await rejectDraft(admin, c.crmUserId, row.id);
-      await discord(
-        "",
-        "PATCH",
-        {
-          content: `❌ Bozza rifiutata: ${row.lead_name}. Non verrà inviata.`,
-          embeds: [],
-          components: [],
-        },
-        interaction.token,
-      );
-      return { accepted: true };
-    }
-    const sent = await sendApproved(admin, c.crmUserId, row.id, action);
-    await discord(
-      `/channels/${c.channelId}/messages/${interaction.message?.id}`,
-      "PATCH",
-      {
-        content: `✅ Email inviata a ${sent.recipient} (${sent.lead_name}) da ${action === "gmail" ? "Gmail" : "Brevo"}.`,
-        embeds: [],
-        components: [],
-      },
-      interaction.token,
-    );
-    return { accepted: true };
-  } catch (e) {
-    console.error("Discord approval action", e);
-    const { data: latest, error: stateError } = await admin
-      .from("ai_approvals")
-      .select("status")
-      .eq("id", row.id)
-      .eq("user_id", c.crmUserId)
-      .maybeSingle();
-    if (stateError) console.error("Discord approval state lookup", stateError);
-    const message =
-      latest?.status === "sent"
-        ? `✅ Email inviata a ${row.recipient} (${row.lead_name}).`
-        : latest?.status === "rejected"
-          ? `❌ Bozza rifiutata: ${row.lead_name}.`
-          : `⚠️ ${e instanceof Error ? e.message : "Operazione non riuscita."} Controlla la bozza nel CRM prima di riprovare.`;
-    await discord(
-      "",
-      "PATCH",
-      {
-        content: message,
-        ...(latest?.status === "pending" ? {} : { embeds: [], components: [] }),
-      },
-      interaction.token,
-    ).catch((patchError) => console.error("Discord approval message update", patchError));
-    return { accepted: true };
-  }
+  return { telegramAvailable: telegramReady(), telegramLinked: !!data?.chat_id };
 }
 
 /** One-time code, valid 15 minutes: opening the bot with it ties that chat to this account. */

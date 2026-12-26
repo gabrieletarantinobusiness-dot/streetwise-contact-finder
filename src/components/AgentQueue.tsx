@@ -94,7 +94,7 @@ export function AgentQueue({ userId, onSent }: { userId: string; onSent: () => v
     },
     onSuccess: (r) => {
       void refresh();
-      if (r.created) toast.success(`${r.created} email pronte da approvare${r.notified ? ` · ${r.notified} inviate anche su Discord` : ""}${r.remaining ? ` · altre ${r.remaining} al prossimo clic` : ""}`);
+      if (r.created) toast.success(`${r.created} email pronte da approvare${r.discordNotified ? ` · ${r.discordNotified} inviate anche su Discord` : r.notified ? ` · ${r.notified} inviate anche su Telegram` : ""}${r.remaining ? ` · altre ${r.remaining} al prossimo clic` : ""}`);
       else toast.info(r.noEmail ? `Nessuna nuova email da preparare: ${r.noEmail} lead non hanno ancora un indirizzo.` : "Nessuna nuova email da preparare: tutti i lead con un indirizzo sono già in coda o contattati.");
     },
     onError: fail,
