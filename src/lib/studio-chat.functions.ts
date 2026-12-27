@@ -4,7 +4,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { aiContentSchema } from "@/lib/ai-content";
 import { customPreviewSchema } from "@/lib/preview-custom";
-import { studioPhotoModes } from "@/lib/studio-chat";
+import { MAX_CHAT_ATTACHMENTS, studioAttachmentSchema, studioPhotoModes } from "@/lib/studio-chat";
 
 const inputSchema = z.object({
   instruction: z.string().trim().min(2).max(1200),
@@ -16,6 +16,7 @@ const inputSchema = z.object({
   content: aiContentSchema,
   custom: customPreviewSchema.omit({ photos: true }),
   photoMode: z.enum(studioPhotoModes),
+  attachments: z.array(studioAttachmentSchema).max(MAX_CHAT_ATTACHMENTS).default([]),
 }).strict();
 
 export const editStudioPreview = createServerFn({ method: "POST" })

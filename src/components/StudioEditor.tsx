@@ -92,9 +92,9 @@ export function StudioEditor({ lead }: { lead: CrmLead }) {
     crm.update(lead.id, { customPreview: next });
     saving();
   };
-  const applyChatEdit = (edit: StudioEdit) => {
+  const applyChatEdit = (edit: StudioEdit, attachments: string[]) => {
     setChatUndo({ ai, custom });
-    commit(edit.content, applyStudioCustomization(custom, edit));
+    commit(edit.content, applyStudioCustomization(custom, edit, attachments, lead.place?.photos ?? []));
   };
   const undoChatEdit = () => {
     if (!chatUndo) return;

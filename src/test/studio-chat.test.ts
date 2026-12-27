@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyStudioCustomization, parseStudioEdit } from "@/lib/studio-chat";
+import { applyStudioCustomization, parseStudioEdit, placeAttachments, studioAttachmentSchema } from "@/lib/studio-chat";
 import type { AiContent } from "@/lib/ai-content";
 
 const content: AiContent = {
@@ -43,6 +43,7 @@ const rawResult = {
     typebotId: null,
   },
   photoMode: "keep",
+  attachments: "none",
   summary: "Titolo, stile e pulsante aggiornati.",
 };
 
@@ -62,6 +63,30 @@ describe("Studio chat edits", () => {
     const lead = applyStudioCustomization(current, parseStudioEdit({ ...rawResult, photoMode: "lead" }));
     expect(sector.photos).toEqual([]);
     expect(lead.photos).toBeUndefined();
+  });
+
+  it("puts attached photos first or in the gallery, never beyond 6 photos", () => {
+    const photo = (name: string) => `data:image/webp;base64,${name}`;
+    const five = ["a", "b", "c", "d", "e"].map(photo);
+    expect(placeAttachments(five, [photo("x"), photo("y")], "gallery")).toEqual({ photos: [...five, photo("x")], added: 1 });
+    expect(placeAttachments(five, [photo("x"), photo("y")], "first").photos).toEqual([photo("x"), photo("y"), ...five.slice(0, 4)]);
+    expect(placeAttachments(five, [photo("x")], "none")).toEqual({ photos: five, added: 0 });
+    expect(placeAttachments(five, [photo("a")], "gallery").added).toBe(0);
+  });
+
+  it("adds attachments to the lead's own photos and leaves them alone when used as reference", () => {
+    const attached = ["data:image/webp;base64,NEW"];
+    const leadPhotos = ["https://example.com/real.jpg"];
+    const opening = applyStudioCustomization({}, parseStudioEdit({ ...rawResult, attachments: "first" }), attached, leadPhotos);
+    const reference = applyStudioCustomization({}, parseStudioEdit(rawResult), attached, leadPhotos);
+    expect(opening.photos).toEqual([...attached, ...leadPhotos]);
+    expect(reference.photos).toBeUndefined();
+  });
+
+  it("accepts only inline JPEG, PNG or WebP attachments", () => {
+    expect(studioAttachmentSchema.safeParse("data:image/webp;base64,UklGRiQAAABXRUJQVlA4").success).toBe(true);
+    expect(studioAttachmentSchema.safeParse("https://example.com/a.jpg").success).toBe(false);
+    expect(studioAttachmentSchema.safeParse("data:image/svg+xml;base64,PHN2Zz4=").success).toBe(false);
   });
 
   it("rejects invalid model output instead of replacing a valid preview", () => {
