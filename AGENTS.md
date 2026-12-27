@@ -39,6 +39,7 @@
 - Preview AI instructions are static; facts are untrusted JSON. Optional headline/subheadline/steps preserve old caches.
 - Preview counters are service-only, deduped daily by a server-keyed network fingerprint (no addresses stored), owners excluded.
 - Preview hero: full-screen muted looping sector video via AlwaysOnVideo (no controls, re-plays on pause; owner wants it unstoppable), scroll zoom+fade; real photos replace it; videos re-bundled to public/videos in ZIPs. Scroll-driven effects ignore reduced-motion (owner choice) and never set page-wide React state.
+- All previews are phone-first by container width: root-width ResizeObserver sets `pv-mobile` / `pv-sm-up` / `pv-md-up` / `pv-lg-up`, and `pv-sm:` / `pv-md:` / `pv-lg:` Tailwind variants plus `.pv-mobile` CSS rules replace viewport breakpoints so Studio's 390px frame, `/p/`, and ZIP exports share the same phone layout (44px touch targets, safe-area insets, no 3D tilt on touch, fluid hero titles, no double bottom padding on phones).
 - Random /p/ links recheck access; CRM deletion revokes atomically. Embedded previews need sign-in; ZIPs are independent.
 - Pixabay stock (stock.server.ts): once per sector on click, copied to private `stock-media` bucket (no hotlinking allowed), credited, bundled in ZIPs.
 - Sector designs and section PLANS live in sectors.ts (in ZIPs); own blocks never state unverified facts.

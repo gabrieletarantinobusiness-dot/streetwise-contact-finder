@@ -3,6 +3,10 @@
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
+/* Anteprima: breakpoint misurati sulla larghezza dell'anteprima, non del browser (anche 390px nello Studio). */
+@custom-variant pv-sm (&:where(.pv-sm-up, .pv-sm-up *));
+@custom-variant pv-md (&:where(.pv-md-up, .pv-md-up *));
+@custom-variant pv-lg (&:where(.pv-lg-up, .pv-lg-up *));
 
 @theme inline {
   --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
@@ -259,15 +263,14 @@
 .pv-service-native .pv-service-track article { width: min(82cqw, 28rem); scroll-snap-align: start; }
 .pv-service-native .pv-service-track:first-of-type article { height: 21rem; }
 .pv-service-native .pv-service-track:last-of-type article { width: min(66cqw, 22rem); height: 12rem; }
-@media (max-width: 767px) {
-  .pv-service-scroll:not(.pv-service-native) .pv-service-pin { padding-block: 1rem; }
-  .pv-service-scroll:not(.pv-service-native) .pv-service-track article { width: 82cqw; height: calc(var(--pv-scroll-height) * .4); }
-  .pv-service-scroll:not(.pv-service-native) .pv-service-track:last-of-type article { width: 66cqw; height: calc(var(--pv-scroll-height) * .24); }
-}
+.pv-mobile .pv-service-scroll:not(.pv-service-native) .pv-service-pin { padding-block: 1rem; }
+.pv-mobile .pv-service-scroll:not(.pv-service-native) .pv-service-track article { width: 82cqw; height: calc(var(--pv-scroll-height) * .4); }
+.pv-mobile .pv-service-scroll:not(.pv-service-native) .pv-service-track:last-of-type article { width: 66cqw; height: calc(var(--pv-scroll-height) * .24); }
 
-/* Studio: l’anteprima resta contenuta nel pannello live invece di coprire l’editor. */
+/* Studio: l’anteprima resta contenuta nel pannello live invece di coprire l’editor.
+   inline-size containers limitano cqw alla larghezza del riquadro (390px in Mobile) senza alterare i fixed sulle pagine pubbliche. */
 .studio-preview .fixed { position: absolute; }
-.studio-preview { isolation: isolate; }
+.studio-preview { isolation: isolate; container-type: inline-size; }
 
 /* Anteprima: fluidità */
 .pv-smooth { scroll-behavior: smooth; }
@@ -284,17 +287,26 @@ html:has(.pv-smooth) { scroll-behavior: smooth; }
 /* Hero video: never show play/pause or fullscreen controls. */
 .pv-always-video::-webkit-media-controls, .pv-always-video::-webkit-media-controls-start-playback-button, .pv-always-video::-webkit-media-controls-panel, .pv-always-video::-webkit-media-controls-play-button, .pv-always-video::-webkit-media-controls-overlay-play-button { display: none !important; appearance: none; opacity: 0; }
 
-/* Anteprima: leggera sul telefono */
-@media (max-width: 767px) {
-  .pv-glass { backdrop-filter: none; background: var(--card); }
-  .pv-orb, .pv-shine::after { display: none; }
-  .pv-letter { animation-duration: .45s; filter: none; }
-  .pv-glass-bg { background-attachment: scroll; }
-  .pv-tilt { transform: none !important; will-change: auto; }
-  .pv-reveal { will-change: auto; }
-  .pv-page-in { animation-duration: .45s; }
-  .pv-kenburns { animation: none; transform: scale(1.05); }
-}
+/* Anteprima: leggera sul telefono (vale anche per il riquadro 390px nello Studio) */
+.pv-mobile .pv-glass { backdrop-filter: none; background: var(--card); }
+.pv-mobile .pv-orb, .pv-mobile .pv-shine::after { display: none; }
+.pv-mobile .pv-letter { animation-duration: .45s; filter: none; }
+.pv-mobile.pv-glass-bg { background-attachment: scroll; }
+.pv-mobile .pv-tilt { transform: none !important; will-change: auto; }
+.pv-mobile .pv-glare::before, .pv-mobile .pv-spot::after { display: none; }
+.pv-mobile .pv-spot:hover { transform: none; }
+.pv-mobile .pv-reveal { will-change: auto; }
+.pv-mobile .pv-page-in { animation-duration: .45s; }
+.pv-mobile .pv-kenburns { animation: none; transform: scale(1.05); }
+.pv-mobile .pv-carousel-stage { perspective: none; }
+.pv-mobile .pv-carousel-slide { transform: none !important; }
+.pv-mobile .pv-quick-action, .pv-mobile .pv-menu-tab, .pv-mobile .pv-nav-icon,
+.pv-mobile .pv-sticky-actions :is(a, button), .pv-mobile .pv-chat-panel :is(a, button) { min-height: 2.75rem; min-width: 2.75rem; }
+.pv-mobile .pv-hero-split-title { font-size: clamp(2rem, 9cqw, 3rem); overflow-wrap: anywhere; }
+.pv-mobile .pv-hero-split-title .pv-letter-word { white-space: normal; }
+.pv-mobile .pv-sticky-actions { padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
+.pv-mobile .pv-chat-launcher { bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+.pv-mobile .pv-chat-panel { height: min(24rem, calc(100dvh - 12rem - env(safe-area-inset-bottom))); }
 
 /* Preview design ruleset: display tracking, balanced headings, readable body, visible focus, aligned prices. */
 .pv-glass-bg { line-height: 1.6; text-rendering: optimizeLegibility; overflow-x: clip; }

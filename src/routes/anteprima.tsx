@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { createContext, Fragment, useContext, useEffect, useRef, useState, type ReactNode, type CSSProperties, type RefObject } from "react";
+import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type CSSProperties, type RefObject } from "react";
 import { MapPin, Phone, Star, Clock, MessageCircle, Navigation, Check, Quote, ChevronDown, ChevronLeft, ChevronRight, Award, Heart, Sparkles, Instagram, Facebook, CalendarDays, Bot, X, Send, Menu, Users, Wrench, Hammer, Cog, Ruler, Drill, Settings, UtensilsCrossed, Pizza, ChefHat, Wine, Coffee, Soup, Scissors, Flower2, Brush, Droplet, Stethoscope, HeartPulse, Pill, Activity, Syringe, ShieldPlus, type LucideIcon } from "lucide-react";
 import { motion, useScroll, useTransform, type MotionValue } from "framer-motion";
 import useEmblaCarousel from "embla-carousel-react";
@@ -34,6 +34,7 @@ const MOOD_VIDEOS: Record<PreviewTheme, string> = {
 };
 const VIDEOS: Record<PreviewTheme, string> = { food: foodVideo.url, beauty: beautyVideo.url, health: healthVideo.url, craft: craftVideo.url };
 const PreviewScrollContainer = createContext<RefObject<HTMLElement | null> | undefined>(undefined);
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 function usePreviewScroll(options: NonNullable<Parameters<typeof useScroll>[0]> = {}) {
   const container = useContext(PreviewScrollContainer);
   return useScroll({ ...options, ...(container ? { container } : {}) });
@@ -99,11 +100,11 @@ function PillHero({ name, video, poster, embedded = false, children }: { name: s
       <svg aria-hidden="true" className="pv-pill-lines pointer-events-none absolute inset-0 -z-10 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
         {Array.from({ length: 9 }, (_, i) => <path key={i} d={`M-10 ${95 - i * 9} C 30 ${80 - i * 9}, 60 ${105 - i * 11}, 110 ${60 - i * 8}`} fill="none" stroke="currentColor" strokeWidth={0.15 + (i % 3) * 0.08} />)}
       </svg>
-      <div className={`mx-auto flex max-w-6xl flex-col items-center justify-center px-5 text-center ${embedded ? "min-h-full pb-12 pt-20" : "min-h-[100svh] pb-16 pt-28 md:pt-24"}`}>
-        <h1 className="flex w-full flex-col items-center gap-3 font-display font-extrabold leading-[0.85] tracking-[-0.045em] text-white md:flex-row md:justify-center md:gap-5">
-          <motion.span style={{ x: left }} className="block text-balance text-[clamp(2.6rem,11vw,7.5rem)] md:whitespace-nowrap md:text-[clamp(2.6rem,6.2vw,6rem)]"><span className="pv-pill-word block">{a}</span></motion.span>
-          <motion.span aria-hidden="true" style={{ scale: grow }} className="pv-pill-window relative block aspect-[1.85/1] w-full max-w-[34rem] shrink-0 overflow-hidden rounded-full border border-white/60 bg-white/10 backdrop-blur-sm md:w-[clamp(11rem,22vw,20rem)]" />
-          {b && <motion.span style={{ x: right }} className="block text-balance text-[clamp(2.6rem,11vw,7.5rem)] md:whitespace-nowrap md:text-[clamp(2.6rem,6.2vw,6rem)]"><span className="pv-pill-word block">{b}</span></motion.span>}
+      <div className={`mx-auto flex max-w-6xl flex-col items-center justify-center px-5 text-center ${embedded ? "min-h-full pb-12 pt-20" : "min-h-[100svh] pb-16 pt-28 pv-md:pt-24"}`}>
+        <h1 className="flex w-full flex-col items-center gap-3 font-display font-extrabold leading-[0.85] tracking-[-0.045em] text-white pv-md:flex-row pv-md:justify-center pv-md:gap-5">
+          <motion.span style={{ x: left }} className="block text-balance text-[clamp(2.6rem,11cqw,7.5rem)] pv-md:whitespace-nowrap pv-md:text-[clamp(2.6rem,6.2cqw,6rem)]"><span className="pv-pill-word block">{a}</span></motion.span>
+          <motion.span aria-hidden="true" style={{ scale: grow }} className="pv-pill-window relative block aspect-[1.85/1] w-full max-w-[34rem] shrink-0 overflow-hidden rounded-full border border-white/60 bg-white/10 backdrop-blur-sm pv-md:w-[clamp(11rem,22cqw,20rem)]" />
+          {b && <motion.span style={{ x: right }} className="block text-balance text-[clamp(2.6rem,11cqw,7.5rem)] pv-md:whitespace-nowrap pv-md:text-[clamp(2.6rem,6.2cqw,6rem)]"><span className="pv-pill-word block">{b}</span></motion.span>}
         </h1>
         <div className="pv-pill-copy mt-8 flex w-full flex-col items-center [&>*]:mx-auto">{children}</div>
       </div>
@@ -124,9 +125,9 @@ function EditorialHero({ name, label, video, poster, embedded = false, children 
         <AlwaysOnVideo src={video} poster={poster} />
       </motion.div>
       <div className="pv-editorial-overlay absolute inset-0 -z-10" />
-      <div className={`mx-auto flex w-full max-w-7xl flex-col justify-end px-6 ${embedded ? "pb-12 pt-28" : "pb-28 pt-36 md:px-10 md:pb-24"}`}>
+      <div className={`mx-auto flex w-full max-w-7xl flex-col justify-end px-6 ${embedded ? "pb-12 pt-28" : "pb-28 pt-36 pv-md:px-10 pv-md:pb-24"}`}>
         <p className="pv-drop mb-4 text-xs font-medium uppercase tracking-[0.24em] text-white/80">{label}</p>
-        <h1 className="pv-drop max-w-5xl text-balance font-display text-[clamp(3.2rem,12vw,8rem)] font-medium leading-[0.9] tracking-[-0.055em] text-white">{name}</h1>
+        <h1 className="pv-drop max-w-5xl text-balance font-display text-[clamp(3.2rem,12cqw,8rem)] font-medium leading-[0.9] tracking-[-0.055em] text-white">{name}</h1>
         <div className="pv-editorial-copy mt-6 max-w-2xl">{children}</div>
         {!embedded && <button onClick={() => document.getElementById("menu")?.scrollIntoView({ behavior: "smooth" })} className="mt-10 flex w-fit items-center gap-2 text-xs uppercase tracking-[0.18em] text-white/80 transition hover:text-white" aria-label="Scorri ai contenuti">Scopri di più <ChevronDown className="h-4 w-4" /></button>}
       </div>
@@ -146,9 +147,9 @@ function SplitHero({ name, label, video, poster, embedded = false, children }: {
         <AlwaysOnVideo src={video} poster={poster} />
       </div>
       <div className="pv-editorial-overlay absolute inset-0 -z-10" />
-      <div className={`mx-auto grid max-w-6xl items-center gap-10 px-5 md:grid-cols-[1.05fr_1fr] md:gap-14 ${embedded ? "min-h-full pb-12 pt-20" : "min-h-[100svh] pb-16 pt-24 md:pt-20"}`}>
+      <div className={`mx-auto grid max-w-6xl items-center gap-10 px-5 pv-md:grid-cols-[1.05fr_1fr] pv-md:gap-14 ${embedded ? "min-h-full pb-12 pt-20" : "min-h-[100svh] pb-16 pt-24 pv-md:pt-20"}`}>
         <div className="min-w-0">
-          <h1 className="pv-drop font-display text-[clamp(2.6rem,9vw,6.2rem)] font-extrabold leading-[0.9] tracking-[-0.04em] text-balance text-white">{name}</h1>
+          <h1 className="pv-drop font-display text-[clamp(2.6rem,9cqw,6.2rem)] font-extrabold leading-[0.9] tracking-[-0.04em] text-balance text-white">{name}</h1>
           <div className="mt-6">{children}</div>
         </div>
         <motion.div style={{ y: lift }} className="relative mx-auto w-full max-w-md">
@@ -177,7 +178,7 @@ function VideoHero({ video, poster, embedded = false, children }: { video: strin
         <AlwaysOnVideo src={video} poster={poster} />
       </motion.div>
       <div className="pv-media-overlay absolute inset-0 -z-10" />
-      <motion.div style={{ y: textY, opacity }} className={`mx-auto flex h-full max-w-6xl flex-col justify-end px-5 will-change-transform ${embedded ? "pb-10 pt-20" : "pb-24 pt-24 md:pb-20 md:pt-28"}`}>{children}</motion.div>
+      <motion.div style={{ y: textY, opacity }} className={`mx-auto flex h-full max-w-6xl flex-col justify-end px-5 will-change-transform ${embedded ? "pb-10 pt-20" : "pb-24 pt-24 pv-md:pb-20 pv-md:pt-28"}`}>{children}</motion.div>
     </section>
   );
 }
@@ -193,14 +194,14 @@ function StudioCarousel({ slides }: { slides: { src: string; title: string }[] }
     return () => { api.off("select", on); };
   }, [api]);
   return (
-    <div className="relative mx-auto mt-12 max-w-5xl" style={{ perspective: "1200px" }}>
+    <div className="pv-carousel-stage relative mx-auto mt-12 max-w-5xl" style={{ perspective: "1200px" }}>
       <div ref={ref} className="overflow-hidden">
         <div className="flex touch-pan-y">
           {slides.map((s, i) => {
             const d = ((i - sel + slides.length + slides.length / 2) % slides.length) - slides.length / 2;
             return (
-              <div key={i} className="min-w-0 shrink-0 grow-0 basis-[82%] px-2 md:basis-[56%]">
-                <div className="relative overflow-hidden rounded-2xl shadow-card transition-[transform,opacity] duration-500 ease-out" style={{ transform: d === 0 ? "none" : `rotateY(${d < 0 ? 14 : -14}deg) scale(.88)`, opacity: d === 0 ? 1 : 0.55 }}>
+              <div key={i} className="min-w-0 shrink-0 grow-0 basis-[82%] px-2 pv-md:basis-[56%]">
+                <div className="pv-carousel-slide relative overflow-hidden rounded-2xl shadow-card transition-[transform,opacity] duration-500 ease-out" style={{ transform: d === 0 ? "none" : `rotateY(${d < 0 ? 14 : -14}deg) scale(.88)`, opacity: d === 0 ? 1 : 0.55 }}>
                   <img src={s.src} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-[4/3] w-full object-cover" />
                   <p className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-preview-shade/80 to-transparent p-5 font-display text-lg font-semibold text-preview-hero">{s.title}</p>
                 </div>
@@ -211,7 +212,7 @@ function StudioCarousel({ slides }: { slides: { src: string; title: string }[] }
       </div>
       <div className="mt-6 flex items-center justify-center gap-4">
         <button aria-label="Precedente" onClick={() => api?.scrollPrev()} className="grid h-11 w-11 place-items-center rounded-full border bg-card text-card-foreground transition hover:border-primary hover:text-primary"><ChevronLeft className="h-5 w-5" /></button>
-        <div className="flex gap-2">{slides.map((_, i) => <button key={i} aria-label={`Vai alla foto ${i + 1}`} onClick={() => api?.scrollTo(i)} className={`h-1.5 rounded-full bg-primary transition-all duration-300 ${i === sel ? "w-8" : "w-3 opacity-30"}`} />)}</div>
+        <div className="flex items-center gap-1">{slides.map((_, i) => <button key={i} aria-label={`Vai alla foto ${i + 1}`} onClick={() => api?.scrollTo(i)} className="grid h-8 w-8 place-items-center"><span className={`block h-1.5 rounded-full bg-primary transition-all duration-300 ${i === sel ? "w-8" : "w-3 opacity-30"}`} /></button>)}</div>
         <button aria-label="Successiva" onClick={() => api?.scrollNext()} className="grid h-11 w-11 place-items-center rounded-full border bg-card text-card-foreground transition hover:border-primary hover:text-primary"><ChevronRight className="h-5 w-5" /></button>
       </div>
     </div>
@@ -318,6 +319,7 @@ function Tilt({ children, className = "", max = 16 }: { children: ReactNode; cla
   const ref = useRef<HTMLDivElement>(null);
   const move = (x: number, y: number) => {
     const el = ref.current; if (!el) return;
+    if (typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches) return;
     const r = el.getBoundingClientRect();
     const px = (x - r.left) / r.width - 0.5, py = (y - r.top) / r.height - 0.5;
     el.style.transform = `perspective(900px) rotateY(${px * max}deg) rotateX(${-py * max}deg) scale(1.03)`;
@@ -367,7 +369,7 @@ function SplitTitle({ text }: { text: string }) {
   return (
     <span aria-label={text}>
       {text.split(" ").map((w, wi) => (
-        <span key={wi} className="inline-block whitespace-nowrap">
+        <span key={wi} className="pv-letter-word inline-block whitespace-nowrap">
           {Array.from(w).map((ch, ci) => (
             <span key={ci} aria-hidden className="pv-letter" style={{ animationDelay: `${300 + (wi * 6 + ci) * 45}ms` }}>{ch}</span>
           ))}
@@ -398,7 +400,7 @@ function ScrollStatement({ text }: { text: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = usePreviewScroll({ target: ref, offset: ["start 0.85", "end 0.4"] });
   const words = text.split(" ");
-  return <div ref={ref}><p className="font-display text-3xl font-bold leading-tight tracking-tight md:text-6xl">{words.map((w, i) => <ScrollWord key={i} w={w} i={i} n={words.length} p={scrollYProgress} />)}</p></div>;
+  return <div ref={ref}><p className="font-display text-3xl font-bold leading-tight tracking-tight pv-md:text-6xl">{words.map((w, i) => <ScrollWord key={i} w={w} i={i} n={words.length} p={scrollYProgress} />)}</p></div>;
 }
 
 type ServiceItem = { title: string; text: string; src: string };
@@ -438,8 +440,8 @@ function HorizontalServices({ items, extra, title, theme, embedded = false }: { 
   // Cards always follow the page scroll, even with reduced motion on the phone (owner's choice).
   const reduce = false;
   const [dist, setDist] = useState({ a: 0, b: 0 });
-  const [viewportHeight, setViewportHeight] = useState(706);
-  useEffect(() => {
+  const [viewportHeight, setViewportHeight] = useState(0);
+  useIsoLayoutEffect(() => {
     const measure = () => {
       const viewportWidth = ref.current?.clientWidth ?? window.innerWidth;
       setViewportHeight(container?.current?.clientHeight ?? window.innerHeight);
@@ -447,6 +449,7 @@ function HorizontalServices({ items, extra, title, theme, embedded = false }: { 
     };
     measure();
     const ro = new ResizeObserver(measure);
+    if (ref.current) ro.observe(ref.current);
     if (trackA.current) ro.observe(trackA.current);
     if (trackB.current) ro.observe(trackB.current);
     if (container?.current) ro.observe(container.current);
@@ -459,13 +462,13 @@ function HorizontalServices({ items, extra, title, theme, embedded = false }: { 
   const pin = Math.max(dist.a, dist.b);
   return (
     <section ref={ref} aria-label="Servizi in dettaglio" className={`pv-service-scroll relative bg-muted text-foreground ${reduce ? "pv-service-native" : ""} ${embedded ? "pv-service-embedded" : ""}`} style={{ height: reduce ? "auto" : viewportHeight + pin, "--pv-scroll-height": `${viewportHeight}px` } as CSSProperties}>
-      <div className="pv-service-pin sticky top-0 flex h-[100svh] flex-col justify-center gap-4 overflow-hidden">
+      <div className="pv-service-pin sticky top-0 flex h-[100svh] flex-col justify-center gap-4 overflow-hidden" style={{ height: "var(--pv-scroll-height, 100svh)" }}>
         <FloatingField theme={theme} p={scrollYProgress} tone="text-muted-foreground/15" glow={false} />
-        <p className="relative px-5 text-xs font-semibold uppercase tracking-[0.25em] opacity-60 md:px-12">{title}</p>
-        <motion.div ref={trackA} style={{ x: xa }} className="pv-service-track relative flex w-max gap-5 px-5 will-change-transform md:px-12" tabIndex={0} role="region" aria-label="Foto dei servizi">
+        <p className="relative px-5 text-xs font-semibold uppercase tracking-[0.25em] opacity-60 pv-md:px-12">{title}</p>
+        <motion.div ref={trackA} style={{ x: xa }} className="pv-service-track relative flex w-max gap-5 px-5 will-change-transform pv-md:px-12" tabIndex={0} role="region" aria-label="Foto dei servizi">
           {items.map((it, i) => <ServiceCard key={it.title} it={it} n={i + 1} />)}
         </motion.div>
-        <motion.div ref={trackB} style={{ x: xb }} className="pv-service-track relative flex w-max gap-5 px-5 will-change-transform md:px-12" tabIndex={0} role="region" aria-label="Punti di forza">
+        <motion.div ref={trackB} style={{ x: xb }} className="pv-service-track relative flex w-max gap-5 px-5 will-change-transform pv-md:px-12" tabIndex={0} role="region" aria-label="Punti di forza">
           {extra.map((it, i) => <ServiceCard key={i} it={it} small />)}
         </motion.div>
       </div>
@@ -474,12 +477,12 @@ function HorizontalServices({ items, extra, title, theme, embedded = false }: { 
 }
 function ServiceCard({ it, n, small }: { it: ServiceItem; n?: number; small?: boolean }) {
   return (
-    <article className={`group relative shrink-0 overflow-hidden rounded-[2rem] ${small ? "h-[24svh] w-[60vw] md:w-[30vw]" : "h-[38svh] w-[78vw] md:w-[42vw]"}`}>
+    <article className={`group relative shrink-0 overflow-hidden rounded-[2rem] ${small ? "h-[24svh] w-[60cqw] pv-md:w-[30cqw]" : "h-[38svh] w-[78cqw] pv-md:w-[42cqw]"}`}>
       <img src={it.src} alt="" loading="lazy" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover transition duration-1000 group-hover:scale-105" />
       <div className="absolute inset-0 bg-gradient-to-t from-preview-shade via-preview-shade/40 to-transparent" />
-      <div className="absolute inset-x-0 bottom-0 p-5 text-preview-hero md:p-8">
-        {n && <span className="font-display text-5xl font-bold opacity-30 md:text-7xl">0{n}</span>}
-        <h3 className={`font-display font-bold ${small ? "text-lg md:text-2xl" : "text-2xl md:text-4xl"}`}>{it.title}</h3>
+      <div className="absolute inset-x-0 bottom-0 p-5 text-preview-hero pv-md:p-8">
+        {n && <span className="font-display text-5xl font-bold opacity-30 pv-md:text-7xl">0{n}</span>}
+        <h3 className={`font-display font-bold ${small ? "text-lg pv-md:text-2xl" : "text-2xl pv-md:text-4xl"}`}>{it.title}</h3>
         {!small && <p className="mt-2 max-w-lg text-sm opacity-85">{it.text}</p>}
       </div>
     </article>
@@ -490,10 +493,10 @@ function ServiceCard({ it, n, small }: { it: ServiceItem; n?: number; small?: bo
 function Mosaic({ photos, name }: { photos: string[]; name: string }) {
   const [open, setOpen] = useState<number | null>(null);
   const tiles = Array.from({ length: 6 }, (_, i) => photos[i % photos.length]!);
-  const spans = ["md:col-span-2 md:row-span-2", "", "", "md:row-span-2", "", "md:col-span-2"];
+  const spans = ["pv-md:col-span-2 pv-md:row-span-2", "", "", "pv-md:row-span-2", "", "pv-md:col-span-2"];
   return (
     <>
-      <div className="grid auto-rows-[9rem] grid-cols-2 gap-3 md:auto-rows-[12rem] md:grid-cols-4">
+      <div className="grid auto-rows-[9rem] grid-cols-2 gap-3 pv-md:auto-rows-[12rem] pv-md:grid-cols-4">
         {tiles.map((src, i) => (
           <Reveal key={i} from="zoom" delay={i * 80} className={spans[i] ?? ""}>
             <button onClick={() => setOpen(i)} aria-label={`Apri foto ${i + 1}`} className="group relative h-full w-full overflow-hidden rounded-2xl">
@@ -540,6 +543,8 @@ function PrivatePreview() {
 export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { encoded: string; pg?: "storia" | "menu" | undefined; publicId?: string | undefined; embedded?: boolean | undefined }) {
   const navigate = useNavigate();
   const scrollContainer = useRef<HTMLElement | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [rootWidth, setRootWidth] = useState(0);
   const [curtain, setCurtain] = useState(false);
   const [embeddedPage, setEmbeddedPage] = useState<"home" | "storia" | "menu">("home");
   const page = embedded ? embeddedPage : pg ?? "home";
@@ -578,6 +583,15 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
   const [now, setNow] = useState<Date | null>(null);
   const [req, setReq] = useState({ name: "", when: "", msg: "" });
   useEffect(() => { setNow(new Date()); const t = setInterval(() => setNow(new Date()), 60000); return () => clearInterval(t); }, []);
+  useIsoLayoutEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    const measure = () => setRootWidth(el.clientWidth);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   useEffect(() => {
     const source = embedded ? scrollContainer.current : window;
     const on = () => setScrolled((embedded ? scrollContainer.current?.scrollTop ?? 0 : window.scrollY) > 40);
@@ -617,7 +631,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
     health: `Professionalità e cura per te, a ${town}.`,
     craft: `Interventi rapidi a ${town}, lavoro garantito.`,
   };
-  const heroText = ai?.headline ? <><span className="block font-display text-2xl font-semibold tracking-tight md:text-3xl">{ai.headline}</span><span className="mt-2 block">{ai.subheadline ?? data.s ?? ai.tagline}</span></> : data.s ?? (ai ? ai.tagline : localTaglines[theme]);
+  const heroText = ai?.headline ? <><span className="block font-display text-2xl font-semibold tracking-tight pv-md:text-3xl">{ai.headline}</span><span className="mt-2 block">{ai.subheadline ?? data.s ?? ai.tagline}</span></> : data.s ?? (ai ? ai.tagline : localTaglines[theme]);
   const tel = data.p?.replace(/\s/g, "");
   const waPhone = data.custom?.whatsapp !== undefined ? data.custom.whatsapp.replace(/\s/g, "") : tel;
   const wa = waPhone ? `https://wa.me/${waPhone.replace(/^\+/, "").replace(/^(?!39)/, "39")}` : undefined;
@@ -660,17 +674,17 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
     <div className={`pv-drop mt-8 flex flex-wrap gap-3 ${design.hero === "poster" ? "justify-center" : ""}`} style={{ animationDelay: "1100ms" }}>
       <Button size="lg" className="pv-shine shadow-glow" onClick={book}><CalendarDays />{copy.cta}</Button>
       {wa && <Button asChild size="lg" variant="whatsapp" className="pv-shine"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle />WhatsApp</a></Button>}
-      <Button asChild size="lg" variant="secondary" className="hidden md:inline-flex"><a href={directions} target="_blank" rel="noreferrer"><Navigation />Indicazioni</a></Button>
+      <Button asChild size="lg" variant="secondary" className="hidden pv-md:inline-flex"><a href={directions} target="_blank" rel="noreferrer"><Navigation />Indicazioni</a></Button>
     </div>
   );
 
   const flow = sector.flow;
   const info = (b: InfoBlock) => (
-    <section id={b.id} aria-label={b.eyebrow} className={`scroll-mt-16 px-5 py-14 md:py-24 ${b.look === "cards" ? "bg-muted/40" : ""}`}>
-      <div className={`mx-auto max-w-6xl ${b.look === "rows" ? "grid gap-10 md:grid-cols-[0.8fr_1.2fr] md:gap-16" : ""}`}>
-        <Reveal className={b.look === "rows" ? "md:sticky md:top-24 md:self-start" : "max-w-2xl"}>
+    <section id={b.id} aria-label={b.eyebrow} className={`scroll-mt-16 px-5 py-14 pv-md:py-24 ${b.look === "cards" ? "bg-muted/40" : ""}`}>
+      <div className={`mx-auto max-w-6xl ${b.look === "rows" ? "grid gap-10 pv-md:grid-cols-[0.8fr_1.2fr] pv-md:gap-16" : ""}`}>
+        <Reveal className={b.look === "rows" ? "pv-md:sticky pv-md:top-24 pv-md:self-start" : "max-w-2xl"}>
           <Eyebrow>{b.eyebrow}</Eyebrow>
-          <h2 className="mt-3 text-balance font-display text-3xl font-semibold tracking-tight md:text-5xl">{fill(b.title)}</h2>
+          <h2 className="mt-3 text-balance font-display text-3xl font-semibold tracking-tight pv-md:text-5xl">{fill(b.title)}</h2>
           {b.text && <p className="mt-4 text-muted-foreground">{fill(b.text)}</p>}
           {b.action === "book" && <Button className="mt-6" onClick={book}><CalendarDays />{copy.cta}</Button>}
           {b.action === "call" && (tel ? <Button asChild className="mt-6"><a href={`tel:${tel}`}><Phone />{data.p}</a></Button> : <Button className="mt-6" onClick={book}><CalendarDays />{copy.cta}</Button>)}
@@ -679,17 +693,17 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
         <div className="min-w-0">
           {b.look === "rows" && (
             <ul className="divide-y border-y">
-              {b.items.map(([t, d], i) => <li key={t} className="py-6"><Reveal delay={i * 80}><h3 className="font-display text-lg font-semibold tracking-tight md:text-2xl">{fill(t)}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{fill(d)}</p></Reveal></li>)}
+              {b.items.map(([t, d], i) => <li key={t} className="py-6"><Reveal delay={i * 80}><h3 className="font-display text-lg font-semibold tracking-tight pv-md:text-2xl">{fill(t)}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{fill(d)}</p></Reveal></li>)}
             </ul>
           )}
           {b.look === "cards" && (
-            <ul className={`mt-10 grid gap-3 sm:grid-cols-2 ${b.items.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
-              {b.items.map(([t, d], i) => <li key={t} className="rounded-[var(--radius)] border bg-card p-5 md:p-6"><Reveal delay={i * 80}><Check className="h-5 w-5 text-primary" /><h3 className="mt-4 font-display text-lg font-semibold tracking-tight">{fill(t)}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{fill(d)}</p></Reveal></li>)}
+            <ul className={`mt-10 grid gap-3 pv-sm:grid-cols-2 ${b.items.length === 4 ? "pv-lg:grid-cols-4" : "pv-lg:grid-cols-3"}`}>
+              {b.items.map(([t, d], i) => <li key={t} className="rounded-[var(--radius)] border bg-card p-5 pv-md:p-6"><Reveal delay={i * 80}><Check className="h-5 w-5 text-primary" /><h3 className="mt-4 font-display text-lg font-semibold tracking-tight">{fill(t)}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{fill(d)}</p></Reveal></li>)}
             </ul>
           )}
           {b.look === "steps" && (
-            <ol className="mt-10 grid gap-px overflow-hidden rounded-[var(--radius)] border bg-border md:grid-cols-3">
-              {b.items.map(([t, d], i) => <li key={t} className="bg-card p-5 md:p-7"><Reveal delay={i * 120}><span className="pv-price font-display text-sm font-semibold text-primary">0{i + 1}</span><h3 className="mt-3 font-display text-xl font-semibold tracking-tight">{fill(t)}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{fill(d)}</p></Reveal></li>)}
+            <ol className="mt-10 grid gap-px overflow-hidden rounded-[var(--radius)] border bg-border pv-md:grid-cols-3">
+              {b.items.map(([t, d], i) => <li key={t} className="bg-card p-5 pv-md:p-7"><Reveal delay={i * 120}><span className="pv-price font-display text-sm font-semibold text-primary">0{i + 1}</span><h3 className="mt-3 font-display text-xl font-semibold tracking-tight">{fill(t)}</h3><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{fill(d)}</p></Reveal></li>)}
             </ol>
           )}
           {b.look === "chips" && (
@@ -705,33 +719,33 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
   const serviceText = (i: number) => (!ai && sector.details[i]) || SERVICE_TEXT[theme][i % 4]!;
   const blocks: Record<SectionId, ReactNode> = {
     statement: (<>
-      <section aria-label="In breve" className="mx-auto max-w-5xl px-5 py-14 md:py-32">
+      <section aria-label="In breve" className="mx-auto max-w-5xl px-5 py-14 pv-md:py-32">
         <Eyebrow>{data.c} a {town}</Eyebrow>
         <div className="mt-6"><ScrollStatement text={`${data.n} è il posto dove ${sector.statement}. Qui a ${town}, ogni giorno.`} /></div>
       </section>
     </>),
     story: (<>
-      <section id="storia" className="scroll-mt-16 mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 md:grid-cols-[1.1fr_1fr] md:gap-16 md:py-28">
+      <section id="storia" className="scroll-mt-16 mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 pv-md:grid-cols-[1.1fr_1fr] pv-md:gap-16 pv-md:py-28">
         <Reveal from="up">
           <Eyebrow>{ttl("story", 0, "Chi siamo")}</Eyebrow>
-          <h2 className="mt-3 text-balance font-display text-3xl font-semibold tracking-tight md:text-5xl">{data.n}, {data.c.toLowerCase()} a {town}.</h2>
-          <p className="mt-5 max-w-prose text-base leading-relaxed text-muted-foreground md:text-lg">{data.s ? `${data.s} ${extra.story}` : extra.story}</p>
-          <dl className="mt-8 grid gap-px overflow-hidden rounded-[var(--radius)] border bg-border text-sm sm:grid-cols-2">
+          <h2 className="mt-3 text-balance font-display text-3xl font-semibold tracking-tight pv-md:text-5xl">{data.n}, {data.c.toLowerCase()} a {town}.</h2>
+          <p className="mt-5 max-w-prose text-base leading-relaxed text-muted-foreground pv-md:text-lg">{data.s ? `${data.s} ${extra.story}` : extra.story}</p>
+          <dl className="mt-8 grid gap-px overflow-hidden rounded-[var(--radius)] border bg-border text-sm pv-sm:grid-cols-2">
             <div className="bg-card p-4"><dt className="text-xs uppercase tracking-[0.14em] text-muted-foreground">Dove</dt><dd className="mt-1 font-medium">{data.a}</dd></div>
             <div className="bg-card p-4"><dt className="text-xs uppercase tracking-[0.14em] text-muted-foreground">Oggi</dt><dd className="mt-1 font-medium">{todayLine ?? "Orari su richiesta"}</dd></div>
           </dl>
         </Reveal>
         <Reveal from="up" delay={120}>
           <figure className="overflow-hidden rounded-[calc(var(--radius)*1.5)] border bg-card p-2 shadow-card">
-            <img src={gallery[1] ?? gallery[0]} alt={`${data.n} a ${town}`} loading="lazy" referrerPolicy="no-referrer" className="aspect-[4/3] w-full rounded-[var(--radius)] object-cover md:aspect-[4/5]" />
+            <img src={gallery[1] ?? gallery[0]} alt={`${data.n} a ${town}`} loading="lazy" referrerPolicy="no-referrer" className="aspect-[4/3] w-full rounded-[var(--radius)] object-cover pv-md:aspect-[4/5]" />
           </figure>
         </Reveal>
       </section>
     </>),
     carousel: (<>
       {gallery.length > 1 && (
-        <section id="studio" className="scroll-mt-16 overflow-hidden bg-muted py-14 md:py-24 text-foreground">
-          <Reveal className="px-5 text-center"><Eyebrow>{ttl("carousel", 0, sector.place)}</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">{ttl("carousel", 1, "Guarda dove ti aspettiamo")}</h2><p className="mt-2 text-sm opacity-70">Scorri le foto: trascina o usa le frecce.</p></Reveal>
+        <section id="studio" className="scroll-mt-16 overflow-hidden bg-muted py-14 pv-md:py-24 text-foreground">
+          <Reveal className="px-5 text-center"><Eyebrow>{ttl("carousel", 0, sector.place)}</Eyebrow><h2 className="mt-2 text-3xl font-bold pv-md:text-5xl">{ttl("carousel", 1, "Guarda dove ti aspettiamo")}</h2><p className="mt-2 text-sm opacity-70">Scorri le foto: trascina o usa le frecce.</p></Reveal>
           <StudioCarousel slides={slides} />
           {plan && data.ig && <p className="mt-6 text-center"><Button asChild variant="secondary"><a href={data.ig} target="_blank" rel="noreferrer"><Instagram />Altre foto su Instagram</a></Button></p>}
           {photos && <p className="mt-6 text-center text-xs text-muted-foreground">Foto salvate dell’attività</p>}
@@ -740,21 +754,21 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
     </>),
     pitch: (<>
       {/* LOST REVENUE PITCH */}
-      <section aria-label="Clienti persi senza sito" className="relative bg-muted/60 px-3 py-16 md:px-6 md:py-20">
+      <section aria-label="Clienti persi senza sito" className="relative bg-muted/60 px-3 py-16 pv-md:px-6 pv-md:py-20">
         <div className="mx-auto max-w-6xl overflow-hidden rounded-3xl border border-destructive/25 bg-card text-foreground shadow-glow">
-          <div className="grid gap-0 md:grid-cols-[1.2fr_1fr]">
-            <div className="p-6 md:p-8">
+          <div className="grid gap-0 pv-md:grid-cols-[1.2fr_1fr]">
+            <div className="p-6 pv-md:p-8">
               <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-destructive"><span className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-destructive opacity-75" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-destructive" /></span>Senza un sito web, in questo momento</p>
-              <h2 className="mt-3 text-2xl font-bold leading-tight md:text-4xl">Ogni mese circa <span className="text-destructive">~{loss.lostCustomers} {loss.unit}</span> scelgono un concorrente al posto di {data.n}.</h2>
-              <p className="mt-3 text-sm opacity-80 md:text-base">A {town} si fanno circa <b>{loss.searches.toLocaleString("it-IT")}</b> ricerche Google al mese per «{data.c.toLowerCase()}». Chi cerca guarda i risultati vicini, prova i siti che trova e prenota lì: chi non ha un sito semplicemente non viene scelto.</p>
+              <h2 className="mt-3 text-2xl font-bold leading-tight pv-md:text-4xl">Ogni mese circa <span className="text-destructive">~{loss.lostCustomers} {loss.unit}</span> scelgono un concorrente al posto di {data.n}.</h2>
+              <p className="mt-3 text-sm opacity-80 pv-md:text-base">A {town} si fanno circa <b>{loss.searches.toLocaleString("it-IT")}</b> ricerche Google al mese per «{data.c.toLowerCase()}». Chi cerca guarda i risultati vicini, prova i siti che trova e prenota lì: chi non ha un sito semplicemente non viene scelto.</p>
             </div>
             <div className="grid grid-cols-2 gap-px bg-border">
               {[["Ricerche al mese a " + town, loss.searches.toLocaleString("it-IT")], ["Ricerche nella tua zona", `~${loss.reach.toLocaleString("it-IT")}`], [`${loss.unit[0]?.toUpperCase()}${loss.unit.slice(1)} persi al mese`, `~${loss.lostCustomers}`], ["Fatturato perso all'anno", `€${loss.yearly.toLocaleString("it-IT")}`]].map(([k, v], i) => (
-                <div key={k} className={`p-5 ${i === 3 ? "bg-destructive/10" : "bg-card"}`}><p className={`font-display text-2xl font-bold md:text-3xl ${i === 3 ? "text-destructive" : ""}`}>{v}</p><p className="mt-1 text-xs opacity-75">{k}</p></div>
+                <div key={k} className={`p-5 ${i === 3 ? "bg-destructive/10" : "bg-card"}`}><p className={`font-display text-2xl font-bold pv-md:text-3xl ${i === 3 ? "text-destructive" : ""}`}>{v}</p><p className="mt-1 text-xs opacity-75">{k}</p></div>
               ))}
             </div>
           </div>
-          <div className="flex flex-col gap-3 border-t border-border px-6 py-4 sm:flex-row sm:items-center sm:justify-between md:px-8">
+          <div className="flex flex-col gap-3 border-t border-border px-6 py-4 pv-sm:flex-row pv-sm:items-center pv-sm:justify-between pv-md:px-8">
             <p className="text-xs opacity-60">Stima indicativa: domanda media di settore per abitante a {town}, ~{Math.min(loss.competitors, 20)} concorrenti vicini, 40% delle ricerche va a chi ha un sito, spesa media €{loss.ticket}. Non sono dati reali dell'attività.</p>
             <Button size="sm" className="shrink-0 bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => document.getElementById("contatti")?.scrollIntoView({ behavior: "smooth" })}>Voglio recuperarli →</Button>
           </div>
@@ -763,18 +777,18 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       {/* END LOST REVENUE PITCH */}
     </>),
     services: (<>
-      <section id="servizi" className="scroll-mt-16 px-5 py-16 md:py-28">
-        <div className={`mx-auto grid max-w-6xl gap-10 ${flow === "showcase" ? "" : "md:grid-cols-[0.8fr_1.2fr] md:gap-16"}`}>
-          <Reveal className={flow === "showcase" ? "max-w-2xl" : "md:sticky md:top-24 md:self-start"}><Eyebrow>Servizi</Eyebrow><h2 className="mt-3 text-balance font-display text-3xl font-semibold tracking-tight md:text-5xl">{sector.head}</h2><p className="mt-4 text-muted-foreground">Scegli quello che ti serve e scrivici: ti rispondiamo noi, direttamente.</p></Reveal>
-          <ol className={flow === "showcase" ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3" : flow === "trust" ? "grid gap-3 sm:grid-cols-2" : "divide-y border-y"}>
+      <section id="servizi" className="scroll-mt-16 px-5 py-16 pv-md:py-28">
+        <div className={`mx-auto grid max-w-6xl gap-10 ${flow === "showcase" ? "" : "pv-md:grid-cols-[0.8fr_1.2fr] pv-md:gap-16"}`}>
+          <Reveal className={flow === "showcase" ? "max-w-2xl" : "pv-md:sticky pv-md:top-24 pv-md:self-start"}><Eyebrow>Servizi</Eyebrow><h2 className="mt-3 text-balance font-display text-3xl font-semibold tracking-tight pv-md:text-5xl">{sector.head}</h2><p className="mt-4 text-muted-foreground">Scegli quello che ti serve e scrivici: ti rispondiamo noi, direttamente.</p></Reveal>
+          <ol className={flow === "showcase" ? "grid gap-4 pv-sm:grid-cols-2 pv-lg:grid-cols-3" : flow === "trust" ? "grid gap-3 pv-sm:grid-cols-2" : "divide-y border-y"}>
             {copy.services.map((s, i) => (
-              <li key={s} className={flow === "showcase" ? "overflow-hidden rounded-[var(--radius)] border bg-card" : flow === "trust" ? "rounded-[var(--radius)] border bg-card p-5 md:p-6" : "py-6 md:py-8"}>
+              <li key={s} className={flow === "showcase" ? "overflow-hidden rounded-[var(--radius)] border bg-card" : flow === "trust" ? "rounded-[var(--radius)] border bg-card p-5 pv-md:p-6" : "py-6 pv-md:py-8"}>
                 {flow === "showcase" && <img src={gallery[(i + 1) % gallery.length]} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-[4/3] w-full object-cover" />}
-                <Reveal delay={i * 80} from="up" className={flow === "showcase" ? "p-5 md:p-6" : ""}>
+                <Reveal delay={i * 80} from="up" className={flow === "showcase" ? "p-5 pv-md:p-6" : ""}>
                   <div className={flow === "menu" ? "grid grid-cols-[auto_minmax(0,1fr)] gap-x-5" : ""}>
                     <span className="pv-price font-display text-sm font-semibold text-primary">{String(i + 1).padStart(2, "0")}</span>
                     <div className={flow === "menu" ? "min-w-0" : "mt-4"}>
-                      <h3 className="font-display text-lg font-semibold tracking-tight md:text-2xl">{s}</h3>
+                      <h3 className="font-display text-lg font-semibold tracking-tight pv-md:text-2xl">{s}</h3>
                       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{serviceText(i)}</p>
                     </div>
                   </div>
@@ -790,11 +804,11 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
     </>),
     steps: (<>
       {ai?.steps && (
-        <section aria-label="Come funziona" className="mx-auto max-w-6xl px-5 pt-12 md:pt-20">
+        <section aria-label="Come funziona" className="mx-auto max-w-6xl px-5 pt-12 pv-md:pt-20">
           <Eyebrow>Come funziona</Eyebrow>
-          <ol className="mt-8 grid gap-px overflow-hidden rounded-[var(--radius)] border bg-border md:grid-cols-3">
+          <ol className="mt-8 grid gap-px overflow-hidden rounded-[var(--radius)] border bg-border pv-md:grid-cols-3">
             {ai.steps.map((s, i) => (
-              <li key={s.title} className="bg-card p-5 md:p-7">
+              <li key={s.title} className="bg-card p-5 pv-md:p-7">
                 <Reveal delay={i * 120} from="up">
                   <span className="font-display text-sm font-semibold text-primary">0{i + 1}</span>
                   <p className="mt-3 font-display text-xl font-semibold tracking-tight">{s.title}</p>
@@ -807,14 +821,14 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       )}
     </>),
     perks: (<>
-      <section aria-label="Punti di forza" className="mx-auto max-w-6xl px-5 pt-14 md:pt-24">
-        {plan?.titles?.perks && <Reveal className="mb-8 max-w-2xl"><Eyebrow>{ttl("perks", 0, "")}</Eyebrow><h2 className="mt-3 text-balance font-display text-3xl font-semibold tracking-tight md:text-5xl">{ttl("perks", 1, "")}</h2></Reveal>}
-        <ul className="grid grid-cols-1 gap-px overflow-hidden rounded-[var(--radius)] border bg-border sm:grid-cols-2 lg:grid-cols-4">
+      <section aria-label="Punti di forza" className="mx-auto max-w-6xl px-5 pt-14 pv-md:pt-24">
+        {plan?.titles?.perks && <Reveal className="mb-8 max-w-2xl"><Eyebrow>{ttl("perks", 0, "")}</Eyebrow><h2 className="mt-3 text-balance font-display text-3xl font-semibold tracking-tight pv-md:text-5xl">{ttl("perks", 1, "")}</h2></Reveal>}
+        <ul className="grid grid-cols-1 gap-px overflow-hidden rounded-[var(--radius)] border bg-border pv-sm:grid-cols-2 pv-lg:grid-cols-4">
           {perks.map((k, i) => (
-            <li key={k.title} className="bg-card p-5 md:p-7">
+            <li key={k.title} className="bg-card p-5 pv-md:p-7">
               <Reveal delay={i * 90} from="up">
                 <Check className="h-5 w-5 text-primary" />
-                <p className="mt-4 font-display text-base font-semibold tracking-tight md:text-lg">{k.title}</p>
+                <p className="mt-4 font-display text-base font-semibold tracking-tight pv-md:text-lg">{k.title}</p>
                 <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{k.text}</p>
               </Reveal>
             </li>
@@ -823,21 +837,21 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       </section>
     </>),
     menu: (<>
-      <section id="menu" className={`mx-auto px-5 py-14 md:py-24 ${design.id === "editorial" ? "pv-editorial-menu max-w-6xl" : "max-w-4xl"}`}>
-        <Reveal className="text-center"><Eyebrow>{extra.menuTitle}</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">Scopri {extra.menuTitle.toLowerCase()} di {data.n}</h2><p className="mt-2 text-xs text-muted-foreground">{ai ? "Prezzi indicativi: li confermiamo insieme." : "Esempio: il listino definitivo lo inseriamo insieme."}{plan?.menuNote ? ` ${plan.menuNote}` : ""}</p></Reveal>
+      <section id="menu" className={`mx-auto px-5 py-14 pv-md:py-24 ${design.id === "editorial" ? "pv-editorial-menu max-w-6xl" : "max-w-4xl"}`}>
+        <Reveal className="text-center"><Eyebrow>{extra.menuTitle}</Eyebrow><h2 className="mt-2 text-3xl font-bold pv-md:text-5xl">Scopri {extra.menuTitle.toLowerCase()} di {data.n}</h2><p className="mt-2 text-xs text-muted-foreground">{ai ? "Prezzi indicativi: li confermiamo insieme." : "Esempio: il listino definitivo lo inseriamo insieme."}{plan?.menuNote ? ` ${plan.menuNote}` : ""}</p></Reveal>
         <div className="mt-8 flex justify-center gap-2 overflow-x-auto">
           {tabs.map((t, i) => (
             <button key={t} onClick={() => setTab(i)}
-              className={`rounded-full border px-5 py-2 text-sm font-medium transition duration-300 ${tab === i ? "border-foreground bg-foreground text-background" : "bg-card hover:border-foreground/40"}`}>{t}</button>
+              className={`pv-menu-tab rounded-full border px-5 py-2 text-sm font-medium transition duration-300 ${tab === i ? "border-foreground bg-foreground text-background" : "bg-card hover:border-foreground/40"}`}>{t}</button>
           ))}
         </div>
         <div key={tab} className="mt-8 border-t">
           {(extra.menu[tabs[tab] ?? ""] ?? []).map((it, i) => (
             design.id === "editorial" ? (
-              <article key={it.name} className="pv-flip grid grid-cols-[5.5rem_1fr_auto] items-center gap-4 border-b py-5 sm:grid-cols-[8rem_1fr_auto] sm:gap-6" style={{ animationDelay: `${i * 90}ms` }}>
-                <img src={gallery[i % gallery.length]} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-square h-[5.5rem] w-[5.5rem] rounded-sm object-cover sm:h-32 sm:w-32" />
-                <div><p className="font-display text-lg font-semibold sm:text-xl">{it.name}</p><p className="mt-1 text-sm leading-relaxed text-muted-foreground">{it.desc}</p></div>
-                <span className="pv-price font-display text-base font-medium text-primary sm:text-lg">{it.price}</span>
+              <article key={it.name} className="pv-flip grid grid-cols-[5.5rem_1fr_auto] items-center gap-4 border-b py-5 pv-sm:grid-cols-[8rem_1fr_auto] pv-sm:gap-6" style={{ animationDelay: `${i * 90}ms` }}>
+                <img src={gallery[i % gallery.length]} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-square h-[5.5rem] w-[5.5rem] rounded-sm object-cover pv-sm:h-32 pv-sm:w-32" />
+                <div><p className="font-display text-lg font-semibold pv-sm:text-xl">{it.name}</p><p className="mt-1 text-sm leading-relaxed text-muted-foreground">{it.desc}</p></div>
+                <span className="pv-price font-display text-base font-medium text-primary pv-sm:text-lg">{it.price}</span>
               </article>
             ) : (
               <div key={it.name} className="pv-flip flex items-baseline justify-between gap-4 border-b py-4" style={{ animationDelay: `${i * 90}ms` }}>
@@ -850,15 +864,15 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       </section>
     </>),
     reviews: (<>
-      <section id="recensioni" className="bg-muted/50 px-5 py-16 md:py-28">
+      <section id="recensioni" className="bg-muted/50 px-5 py-16 pv-md:py-28">
         <div className="mx-auto max-w-6xl">
-          <Reveal><Eyebrow>{proof.some((r) => r.r) ? "Recensioni" : "Perché sceglierci"}</Eyebrow><h2 className="mt-3 max-w-2xl text-balance font-display text-3xl font-semibold tracking-tight md:text-5xl">Le ragioni per scegliere {data.n}</h2></Reveal>
-          <div className="mt-10 grid gap-3 md:grid-cols-3 md:gap-4">
+          <Reveal><Eyebrow>{proof.some((r) => r.r) ? "Recensioni" : "Perché sceglierci"}</Eyebrow><h2 className="mt-3 max-w-2xl text-balance font-display text-3xl font-semibold tracking-tight pv-md:text-5xl">Le ragioni per scegliere {data.n}</h2></Reveal>
+          <div className="mt-10 grid gap-3 pv-md:grid-cols-3 pv-md:gap-4">
             {proof.map((r, i) => (
-              <Reveal key={i} delay={i * 90} from="up" className={i === 0 ? "md:col-span-2" : ""}>
-                <figure className="h-full rounded-[var(--radius)] border bg-card p-6 md:p-8">
+              <Reveal key={i} delay={i * 90} from="up" className={i === 0 ? "pv-md:col-span-2" : ""}>
+                <figure className="h-full rounded-[var(--radius)] border bg-card p-6 pv-md:p-8">
                   {r.r ? <Stars r={r.r} /> : <Quote className="h-5 w-5 text-primary" />}
-                  <blockquote className={`mt-4 whitespace-pre-line text-muted-foreground ${i === 0 ? "text-base md:text-lg" : "text-sm"} line-clamp-6`}>{r.text}</blockquote>
+                  <blockquote className={`mt-4 whitespace-pre-line text-muted-foreground ${i === 0 ? "text-base pv-md:text-lg" : "text-sm"} line-clamp-6`}>{r.text}</blockquote>
                   <figcaption className="mt-4 font-display font-semibold">{r.title}</figcaption>
                 </figure>
               </Reveal>
@@ -868,15 +882,15 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       </section>
     </>),
     mosaic: (<>
-      <section aria-label="Galleria" id={galleryId === "mosaic" ? "studio" : undefined} className="scroll-mt-16 mx-auto max-w-6xl px-5 py-14 md:py-24">
-        <Reveal className="mb-10 text-center"><Eyebrow>{ttl("mosaic", 0, "Galleria")}</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">{ttl("mosaic", 1, "Uno sguardo da vicino")}</h2><p className="mt-2 text-sm text-muted-foreground">Tocca una foto per ingrandirla.</p></Reveal>
+      <section aria-label="Galleria" id={galleryId === "mosaic" ? "studio" : undefined} className="scroll-mt-16 mx-auto max-w-6xl px-5 py-14 pv-md:py-24">
+        <Reveal className="mb-10 text-center"><Eyebrow>{ttl("mosaic", 0, "Galleria")}</Eyebrow><h2 className="mt-2 text-3xl font-bold pv-md:text-5xl">{ttl("mosaic", 1, "Uno sguardo da vicino")}</h2><p className="mt-2 text-sm text-muted-foreground">Tocca una foto per ingrandirla.</p></Reveal>
         <Mosaic photos={gallery} name={data.n} />
       </section>
     </>),
     hours: (<>
       {data.h?.length ? (
-        <section className="mx-auto max-w-3xl px-5 py-14 md:py-24">
-          <Reveal className="text-center"><Eyebrow>Orari</Eyebrow><h2 className="mt-2 text-3xl font-bold md:text-5xl">Quando trovarci</h2></Reveal>
+        <section className="mx-auto max-w-3xl px-5 py-14 pv-md:py-24">
+          <Reveal className="text-center"><Eyebrow>Orari</Eyebrow><h2 className="mt-2 text-3xl font-bold pv-md:text-5xl">Quando trovarci</h2></Reveal>
           <div className="mt-10 border-t">
             {data.h.map((line, i) => {
               const isToday = !!today && line.toLowerCase().startsWith(today);
@@ -894,7 +908,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       ) : null}
     </>),
     faq: (<>
-      <section className="mx-auto max-w-3xl px-5 py-12 md:py-20">
+      <section className="mx-auto max-w-3xl px-5 py-12 pv-md:py-20">
         <Reveal className="text-center"><Eyebrow>Domande frequenti</Eyebrow><h2 className="mt-2 text-3xl font-bold">Hai qualche dubbio?</h2></Reveal>
         <div className="mt-8 border-t">
           {faqs.map(([q, a], i) => (
@@ -909,11 +923,11 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       </section>
     </>),
     contacts: (<>
-      <section id="contatti" className="bg-muted/40 px-5 py-14 md:py-24">
-        <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-2">
+      <section id="contatti" className="bg-muted/40 px-5 py-14 pv-md:py-24">
+        <div className="mx-auto grid max-w-6xl gap-8 pv-md:grid-cols-2">
           <Reveal from="left">
             <Eyebrow>{ttl("contacts", 0, "Contatti")}</Eyebrow>
-            <h2 className="mt-2 text-3xl font-bold md:text-5xl">{ttl("contacts", 1, `${sector.callFirst ? "Chiama" : "Vieni da"} {n}`)}</h2>
+            <h2 className="mt-2 text-3xl font-bold pv-md:text-5xl">{ttl("contacts", 1, `${sector.callFirst ? "Chiama" : "Vieni da"} {n}`)}</h2>
             <div className="mt-6 grid gap-4">
               <p className="flex items-start gap-3"><MapPin className="mt-0.5 h-5 w-5 shrink-0 text-primary" />{data.a}</p>
               {tel && <a href={`tel:${tel}`} className="flex items-center gap-3 hover:text-primary"><Phone className="h-5 w-5 text-primary" />{data.p}</a>}
@@ -944,9 +958,18 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
     </>),
   };
 
+  // Mobile-first default avoids a desktop flash on phones; layout effect measures before paint.
+  const width = rootWidth || 390;
+  const responsiveClasses = [
+    width >= 640 ? "pv-sm-up" : "",
+    width >= 768 ? "pv-md-up" : "",
+    width >= 1024 ? "pv-lg-up" : "",
+    width < 768 ? "pv-mobile" : "",
+  ].filter(Boolean).join(" ");
+
   return (
     <PreviewScrollContainer.Provider value={embedded ? scrollContainer : undefined}>
-    <div ref={(node) => { if (embedded) scrollContainer.current = node?.parentElement ?? null; }} className={`pv-glass-bg pv-design-${design.id} pv-font-${design.font} pv-smooth overflow-x-clip bg-background pb-24 text-foreground md:pb-0 ${embedded ? "studio-preview relative h-full" : "min-h-screen"}`} style={design.palette as CSSProperties}
+    <div ref={(node) => { rootRef.current = node; if (embedded) scrollContainer.current = node?.parentElement ?? null; }} className={`pv-glass-bg pv-design-${design.id} pv-font-${design.font} pv-smooth overflow-x-clip bg-background pb-24 text-foreground pv-md:pb-0 ${responsiveClasses} ${embedded ? "studio-preview relative h-full" : "min-h-screen"}`} style={design.palette as CSSProperties}
 >
       <div aria-hidden className="pointer-events-none fixed inset-0 z-0"><FloatingField theme={theme} p={pageProgress} tone="text-primary/10" glow={false} /></div>
       <motion.div className="fixed inset-x-0 top-0 z-30 h-1 origin-left bg-gradient-to-r from-primary to-accent" style={{ scaleX: pageProgress }} />
@@ -958,8 +981,8 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
           </button>
           <div className="flex shrink-0 items-center gap-2">
             {design.id !== "editorial" && <Button size="sm" className="pv-pulse" onClick={book}><CalendarDays />Prenota</Button>}
-            {design.id !== "editorial" && tel && <Button asChild size="sm" variant="secondary" className="hidden sm:inline-flex"><a href={`tel:${tel}`}><Phone />Chiama</a></Button>}
-            <button aria-label="Apri menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)} className="grid h-10 w-10 place-items-center rounded-full border bg-card/80 text-card-foreground transition hover:border-primary hover:text-primary"><Menu className="h-5 w-5" /></button>
+            {design.id !== "editorial" && tel && <Button asChild size="sm" variant="secondary" className="hidden pv-sm:inline-flex"><a href={`tel:${tel}`}><Phone />Chiama</a></Button>}
+            <button aria-label="Apri menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)} className="pv-nav-icon grid h-10 w-10 place-items-center rounded-full border bg-card/80 text-card-foreground transition hover:border-primary hover:text-primary"><Menu className="h-5 w-5" /></button>
           </div>
         </div>
       </header>
@@ -967,8 +990,8 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       {/* MENU A TRE LINEE */}
       <div role="dialog" aria-label="Menu" aria-hidden={!menuOpen} className={`fixed inset-0 z-[55] transition-[visibility] duration-500 ${menuOpen ? "visible" : "invisible"}`}>
         <div onClick={() => setMenuOpen(false)} className={`absolute inset-0 bg-preview-shade/50 transition-opacity duration-500 ${menuOpen ? "opacity-100" : "opacity-0"}`} />
-        <nav className={`absolute inset-y-0 right-0 flex w-[min(24rem,88vw)] flex-col bg-background p-6 shadow-glow transition-transform duration-500 ease-[cubic-bezier(.77,0,.18,1)] ${menuOpen ? "translate-x-0" : "translate-x-full"}`}>
-          <div className="flex items-center justify-between"><span className="truncate font-display text-lg font-bold">{data.n}</span><button aria-label="Chiudi menu" onClick={() => setMenuOpen(false)} className="grid h-10 w-10 place-items-center rounded-full border"><X className="h-5 w-5" /></button></div>
+        <nav className={`absolute inset-y-0 right-0 flex w-[min(24rem,88cqw)] flex-col bg-background p-6 shadow-glow transition-transform duration-500 ease-[cubic-bezier(.77,0,.18,1)] ${menuOpen ? "translate-x-0" : "translate-x-full"}`}>
+          <div className="flex items-center justify-between"><span className="truncate font-display text-lg font-bold">{data.n}</span><button aria-label="Chiudi menu" onClick={() => setMenuOpen(false)} className="pv-nav-icon grid h-10 w-10 place-items-center rounded-full border"><X className="h-5 w-5" /></button></div>
           <ul className="mt-8 grid gap-1">
             {links.map(([l, fn], i) => (
               <li key={l} className={`transition-all duration-500 ${menuOpen ? "translate-x-0 opacity-100" : "translate-x-8 opacity-0"}`} style={{ transitionDelay: menuOpen ? `${120 + i * 50}ms` : "0ms" }}>
@@ -994,15 +1017,15 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
           <section className="relative isolate flex min-h-[70vh] items-end overflow-hidden px-5 pb-16 pt-32 text-preview-hero">
             <img src={gallery[1 % gallery.length]} alt="" referrerPolicy="no-referrer" className="pv-kenburns absolute inset-0 -z-10 h-full w-full object-cover" />
             <div className="pv-media-overlay absolute inset-0 -z-10" />
-            <div className="pv-media-copy mx-auto w-full max-w-5xl"><Eyebrow>La nostra storia</Eyebrow><h1 className="mt-3 font-display text-5xl font-bold md:text-7xl"><SplitTitle text={data.n} /></h1><p className="mt-4 max-w-xl text-lg opacity-90">{data.s ?? extra.story}</p></div>
+            <div className="pv-media-copy mx-auto w-full max-w-5xl"><Eyebrow>La nostra storia</Eyebrow><h1 className="pv-hero-split-title mt-3 font-display text-5xl font-bold pv-md:text-7xl"><SplitTitle text={data.n} /></h1><p className="mt-4 max-w-xl text-lg opacity-90">{data.s ?? extra.story}</p></div>
           </section>
-          <section className="mx-auto max-w-4xl px-5 py-14 md:py-24">
+          <section className="mx-auto max-w-4xl px-5 py-14 pv-md:py-24">
             <div className="relative border-l-2 border-primary/30 pl-8">
               {story.map(([title, text], i) => (
                 <Reveal key={title} from={i % 2 ? "right" : "left"} delay={i * 100} className="relative mb-14">
                   <span className="absolute -left-[41px] top-1 grid h-5 w-5 place-items-center rounded-full bg-primary shadow-glow"><span className="h-2 w-2 rounded-full bg-primary-foreground" /></span>
                   <p className="text-xs font-semibold uppercase tracking-widest text-primary">Capitolo {i + 1}</p>
-                  <h3 className="mt-1 font-display text-2xl font-bold md:text-3xl">{title}</h3>
+                  <h3 className="mt-1 font-display text-2xl font-bold pv-md:text-3xl">{title}</h3>
                   <p className="mt-2 text-muted-foreground">{text.replace("{city}", data.t || "città")}</p>
                   {gallery[i + 2] && <Tilt max={8} className="mt-5 overflow-hidden rounded-2xl shadow-card"><img src={gallery[i + 2]} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-56 w-full object-cover" /></Tilt>}
                 </Reveal>
@@ -1017,14 +1040,14 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
           <section className="pv-media-copy relative isolate overflow-hidden px-5 pb-16 pt-32 text-center text-preview-hero">
             <img src={gallery[2 % gallery.length]} alt="" referrerPolicy="no-referrer" className="pv-kenburns absolute inset-0 -z-10 h-full w-full object-cover" />
             <div className="pv-media-overlay absolute inset-0 -z-10" />
-            <Eyebrow>{extra.menuTitle}</Eyebrow><h1 className="mt-3 font-display text-5xl font-bold md:text-7xl"><SplitTitle text={extra.menuTitle} /></h1>
-            <div className="mt-8 flex flex-wrap justify-center gap-2">{tabs.map((t) => <a key={t} href={`#m-${t}`} className="rounded-full border border-border bg-card/80 px-4 py-1.5 text-sm text-card-foreground transition hover:bg-muted hover:text-foreground">{t}</a>)}</div>
+            <Eyebrow>{extra.menuTitle}</Eyebrow><h1 className="pv-hero-split-title mt-3 font-display text-5xl font-bold pv-md:text-7xl"><SplitTitle text={extra.menuTitle} /></h1>
+            <div className="mt-8 flex flex-wrap justify-center gap-2">{tabs.map((t) => <a key={t} href={`#m-${t}`} className="pv-menu-tab flex items-center rounded-full border border-border bg-card/80 px-4 py-1.5 text-sm text-card-foreground transition hover:bg-muted hover:text-foreground">{t}</a>)}</div>
           </section>
-          <div className="mx-auto max-w-4xl px-5 py-12 md:py-20">
+          <div className="mx-auto max-w-4xl px-5 py-12 pv-md:py-20">
             {tabs.map((t, ti) => (
               <section key={t} id={`m-${t}`} className="mb-16 scroll-mt-24">
                 <Reveal from="left"><h2 className="flex items-center gap-4 font-display text-3xl font-bold">{t}<span className="h-px flex-1 bg-gradient-to-r from-primary to-transparent" /></h2></Reveal>
-                <div className="mt-6 grid gap-4 md:grid-cols-2">
+                <div className="mt-6 grid gap-4 pv-md:grid-cols-2">
                   {(extra.menu[t] ?? []).map((it, i) => (
                     <Reveal key={it.name} from="zoom" delay={i * 110}>
                       <Tilt max={10}><div className="group flex h-full gap-4 overflow-hidden rounded-2xl border bg-card p-3 shadow-card">
@@ -1043,26 +1066,26 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       {/* HERO: video a schermo intero con zoom e dissolvenza allo scroll */}
       {design.hero === "editorial" ? (
         <EditorialHero name={data.n} label={`${data.c} · ${data.t}`} video={heroVideo} poster={heroPoster} embedded={embedded}>
-          <p className="pv-drop max-w-xl text-base text-white/90 md:text-xl">{heroText}</p>
+          <p className="pv-drop max-w-xl text-base text-white/90 pv-md:text-xl">{heroText}</p>
           {heroBadges}{heroActions}
         </EditorialHero>
       ) : design.hero === "poster" ? (
         <PillHero name={data.n} video={heroVideo} poster={heroPoster} embedded={embedded}>
           <span className="pv-drop block w-fit rounded-full border bg-card px-3 py-1 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">{data.c} · {data.t}</span>
-          <p className="pv-drop mt-4 max-w-xl text-base text-white/90 md:text-xl">{heroText}</p>
+          <p className="pv-drop mt-4 max-w-xl text-base text-white/90 pv-md:text-xl">{heroText}</p>
           {heroBadges}{heroActions}
         </PillHero>
       ) : design.hero === "split" ? (
         <SplitHero name={data.n} label={`${data.c} · ${data.t}`} video={heroVideo} poster={heroPoster} embedded={embedded}>
-          <p className="pv-drop max-w-xl text-base text-white/90 md:text-xl">{heroText}</p>
+          <p className="pv-drop max-w-xl text-base text-white/90 pv-md:text-xl">{heroText}</p>
           {heroBadges}{heroActions}
         </SplitHero>
       ) : (
       <VideoHero video={heroVideo} poster={heroPoster} embedded={embedded}>
-        <div className="pv-media-copy pv-glass-panel w-fit max-w-4xl rounded-[2rem] border border-preview-hero/20 bg-preview-hero/5 p-6 backdrop-blur-md md:p-10">
+        <div className="pv-media-copy pv-glass-panel w-fit max-w-4xl rounded-[2rem] border border-preview-hero/20 bg-preview-hero/5 p-6 backdrop-blur-md pv-md:p-10">
           <span className="pv-drop block w-fit rounded-full border bg-card/80 px-3 py-1 text-xs font-medium uppercase tracking-[0.2em] text-card-foreground">{data.c} · {data.t}</span>
-          <h1 className="mt-4 max-w-4xl font-display text-[2.6rem] font-bold leading-[0.95] tracking-tight sm:text-6xl md:text-8xl"><SplitTitle text={data.n} /></h1>
-          <p className="pv-drop mt-4 max-w-xl text-base text-preview-hero/95 md:text-xl">{heroText}</p>
+          <h1 className="pv-hero-split-title mt-4 max-w-4xl font-display text-[2.6rem] font-bold leading-[0.95] tracking-tight pv-sm:text-6xl pv-md:text-8xl"><SplitTitle text={data.n} /></h1>
+          <p className="pv-drop mt-4 max-w-xl text-base text-preview-hero/95 pv-md:text-xl">{heroText}</p>
           {heroBadges}{heroActions}
           {!embedded && <button onClick={() => jump("storia")} className="mt-10 block animate-bounce text-preview-hero/80" aria-label="Scorri"><ChevronDown className="h-7 w-7" /></button>}
         </div>
@@ -1075,31 +1098,31 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       {/* BARRA RAPIDA */}
       <nav aria-label="Azioni rapide" className="border-b bg-card">
         <div className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 py-3 text-sm [scrollbar-width:none]">
-          <button onClick={() => { const el = document.getElementById("menu"); if (el) el.scrollIntoView(); else go("menu"); }} className="shrink-0 rounded-full border bg-card px-4 py-2 font-medium transition hover:border-primary hover:text-primary">{extra.menuTitle}</button>
-          {tel && <a href={`tel:${tel}`} className="flex shrink-0 items-center gap-1.5 rounded-full border bg-card px-4 py-2 font-medium transition hover:border-primary hover:text-primary"><Phone className="h-4 w-4" />Chiama</a>}
-          <a href={directions} target="_blank" rel="noreferrer" className="flex shrink-0 items-center gap-1.5 rounded-full border bg-card px-4 py-2 font-medium transition hover:border-primary hover:text-primary"><Navigation className="h-4 w-4" />Indicazioni</a>
-          <button onClick={() => document.getElementById("contatti")?.scrollIntoView()} className="flex shrink-0 items-center gap-1.5 rounded-full border bg-card px-4 py-2 font-medium transition hover:border-primary hover:text-primary"><Clock className="h-4 w-4" />Orari e contatti</button>
+          <button onClick={() => { const el = document.getElementById("menu"); if (el) el.scrollIntoView(); else go("menu"); }} className="pv-quick-action shrink-0 rounded-full border bg-card px-4 py-2 font-medium transition hover:border-primary hover:text-primary">{extra.menuTitle}</button>
+          {tel && <a href={`tel:${tel}`} className="pv-quick-action flex shrink-0 items-center gap-1.5 rounded-full border bg-card px-4 py-2 font-medium transition hover:border-primary hover:text-primary"><Phone className="h-4 w-4" />Chiama</a>}
+          <a href={directions} target="_blank" rel="noreferrer" className="pv-quick-action flex shrink-0 items-center gap-1.5 rounded-full border bg-card px-4 py-2 font-medium transition hover:border-primary hover:text-primary"><Navigation className="h-4 w-4" />Indicazioni</a>
+          <button onClick={() => document.getElementById("contatti")?.scrollIntoView()} className="pv-quick-action flex shrink-0 items-center gap-1.5 rounded-full border bg-card px-4 py-2 font-medium transition hover:border-primary hover:text-primary"><Clock className="h-4 w-4" />Orari e contatti</button>
         </div>
       </nav>
 
       {/* TRUST BAR */}
       <section aria-label="In sintesi" className="border-b bg-card">
-        <dl className="mx-auto grid max-w-6xl grid-cols-2 gap-px bg-border md:grid-cols-4">
+        <dl className="mx-auto grid max-w-6xl grid-cols-2 gap-px bg-border pv-md:grid-cols-4">
           {[
             [data.v > 0 ? `${data.r.toFixed(1)} / 5` : "Nuovo online", data.v > 0 ? `${data.v} recensioni pubbliche` : "Voto non ancora disponibile"],
             [data.c, `a ${town}`],
             [todayLine ? "Orari pubblicati" : "Su appuntamento", todayLine ?? "Chiama per conferma"],
             [tel ? "Risposta diretta" : "Scrivici", data.p ?? "Dal modulo contatti"],
           ].map(([k, v]) => (
-            <div key={k} className="bg-card px-5 py-6 md:px-8 md:py-8"><dt className="font-display text-lg font-semibold tracking-tight md:text-xl">{k}</dt><dd className="pv-price mt-1 truncate text-sm text-muted-foreground">{v}</dd></div>
+            <div key={k} className="bg-card px-5 py-6 pv-md:px-8 pv-md:py-8"><dt className="font-display text-lg font-semibold tracking-tight pv-md:text-xl">{k}</dt><dd className="pv-price mt-1 truncate text-sm text-muted-foreground">{v}</dd></div>
           ))}
         </dl>
       </section>
 
       {sector.callFirst && tel && (
         <section aria-label="Chiamata rapida" className="border-b bg-primary text-primary-foreground">
-          <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-5 sm:flex-row sm:items-center sm:justify-between">
-            <p className="font-display text-lg font-semibold tracking-tight md:text-xl">Hai un guasto adesso? Chiamaci e spiegaci il problema.</p>
+          <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-5 pv-sm:flex-row pv-sm:items-center pv-sm:justify-between">
+            <p className="font-display text-lg font-semibold tracking-tight pv-md:text-xl">Hai un guasto adesso? Chiamaci e spiegaci il problema.</p>
             <Button asChild size="lg" variant="secondary" className="shrink-0"><a href={`tel:${tel}`}><Phone />{data.p}</a></Button>
           </div>
         </section>
@@ -1111,11 +1134,11 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       </div>)}
 
       {/* CTA */}
-      <section className="px-5 py-16 md:py-24">
-        <Reveal className="mx-auto grid max-w-6xl items-center gap-8 overflow-hidden rounded-[calc(var(--radius)*1.5)] border bg-card p-6 md:grid-cols-[1.2fr_1fr] md:p-12">
+      <section className="px-5 py-16 pv-md:py-24">
+        <Reveal className="mx-auto grid max-w-6xl items-center gap-8 overflow-hidden rounded-[calc(var(--radius)*1.5)] border bg-card p-6 pv-md:grid-cols-[1.2fr_1fr] pv-md:p-12">
           <div>
             <Eyebrow>{data.n}</Eyebrow>
-            <h2 className="mt-3 text-balance font-display text-3xl font-semibold tracking-tight md:text-5xl">{copy.cta}</h2>
+            <h2 className="mt-3 text-balance font-display text-3xl font-semibold tracking-tight pv-md:text-5xl">{copy.cta}</h2>
             <div className="mt-8 flex flex-wrap gap-3">
               {wa && <Button asChild size="lg" variant="whatsapp"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle />Scrivici su WhatsApp</a></Button>}
               {tel && <Button asChild size="lg" variant="outline"><a href={`tel:${tel}`}><Phone />Chiama ora</a></Button>}
@@ -1158,9 +1181,9 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       )}
 
       {/* CHAT IA (Typebot) */}
-      <div className="fixed bottom-[5.5rem] right-3 z-40 flex flex-col items-end gap-3 md:bottom-6 md:right-6">
+      <div className="pv-chat-launcher fixed bottom-[5.5rem] right-3 z-40 flex flex-col items-end gap-3 pv-md:bottom-6 pv-md:right-6">
         {chatOpen && (
-          <div role="dialog" aria-label="Assistente" className="pv-glass flex h-[28rem] w-[min(22rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-3xl">
+          <div role="dialog" aria-label="Assistente" className="pv-glass pv-chat-panel flex h-[28rem] w-[min(22rem,calc(100cqw_-_1.5rem))] flex-col overflow-hidden rounded-3xl">
             <div className="flex items-center justify-between bg-primary px-4 py-3 text-primary-foreground"><span className="flex items-center gap-2 text-sm font-semibold"><Bot className="h-4 w-4" />Assistente di {data.n}</span><button aria-label="Chiudi chat" onClick={() => setChatOpen(false)}><X className="h-4 w-4" /></button></div>
             {bot ? <iframe title="Chat" src={bot} className="flex-1 border-0 bg-background" /> : (<>
               <div className="flex-1 space-y-2 overflow-y-auto p-3 text-sm">
@@ -1174,13 +1197,13 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
             </>)}
           </div>
         )}
-        <button aria-label="Apri chat" onClick={() => setChatOpen((o) => !o)} className="pv-pulse grid h-12 w-12 place-items-center md:h-14 md:w-14 rounded-full bg-primary text-primary-foreground shadow-glow transition hover:scale-110">
+        <button aria-label="Apri chat" onClick={() => setChatOpen((o) => !o)} className="pv-pulse grid h-12 w-12 place-items-center pv-md:h-14 pv-md:w-14 rounded-full bg-primary text-primary-foreground shadow-glow transition hover:scale-110">
           {chatOpen ? <X className="h-6 w-6" /> : <Bot className="h-6 w-6" />}
         </button>
       </div>
 
       {/* STICKY MOBILE */}
-      <div className={`fixed inset-x-0 bottom-0 z-20 grid grid-cols-2 gap-2 border-t bg-background/95 p-3 backdrop-blur md:hidden ${design.id === "editorial" ? "pv-editorial-actions" : ""}`}>
+      <div className={`pv-sticky-actions fixed inset-x-0 bottom-0 z-20 grid grid-cols-2 gap-2 border-t bg-background/95 p-3 backdrop-blur pv-md:hidden ${design.id === "editorial" ? "pv-editorial-actions" : ""}`}>
         {design.id === "editorial" ? (
           <>
             <Button variant="outline" onClick={() => page === "home" ? jump("menu") : go("menu")}><UtensilsCrossed />{extra.menuTitle}</Button>

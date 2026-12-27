@@ -67,7 +67,7 @@ async function checkPreviewLayout(url: string): Promise<LayoutCheck> {
     }
     for (const width of [390, 1280]) {
       frame.style.width = `${width}px`;
-      await delay(150);
+      await delay(200);
       const root = doc.documentElement;
       if (
         root.scrollWidth > frame.clientWidth + 2 ||
@@ -75,6 +75,9 @@ async function checkPreviewLayout(url: string): Promise<LayoutCheck> {
       ) {
         return { ok: false, reason: `elementi oltre il bordo a ${width}px` };
       }
+      const isMobileLayout = doc.querySelector(".pv-glass-bg")?.classList.contains("pv-mobile");
+      if (width === 390 && !isMobileLayout) return { ok: false, reason: "layout telefono non attivo a 390px" };
+      if (width === 1280 && isMobileLayout) return { ok: false, reason: "layout desktop non attivo a 1280px" };
     }
     const leftover = previewTextProblem(doc.body.innerText ?? "");
     if (leftover) return { ok: false, reason: leftover };

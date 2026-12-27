@@ -82,7 +82,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: "LeadHunter — Trova attività senza sito web" },
       { name: "description", content: "Lead generation B2B locale con CRM integrato per chi vende siti web." },
       { property: "og:type", content: "website" },
@@ -121,13 +121,14 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const isPreview = useRouterState({ select: (s) => s.location.pathname.startsWith("/anteprima") || s.location.pathname.startsWith("/p/") });
 
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
       <PrivateGate>
       <HeaderUnlessPreview />
-      <main className="pb-20 md:pb-0">
+      <main className={isPreview ? undefined : "pb-20 md:pb-0"}>
         <Outlet />
       </main>
       </PrivateGate>
