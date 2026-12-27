@@ -22,7 +22,7 @@ export function StudioChat({ lead, content, custom, onApply, canUndo, onUndo }: 
   lead: CrmLead;
   content: AiContent;
   custom: PreviewCustomization;
-  onApply: (edit: StudioEdit) => void;
+  onApply: (edit: StudioEdit, attachments: string[]) => void;
   canUndo: boolean;
   onUndo: () => void;
 }) {
@@ -49,7 +49,7 @@ export function StudioChat({ lead, content, custom, onApply, canUndo, onUndo }: 
         setMessages((current) => [...current, { role: "error", text: result.error ?? "Modifica non riuscita. Riprova." }]);
         return;
       }
-      onApply(result.edit);
+      onApply(result.edit, []);
       setDraft("");
       setMessages((current) => [...current, { role: "assistant", text: result.edit.summary }]);
     },
