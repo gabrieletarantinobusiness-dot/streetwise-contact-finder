@@ -139,235 +139,285 @@ export function AgentRunButton({
     [crmLeads],
   );
 
-  const findLeads = async () => {
-    if (!user || run || disabled || !province.trim()) return;
+  const guard = async (work: () => Promise<void>, failure: string) => {
+    if (!user || run || disabled) return;
     cancelled.current = false;
-    let failedReads = 0;
-    let all: Lead[] = [];
     try {
       onBusyChange(true);
-      setRun({ task: "find", phase: "Cerco attività", done: 0, total: 0 });
-      const rawProvince = province.trim();
-      const targetName = normalizeProvinceName(rawProvince) || rawProvince;
-      let towns: string[] = [];
-      let fallbackSingleCity = false;
-      try {
-        towns = await listTowns({ data: { province: targetName } });
-      } catch (err) {
-        console.warn("listProvinceTowns failed, falling back to direct city search", err);
-      }
-      if (!towns.length) {
-        fallbackSingleCity = true;
-        towns = [targetName];
-        toast.info(
-          `Elenco comuni non disponibile ora: cerco direttamente a ${targetName} (raggio 15 km).`,
-        );
-      }
-      let firstCenter: { lat: number; lng: number } | null = null;
-      let lastError = "";
-      setRun({ task: "find", phase: "Cerco attività", done: 0, total: towns.length });
-      for (let i = 0; i < towns.length; i++) {
-        if (cancelled.current) break;
-        const town = towns[i]!;
-        setRun({ task: "find", phase: `Cerco a ${town}`, done: i, total: towns.length });
-        const osmQuery = fallbackSingleCity ? targetName : `${town}, ${targetName}`;
-        const osmRadius: 5 | 15 = fallbackSingleCity ? 15 : 5;
-        const [pg, osm] = await Promise.allSettled([
-          findDirectory({ data: { query: town, categories, maxPages: fallbackSingleCity ? 2 : 1 } }),
-          findPlaces({ data: { query: osmQuery, radius: osmRadius, categories } }),
-        ]);
-        for (const result of [pg, osm]) {
-          if (result.status === "rejected") {
-            failedReads++;
-            lastError =
-              result.reason instanceof Error ? result.reason.message : "Errore durante la ricerca";
-            continue;
-          }
-          if (!firstCenter && (result.value.center.lat !== 0 || result.value.center.lng !== 0)) {
-            firstCenter = result.value.center;
-          }
-          all = mergeLeads(all, result.value.leads);
-        }
-        if (all.length) {
-          onLeadsFound?.(
-            all,
-            firstCenter ?? { lat: 41.9028, lng: 12.4964 },
-            fallbackSingleCity ? targetName : `Provincia di ${targetName}`,
-          );
-        }
-        const freshNoSite = all.filter((lead) => !lead.website && !crm.isSaved(lead.id));
-        if (freshNoSite.length >= BATCH_SIZE) break;
-      }
-      if (cancelled.current) {
-        toast.info("Ricerca leads fermata. I risultati trovati restano visibili.");
-        return;
-      }
-      if (!all.length && failedReads > 0) {
-        toast.error(
-          lastError || "Nessuna fonte gratuita ha risposto. Riprova tra poco o scegli una categoria.",
-        );
-        return;
-      }
-      const batch = all
-        .filter((lead) => !lead.website && !crm.isSaved(lead.id))
-        .sort((a, b) => leadScore(b) - leadScore(a))
-        .slice(0, BATCH_SIZE);
-      if (!batch.length) {
-        toast.info("Non ho trovato nuovi lead senza sito indicato in questa scansione.");
-        return;
-      }
-
-      let foundEmails = 0;
-      for (let i = 0; i < batch.length; i++) {
-        if (cancelled.current) break;
-        let lead = batch[i]!;
-        setRun({ task: "find", phase: `Salvo e cerco email: ${lead.name}`, done: i, total: batch.length });
-        crm.add(lead);
-        await flushCrmLead(lead.id);
-        if (!lead.emails?.length) {
-          const lookup = await discoverLeadEmailAutomatically(lead, findFree);
-          if (lookup.patch) {
-            lead = { ...lead, ...lookup.patch };
-            if (lookup.patch.emails?.length) foundEmails += lookup.patch.emails.length;
-            await flushCrmLead(lead.id);
-          }
-        } else {
-          foundEmails += lead.emails.length;
-        }
-      }
-      toast.success(
-        `${batch.length} nuovi lead salvati nel CRM${foundEmails ? ` · ${foundEmails} email trovate` : ""}${failedReads ? ` · ${failedReads} letture non riuscite` : ""}. Ora puoi premere «Correggi le anteprime».`,
-      );
+      await work();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Ricerca leads non riuscita.");
+      toast.error(error instanceof Error ? error.message : failure);
     } finally {
       setRun(null);
       onBusyChange(false);
     }
   };
 
-  const fixPreviews = async () => {
-    if (!user || run || disabled) return;
-    const batch = pendingPreviews.slice(0, BATCH_SIZE);
-    if (!batch.length) {
-      toast.info("Tutte le anteprime dei lead nel CRM risultano già controllate.");
-      return;
+  const findStep = async (): Promise<Lead[]> => {
+    let failedReads = 0;
+    let all: Lead[] = [];
+    setRun({ task: "find", phase: "Cerco attività", done: 0, total: 0 });
+    const rawProvince = province.trim();
+    const targetName = normalizeProvinceName(rawProvince) || rawProvince;
+    let towns: string[] = [];
+    let fallbackSingleCity = false;
+    try {
+      towns = await listTowns({ data: { province: targetName } });
+    } catch (err) {
+      console.warn("listProvinceTowns failed, falling back to direct city search", err);
     }
-    cancelled.current = false;
+    if (!towns.length) {
+      fallbackSingleCity = true;
+      towns = [targetName];
+      toast.info(
+        `Elenco comuni non disponibile ora: cerco direttamente a ${targetName} (raggio 15 km).`,
+      );
+    }
+    let firstCenter: { lat: number; lng: number } | null = null;
+    let lastError = "";
+    setRun({ task: "find", phase: "Cerco attività", done: 0, total: towns.length });
+    for (let i = 0; i < towns.length; i++) {
+      if (cancelled.current) break;
+      const town = towns[i]!;
+      setRun({ task: "find", phase: `Cerco a ${town}`, done: i, total: towns.length });
+      const osmQuery = fallbackSingleCity ? targetName : `${town}, ${targetName}`;
+      const osmRadius: 5 | 15 = fallbackSingleCity ? 15 : 5;
+      const [pg, osm] = await Promise.allSettled([
+        findDirectory({ data: { query: town, categories, maxPages: fallbackSingleCity ? 2 : 1 } }),
+        findPlaces({ data: { query: osmQuery, radius: osmRadius, categories } }),
+      ]);
+      for (const result of [pg, osm]) {
+        if (result.status === "rejected") {
+          failedReads++;
+          lastError =
+            result.reason instanceof Error ? result.reason.message : "Errore durante la ricerca";
+          continue;
+        }
+        if (!firstCenter && (result.value.center.lat !== 0 || result.value.center.lng !== 0)) {
+          firstCenter = result.value.center;
+        }
+        all = mergeLeads(all, result.value.leads);
+      }
+      if (all.length) {
+        onLeadsFound?.(
+          all,
+          firstCenter ?? { lat: 41.9028, lng: 12.4964 },
+          fallbackSingleCity ? targetName : `Provincia di ${targetName}`,
+        );
+      }
+      const freshNoSite = all.filter((lead) => !lead.website && !crm.isSaved(lead.id));
+      if (freshNoSite.length >= BATCH_SIZE) break;
+    }
+    if (cancelled.current) {
+      toast.info("Ricerca leads fermata. I risultati trovati restano visibili.");
+      return [];
+    }
+    if (!all.length && failedReads > 0) {
+      toast.error(
+        lastError || "Nessuna fonte gratuita ha risposto. Riprova tra poco o scegli una categoria.",
+      );
+      return [];
+    }
+    const batch = all
+      .filter((lead) => !lead.website && !crm.isSaved(lead.id))
+      .sort((a, b) => leadScore(b) - leadScore(a))
+      .slice(0, BATCH_SIZE);
+    if (!batch.length) {
+      toast.info("Non ho trovato nuovi lead senza sito indicato in questa scansione.");
+      return [];
+    }
+
+    const saved: Lead[] = [];
+    let foundEmails = 0;
+    for (let i = 0; i < batch.length; i++) {
+      if (cancelled.current) break;
+      let lead = batch[i]!;
+      setRun({ task: "find", phase: `Salvo e cerco email: ${lead.name}`, done: i, total: batch.length });
+      crm.add(lead);
+      await flushCrmLead(lead.id);
+      if (!lead.emails?.length) {
+        const lookup = await discoverLeadEmailAutomatically(lead, findFree);
+        if (lookup.patch) {
+          lead = { ...lead, ...lookup.patch };
+          if (lookup.patch.emails?.length) foundEmails += lookup.patch.emails.length;
+          await flushCrmLead(lead.id);
+        }
+      } else {
+        foundEmails += lead.emails.length;
+      }
+      saved.push(lead);
+    }
+    if (cancelled.current) {
+      toast.info("Fermato. I lead già salvati restano nel CRM.");
+      return [];
+    }
+    toast.success(
+      `${saved.length} nuovi lead salvati nel CRM${foundEmails ? ` · ${foundEmails} email trovate` : ""}${failedReads ? ` · ${failedReads} letture non riuscite` : ""}. Ora controllo le anteprime.`,
+    );
+    return saved;
+  };
+
+  const previewStep = async (batch: Lead[]): Promise<Lead[]> => {
+    if (!user) return [];
+    const checked: Lead[] = [];
     let passed = 0;
     let fixedCopies = 0;
     let repairedLayouts = 0;
     let copyFallbacks = 0;
     let copyIssues = 0;
     let layoutIssues = 0;
-    try {
-      onBusyChange(true);
-      for (let i = 0; i < batch.length; i++) {
-        if (cancelled.current) break;
-        let lead: Lead = batch[i]!;
-        setRun({ task: "previews", phase: `Genero testi: ${lead.name}`, done: i, total: batch.length });
+    for (let i = 0; i < batch.length; i++) {
+      if (cancelled.current) break;
+      let lead: Lead = batch[i]!;
+      setRun({ task: "previews", phase: `Genero testi: ${lead.name}`, done: i, total: batch.length });
 
-        if (!aiContentSchema.safeParse(lead.aiContent).success) {
-          const ai = await writeContent({
-            data: {
-              name: lead.name,
-              category: lead.category,
-              city: (lead.city || "").split(",")[0] || lead.city,
-              ...(lead.address ? { address: lead.address } : {}),
-            },
-          });
-          if (ai.content && aiContentSchema.safeParse(ai.content).success) {
-            lead = { ...lead, aiContent: ai.content };
-            crm.update(lead.id, { aiContent: ai.content });
-          } else if (ai.error) {
-            copyFallbacks++;
-          }
+      if (!aiContentSchema.safeParse(lead.aiContent).success) {
+        const ai = await writeContent({
+          data: {
+            name: lead.name,
+            category: lead.category,
+            city: (lead.city || "").split(",")[0] || lead.city,
+            ...(lead.address ? { address: lead.address } : {}),
+          },
+        });
+        if (ai.content && aiContentSchema.safeParse(ai.content).success) {
+          lead = { ...lead, aiContent: ai.content };
+          crm.update(lead.id, { aiContent: ai.content });
+        } else if (ai.error) {
+          copyFallbacks++;
         }
-        await flushCrmLead(lead.id);
-
-        let copyOk = false;
-        const written = aiContentSchema.safeParse(lead.aiContent);
-        if (written.success) {
-          setRun({ task: "previews", phase: `Correggo testi: ${lead.name}`, done: i, total: batch.length });
-          try {
-            const reviewed = await reviewCopy({ data: { leadId: lead.id, content: written.data } });
-            if (reviewed.content && !reviewed.error) {
-              if (JSON.stringify(reviewed.content) !== JSON.stringify(written.data)) fixedCopies++;
-              lead = { ...lead, aiContent: reviewed.content };
-              crm.update(lead.id, { aiContent: reviewed.content });
-              await flushCrmLead(lead.id);
-              copyOk = true;
-            }
-          } catch (error) {
-            console.error("agent copy review", error);
-          }
-        }
-        if (!copyOk) copyIssues++;
-
-        setRun({ task: "previews", phase: `Controllo pagina: ${lead.name}`, done: i, total: batch.length });
-        const previewPath = new URL(previewLink(lead, user.id)).pathname;
-        const url = `${window.location.origin}${previewPath}?qa=${Date.now()}`;
-        let layout = await checkPreviewLayout(url);
-        if (!layout.ok && !lead.customPreview?.design) {
-          const current = previewDesign(previewFromLead(lead)).id;
-          const variants = sectorFor(lead.category).designs.filter(
-            (design) => PREVIEW_DESIGN_IDS.includes(design) && design !== current,
-          );
-          for (const design of variants) {
-            const customPreview = { ...lead.customPreview, design };
-            crm.update(lead.id, { customPreview });
-            await flushCrmLead(lead.id);
-            const candidate = { ...lead, customPreview };
-            const candidatePath = new URL(previewLink(candidate, user.id)).pathname;
-            layout = await checkPreviewLayout(
-              `${window.location.origin}${candidatePath}?qa=${Date.now()}`,
-            );
-            if (layout.ok) {
-              lead = candidate;
-              repairedLayouts++;
-              break;
-            }
-          }
-          if (!layout.ok) {
-            crm.update(lead.id, { customPreview: lead.customPreview ?? {} });
-            await flushCrmLead(lead.id);
-          }
-        }
-        if (!layout.ok) layoutIssues++;
-
-        const previewCheck = {
-          copy: copyOk,
-          layout: layout.ok,
-          checkedAt: new Date().toISOString(),
-          ...(layout.reason ? { reason: layout.reason } : {}),
-        };
-        crm.update(lead.id, { previewCheck });
-        await flushCrmLead(lead.id);
-        if (copyOk && layout.ok) passed++;
       }
+      await flushCrmLead(lead.id);
 
-      if (cancelled.current) {
-        toast.info("Controllo anteprime fermato. I controlli salvati restano nel CRM.");
-        return;
+      let copyOk = false;
+      const written = aiContentSchema.safeParse(lead.aiContent);
+      if (written.success) {
+        setRun({ task: "previews", phase: `Correggo testi: ${lead.name}`, done: i, total: batch.length });
+        try {
+          const reviewed = await reviewCopy({ data: { leadId: lead.id, content: written.data } });
+          if (reviewed.content && !reviewed.error) {
+            if (JSON.stringify(reviewed.content) !== JSON.stringify(written.data)) fixedCopies++;
+            lead = { ...lead, aiContent: reviewed.content };
+            crm.update(lead.id, { aiContent: reviewed.content });
+            await flushCrmLead(lead.id);
+            copyOk = true;
+          }
+        } catch (error) {
+          console.error("agent copy review", error);
+        }
       }
-      toast.success(
-        `${passed}/${batch.length} anteprime ok${fixedCopies ? ` · ${fixedCopies} testi corretti` : ""}${repairedLayouts ? ` · ${repairedLayouts} impaginazioni sistemate` : ""}${copyIssues || layoutIssues ? ` · ${copyIssues + layoutIssues} controlli non superati` : ""}.`,
-      );
-      if (copyFallbacks) {
-        toast.warning(
-          `${copyFallbacks} anteprime usano ancora i testi standard perché l'AI non ha risposto.`,
+      if (!copyOk) copyIssues++;
+
+      setRun({ task: "previews", phase: `Controllo pagina: ${lead.name}`, done: i, total: batch.length });
+      const previewPath = new URL(previewLink(lead, user.id)).pathname;
+      const url = `${window.location.origin}${previewPath}?qa=${Date.now()}`;
+      let layout = await checkPreviewLayout(url);
+      if (!layout.ok && !lead.customPreview?.design) {
+        const current = previewDesign(previewFromLead(lead)).id;
+        const variants = sectorFor(lead.category).designs.filter(
+          (design) => PREVIEW_DESIGN_IDS.includes(design) && design !== current,
         );
+        for (const design of variants) {
+          const customPreview = { ...lead.customPreview, design };
+          crm.update(lead.id, { customPreview });
+          await flushCrmLead(lead.id);
+          const candidate = { ...lead, customPreview };
+          const candidatePath = new URL(previewLink(candidate, user.id)).pathname;
+          layout = await checkPreviewLayout(
+            `${window.location.origin}${candidatePath}?qa=${Date.now()}`,
+          );
+          if (layout.ok) {
+            lead = candidate;
+            repairedLayouts++;
+            break;
+          }
+        }
+        if (!layout.ok) {
+          crm.update(lead.id, { customPreview: lead.customPreview ?? {} });
+          await flushCrmLead(lead.id);
+        }
       }
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Controllo anteprime non riuscito.");
-    } finally {
-      setRun(null);
-      onBusyChange(false);
+      if (!layout.ok) layoutIssues++;
+
+      const previewCheck = {
+        copy: copyOk,
+        layout: layout.ok,
+        checkedAt: new Date().toISOString(),
+        ...(layout.reason ? { reason: layout.reason } : {}),
+      };
+      crm.update(lead.id, { previewCheck });
+      await flushCrmLead(lead.id);
+      if (copyOk && layout.ok) passed++;
+      checked.push({ ...lead, previewCheck });
+    }
+
+    if (cancelled.current) {
+      toast.info("Controllo anteprime fermato. I controlli salvati restano nel CRM.");
+      return [];
+    }
+    toast.success(
+      `${passed}/${batch.length} anteprime ok${fixedCopies ? ` · ${fixedCopies} testi corretti` : ""}${repairedLayouts ? ` · ${repairedLayouts} impaginazioni sistemate` : ""}${copyIssues || layoutIssues ? ` · ${copyIssues + layoutIssues} controlli non superati` : ""}.`,
+    );
+    if (copyFallbacks) {
+      toast.warning(
+        `${copyFallbacks} anteprime usano ancora i testi standard perché l'AI non ha risposto.`,
+      );
+    }
+    return checked;
+  };
+
+  const discordStep = async (batch: Lead[]) => {
+    setRun({ task: "discord", phase: "Scrivo le email e invio su Discord", done: 0, total: batch.length });
+    await Promise.all(batch.map((lead) => flushCrmLead(lead.id)));
+    const result = await prepareEmails({ data: { leadIds: batch.map((l) => l.id) } });
+    if (result.created) {
+      toast.success(
+        `${result.created} bozze pronte${result.discordNotified ? ` · ${result.discordNotified} inviate su Discord` : " (collega Discord nel CRM per riceverle lì)"}${result.remaining ? ` · altre ${result.remaining} al prossimo clic` : ""}`,
+      );
+    } else {
+      toast.info(
+        result.noEmail
+          ? `Nessuna nuova bozza: ${result.noEmail} lead non hanno un'email.`
+          : "Nessuna nuova bozza: questi lead sono già in coda o già contattati.",
+      );
     }
   };
 
-  const sendToDiscord = async () => {
-    if (!user || run || disabled) return;
+  // One click on «Trova leads» runs the whole chain; customer emails still wait for approval.
+  const runAll = () =>
+    guard(async () => {
+      if (!province.trim()) return;
+      const saved = await findStep();
+      if (!saved.length) return;
+      const withEmailFirst = [...saved].sort(
+        (a, b) => Number(!!b.emails?.length) - Number(!!a.emails?.length),
+      );
+      const checked = await previewStep(withEmailFirst);
+      if (cancelled.current) return;
+      const ready = checked.filter(
+        (l) => l.previewCheck && draftAllowed(l, { copy: l.previewCheck.copy, layout: l.previewCheck.layout }),
+      );
+      if (!ready.length) {
+        toast.info(
+          "Nessuna bozza inviata su Discord: tra i nuovi lead nessuno ha sia un'email pubblica sia l'anteprima approvata.",
+        );
+        return;
+      }
+      await discordStep(ready);
+    }, "Giro degli agenti non riuscito.");
+
+  const fixPreviews = () => {
+    const batch = pendingPreviews.slice(0, BATCH_SIZE);
+    if (!batch.length) {
+      toast.info("Tutte le anteprime dei lead nel CRM risultano già controllate.");
+      return;
+    }
+    void guard(async () => {
+      await previewStep(batch);
+    }, "Controllo anteprime non riuscito.");
+  };
+
+  const sendToDiscord = () => {
     const batch = readyForDiscord.slice(0, BATCH_SIZE);
     if (!batch.length) {
       const hasAnyVerified = crmLeads.some(
@@ -380,28 +430,7 @@ export function AgentRunButton({
       );
       return;
     }
-    try {
-      onBusyChange(true);
-      setRun({ task: "discord", phase: "Scrivo le email e invio su Discord", done: 0, total: batch.length });
-      await Promise.all(batch.map((lead) => flushCrmLead(lead.id)));
-      const result = await prepareEmails({ data: { leadIds: batch.map((l) => l.id) } });
-      if (result.created) {
-        toast.success(
-          `${result.created} bozze pronte${result.discordNotified ? ` · ${result.discordNotified} inviate su Discord` : " (collega Discord nel CRM per riceverle lì)"}${result.remaining ? ` · altre ${result.remaining} al prossimo clic` : ""}`,
-        );
-      } else {
-        toast.info(
-          result.noEmail
-            ? `Nessuna nuova bozza: ${result.noEmail} lead non hanno un'email.`
-            : "Nessuna nuova bozza: questi lead sono già in coda o già contattati.",
-        );
-      }
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Invio bozze su Discord non riuscito.");
-    } finally {
-      setRun(null);
-      onBusyChange(false);
-    }
+    void guard(() => discordStep(batch), "Invio bozze su Discord non riuscito.");
   };
 
   const busy = !!run;
@@ -411,8 +440,8 @@ export function AgentRunButton({
       <Button
         size="sm"
         disabled={!user || busy || disabled || !province.trim()}
-        onClick={() => void findLeads()}
-        title="Scansiona città/provincia, salva fino a 20 nuovi lead senza sito nel CRM e cerca la loro email pubblica."
+        onClick={() => void runAll()}
+        title="Fa tutto da solo: trova fino a 20 nuovi lead senza sito, cerca le email, controlla le anteprime e manda le bozze su Discord. Nessuna email parte senza il tuo ok."
       >
         {run?.task === "find" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
         Trova leads
