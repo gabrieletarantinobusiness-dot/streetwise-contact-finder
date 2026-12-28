@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type CSSProperties, type RefObject } from "react";
 import { MapPin, Phone, Star, Clock, MessageCircle, Navigation, Check, Quote, ChevronDown, ChevronLeft, ChevronRight, Award, Heart, Sparkles, Instagram, Facebook, CalendarDays, Bot, X, Send, Menu, Users, Wrench, Hammer, Cog, Ruler, Drill, Settings, UtensilsCrossed, Pizza, ChefHat, Wine, Coffee, Soup, Scissors, Flower2, Brush, Droplet, Stethoscope, HeartPulse, Pill, Activity, Syringe, ShieldPlus, Plus, Minus, ArrowLeft, ArrowRight, Trash2, type LucideIcon } from "lucide-react";
-import { motion, useScroll, useTransform, type MotionValue } from "framer-motion";
+import { MotionConfig, motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "framer-motion";
 import useEmblaCarousel from "embla-carousel-react";
 import { Button } from "@/components/ui/button";
 import { PreviewActivation } from "@/components/PreviewActivation";
@@ -184,13 +184,12 @@ function SplitHero({ name, label, video, poster, embedded = false, children }: {
 /** Full-screen looping muted background; on scroll it zooms 1→1.2 and fades while the next content slides over it. */
 function VideoHero({ video, poster, embedded = false, children }: { video: string; poster: string; embedded?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
-  // Scroll effects always run: the owner wants them even when the phone asks for reduced motion.
-  const staticMotion = false;
+  const staticMotion = useReducedMotion() ?? false;
   const { scrollYProgress } = usePreviewScroll({ target: ref, offset: ["start start", "end start"] });
-  const scale = useTransform(scrollYProgress, [0, 1], [1, staticMotion ? 1 : 1.2]);
-  const opacity = useTransform(scrollYProgress, [0, 0.85], [1, staticMotion ? 1 : 0]);
-  const y = useTransform(scrollYProgress, [0, 1], ["0%", staticMotion ? "0%" : "22%"]);
-  const textY = useTransform(scrollYProgress, [0, 1], ["0%", staticMotion ? "0%" : "-35%"]);
+  const scale = useTransform(scrollYProgress, [0, 1], [1, staticMotion ? 1 : 1.08]);
+  const opacity = useTransform(scrollYProgress, [0, 0.9], [1, staticMotion ? 1 : 0.3]);
+  const y = useTransform(scrollYProgress, [0, 1], ["0%", staticMotion ? "0%" : "10%"]);
+  const textY = useTransform(scrollYProgress, [0, 1], ["0%", staticMotion ? "0%" : "-12%"]);
   return (
     <section ref={ref} className={`relative isolate overflow-hidden text-preview-hero ${embedded ? "min-h-full" : "min-h-[100svh]"}`}>
       <motion.div style={{ scale, opacity, y }} className="absolute inset-0 -z-10 will-change-transform">
@@ -202,12 +201,13 @@ function VideoHero({ video, poster, embedded = false, children }: { video: strin
   );
 }
 
-/** Swipeable 3D coverflow carousel (embla): side slides tilt back, the centred one comes forward. Tap the centre photo to open the lightbox. */
+/** Swipeable photo carousel (embla). Tap the centre photo to open the lightbox. */
 function StudioCarousel({ slides, onOpen }: { slides: { src: string; title: string }[]; onOpen: (index: number) => void }) {
   const [ref, api] = useEmblaCarousel({ loop: true, align: "center" });
   const [sel, setSel] = useState(0);
   const [auto, setAuto] = useState(true);
   const [hover, setHover] = useState(false);
+  const reduceMotion = useReducedMotion() ?? false;
   useEffect(() => {
     if (!api) return;
     const on = () => setSel(api.selectedScrollSnap());
@@ -215,12 +215,12 @@ function StudioCarousel({ slides, onOpen }: { slides: { src: string; title: stri
     return () => { api.off("select", on); };
   }, [api]);
   useEffect(() => {
-    if (!api || !auto || hover) return;
-    const id = window.setInterval(() => { if (!document.hidden) api.scrollNext(); }, 4200);
+    if (!api || !auto || hover || reduceMotion) return;
+    const id = window.setInterval(() => { if (!document.hidden) api.scrollNext(); }, 5000);
     return () => window.clearInterval(id);
-  }, [api, auto, hover]);
+  }, [api, auto, hover, reduceMotion]);
   return (
-    <div className="pv-carousel-stage relative mx-auto mt-10 max-w-5xl pv-md:mt-14" style={{ perspective: "1200px" }} onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}>
+    <div className="pv-carousel-stage relative mx-auto mt-10 max-w-5xl pv-md:mt-14" onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}>
       <div ref={ref} className="overflow-hidden" onPointerDown={() => setAuto(false)}>
         <div className="flex touch-pan-y">
           {slides.map((s, i) => {
@@ -228,13 +228,12 @@ function StudioCarousel({ slides, onOpen }: { slides: { src: string; title: stri
             return (
               <div key={i} className="min-w-0 shrink-0 grow-0 basis-[84%] px-2 pv-md:basis-[58%]">
                 <button type="button" aria-label={d === 0 ? `Ingrandisci foto ${i + 1}` : `Vai alla foto ${i + 1}`} onClick={() => { if (d === 0) onOpen(i); else api?.scrollTo(i); }}
-                  className="pv-carousel-slide relative block w-full overflow-hidden rounded-[1.75rem] border border-white/15 text-left shadow-card transition-[transform,opacity] duration-500 ease-out"
-                  style={{ transform: d === 0 ? "none" : `rotateY(${d < 0 ? 14 : -14}deg) scale(.88)`, opacity: d === 0 ? 1 : 0.55 }}>
+                  className="pv-carousel-slide relative block w-full overflow-hidden rounded-[calc(var(--radius)*1.1)] text-left transition-opacity duration-300 ease-out"
+                  style={{ opacity: d === 0 ? 1 : 0.6 }}>
                   <img src={s.src} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-[4/3] w-full object-cover pv-md:aspect-[16/11]" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-preview-shade/90 via-preview-shade/25 to-transparent" />
-                  <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-5 text-preview-hero pv-md:p-7">
-                    <p className="font-display text-lg font-semibold tracking-tight pv-md:text-2xl">{s.title}</p>
-                    <span className="hidden rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.16em] backdrop-blur-md pv-sm:inline-flex">{String(i + 1).padStart(2, "0")}</span>
+                  <div className="absolute inset-0 bg-gradient-to-t from-preview-shade/80 via-preview-shade/15 to-transparent" />
+                  <div className="absolute inset-x-0 bottom-0 p-5 text-preview-hero pv-md:p-6">
+                    <p className="font-display text-lg font-medium tracking-tight pv-md:text-xl">{s.title}</p>
                   </div>
                 </button>
               </div>
@@ -259,60 +258,60 @@ export const EXTRA: Record<PreviewTheme, {
   faq: [string, string][];
 }> = {
   food: {
-    story: "Ingredienti freschi, ricette di casa e un'accoglienza che fa sentire come in famiglia. Ogni piatto nasce dalla passione per la buona cucina italiana.",
-    menuTitle: "Il nostro menu",
+    story: "Piatti preparati sul momento, orari chiari e un menu essenziale. Esempio di presentazione: sostituiamo ogni voce con il vostro listino reale.",
+    menuTitle: "Menu",
     menu: {
       Specialità: [
-        { name: "Margherita della casa", desc: "Pomodoro San Marzano, fiordilatte, basilico", price: "7€" },
-        { name: "Diavola", desc: "Salame piccante, mozzarella, olio al peperoncino", price: "9€" },
-        { name: "Bufala e crudo", desc: "Mozzarella di bufala, prosciutto crudo, rucola", price: "12€" },
+        { name: "Margherita", desc: "Pomodoro, fiordilatte, basilico", price: "7€" },
+        { name: "Diavola", desc: "Salame piccante e mozzarella", price: "9€" },
+        { name: "Bufala e crudo", desc: "Mozzarella di bufala, crudo, rucola", price: "12€" },
       ],
       Antipasti: [
-        { name: "Fritto misto", desc: "Supplì, crocchette e fiori di zucca", price: "8€" },
-        { name: "Bruschette", desc: "Pomodoro fresco, aglio e origano", price: "5€" },
+        { name: "Fritto misto", desc: "Supplì, crocchette e verdure pastellate", price: "8€" },
+        { name: "Bruschette", desc: "Pane abbrustolito, pomodoro e origano", price: "5€" },
       ],
       Dolci: [
-        { name: "Tiramisù", desc: "Ricetta della nonna", price: "5€" },
-        { name: "Cannolo siciliano", desc: "Ricotta fresca e pistacchio", price: "4€" },
+        { name: "Tiramisù", desc: "Porzione singola fatta in casa", price: "5€" },
+        { name: "Cannolo", desc: "Ricotta e granella", price: "4€" },
       ],
     },
-    faq: [["Posso prenotare un tavolo?", "Sì, chiamaci o scrivici su WhatsApp e ti confermiamo subito."], ["Fate asporto?", "Certo, puoi ordinare e ritirare quando vuoi."], ["Ci sono opzioni vegetariane?", "Sì, molti piatti sono vegetariani o adattabili."]],
+    faq: [["Serve prenotare il tavolo?", "Nel weekend conviene chiamare o scrivere su WhatsApp per avere il posto confermato."], ["Fate asporto?", "Chiedici tempi e disponibilità direttamente al telefono o in messaggio."], ["Avete opzioni vegetariane?", "Segnalaci esigenze e intolleranze prima di ordinare: ti indichiamo cosa possiamo preparare."]],
   },
   beauty: {
-    story: "Un ambiente rilassante, professionisti aggiornati e prodotti di qualità: ogni trattamento è pensato su misura per te.",
+    story: "Appuntamenti su orario concordato e trattamenti spiegati prima di iniziare. Esempio di presentazione da personalizzare con i vostri servizi reali.",
     menuTitle: "Trattamenti",
     menu: {
-      Capelli: [{ name: "Taglio e piega", desc: "Consulenza di stile inclusa", price: "da 30€" }, { name: "Colore", desc: "Prodotti professionali delicati", price: "da 45€" }],
-      Viso: [{ name: "Pulizia viso", desc: "Trattamento completo e idratante", price: "da 40€" }],
-      Corpo: [{ name: "Massaggio relax", desc: "50 minuti di puro benessere", price: "da 50€" }],
+      Capelli: [{ name: "Taglio e piega", desc: "Confronto iniziale e asciugatura", price: "da 30€" }, { name: "Colore", desc: "Valutato in base a lunghezza e base", price: "da 45€" }],
+      Viso: [{ name: "Pulizia viso", desc: "Trattamento base su appuntamento", price: "da 40€" }],
+      Corpo: [{ name: "Massaggio 50 min", desc: "Durata e modalità concordate in cabina", price: "da 50€" }],
     },
-    faq: [["Serve prenotare?", "Consigliamo di prenotare per garantirti l'orario che preferisci."], ["Che prodotti usate?", "Solo linee professionali."], ["Fate pacchetti regalo?", "Sì, chiedici le gift card."]],
+    faq: [["Devo prenotare prima?", "Sì, così ti riserviamo la fascia oraria senza attese."], ["Come scelgo il trattamento?", "Se hai dubbi descrivici cosa cerchi: ti consigliamo prima dell'appuntamento."], ["Avete buoni regalo?", "Chiedici in salone o su WhatsApp come funziona la consegna."]],
   },
   health: {
-    story: "Competenza, ascolto e attenzione alla persona. Ti accompagniamo con un percorso chiaro e personalizzato.",
-    menuTitle: "Servizi",
+    story: "Primo incontro per capire la richiesta, tempi indicati in anticipo e contatti diretti. Testo di esempio da verificare con lo studio.",
+    menuTitle: "Prestazioni",
     menu: {
-      Visite: [{ name: "Prima visita", desc: "Valutazione completa", price: "su richiesta" }, { name: "Controllo", desc: "Follow-up periodico", price: "su richiesta" }],
-      Percorsi: [{ name: "Percorso personalizzato", desc: "Piano su misura per i tuoi obiettivi", price: "su richiesta" }],
+      Visite: [{ name: "Prima visita", desc: "Inquadramento iniziale e domande", price: "su richiesta" }, { name: "Controllo", desc: "Verifica periodica del percorso", price: "su richiesta" }],
+      Percorsi: [{ name: "Valutazione dedicata", desc: "Definita insieme in base al caso", price: "su richiesta" }],
     },
-    faq: [["Come prenoto?", "Chiamaci o scrivici su WhatsApp."], ["Avete orari flessibili?", "Sì, anche in fascia serale su richiesta."], ["Dove vi trovo?", "Trovi indirizzo e mappa qui sotto."]],
+    faq: [["Come fisso un appuntamento?", "Chiama in orario di studio o manda un messaggio su WhatsApp."], ["Quali orari avete?", "Controlla la tabella orari qui sotto; per urgenze telefonare direttamente."], ["Dove parcheggio?", "Puoi aprire le indicazioni sulla mappa per vedere accessi e vie vicine."]],
   },
   craft: {
-    story: "Esperienza sul campo, materiali affidabili e preventivi chiari. Interveniamo rapidamente e lavoriamo con cura.",
-    menuTitle: "Servizi",
+    story: "Sopralluogo, stima chiara prima dei lavori e tempi comunicati in anticipo. Testo di esempio da adattare agli interventi reali dell'attività.",
+    menuTitle: "Interventi",
     menu: {
-      Interventi: [{ name: "Riparazioni", desc: "Rapide e garantite", price: "su preventivo" }, { name: "Installazioni", desc: "Lavoro a regola d'arte", price: "su preventivo" }],
-      Assistenza: [{ name: "Urgenze", desc: "Interventi in giornata in zona", price: "su preventivo" }],
+      Interventi: [{ name: "Riparazione guasti", desc: "Diagnosi e preventivo prima di procedere", price: "su preventivo" }, { name: "Installazioni", desc: "Posa concordata in base al locale", price: "su preventivo" }],
+      Assistenza: [{ name: "Chiamate urgenti", desc: "Verifica disponibilità in giornata", price: "su preventivo" }],
     },
-    faq: [["Il preventivo è gratuito?", "Sì, sempre."], ["Venite in zona?", "Copriamo la città e i dintorni."], ["Lavori garantiti?", "Tutti i nostri interventi sono garantiti."]],
+    faq: [["Fate un preventivo prima di iniziare?", "Sì: ti spieghiamo lavoro e costi prima di procedere."], ["In quali zone intervenite?", "Chiamaci con il nome del quartiere o del comune per confermare la copertura."], ["Serve un sopralluogo?", "Per i lavori più complessi passiamo a vedere di persona."]],
   },
 };
 
 export const STORY: Record<PreviewTheme, [string, string][]> = {
-  food: [["Dove tutto è cominciato", "Una cucina piccola, una ricetta di famiglia e la voglia di portare a {city} il gusto di casa."], ["Le mani in pasta", "Impasti a lunga lievitazione, ingredienti scelti ogni mattina dai fornitori del territorio."], ["Oggi", "Un punto di ritrovo per famiglie, amici e chi cerca un piatto fatto come si deve."]],
-  beauty: [["L'inizio", "Una passione nata presto e un sogno: un salone dove sentirsi a casa a {city}."], ["La formazione", "Corsi continui e prodotti professionali per restare sempre aggiornati."], ["Oggi", "Un team affiatato che si prende cura di ogni cliente come se fosse l'unico."]],
-  health: [["La vocazione", "Il desiderio di prendersi cura delle persone di {city} con competenza e ascolto."], ["La crescita", "Strumenti moderni e aggiornamento costante per offrire il meglio."], ["Oggi", "Un punto di riferimento per chi cerca professionalità e attenzione."]],
-  craft: [["Il primo intervento", "Una cassetta degli attrezzi e la voglia di fare un lavoro fatto bene a {city}."], ["L'esperienza", "Anni sul campo, migliaia di interventi e clienti che tornano."], ["Oggi", "Rapidità, preventivi chiari e lavori garantiti, ogni giorno."]],
+  food: [["In cucina", "Preparazioni fatte al momento e ingredienti verificati in giornata."], ["Menu chiaro", "Prezzi leggibili e indicazioni per allergeni su richiesta."], ["A {city}", "Contatti diretti, orari aggiornati e indicazioni per raggiungerci."]],
+  beauty: [["Primo contatto", "Ascoltiamo cosa ti serve e definiamo il trattamento prima di iniziare."], ["Appuntamenti", "Fasce orarie chiare per evitare attese inutili in salone."], ["A {city}", "Raggiungibile facilmente, con prenotazione rapida via telefono o WhatsApp."]],
+  health: [["Prima visita", "Spieghiamo cosa facciamo, tempi e passaggi in modo comprensibile."], ["Continuità", "Un riferimento chiaro quando serve un controllo o un aggiornamento."], ["A {city}", "Indirizzo, orari e recapiti diretti sempre in evidenza."]],
+  craft: [["Sopralluogo", "Guardiamo il problema, spieghiamo le opzioni e stimiamo i tempi."], ["Lavoro chiaro", "Nessun intervento avviato senza aver condiviso il preventivo."], ["A {city}", "Attivi in città e zone vicine su conferma telefonica."]],
 };
 
 export const Route = createFileRoute("/anteprima")({
@@ -334,66 +333,16 @@ export const Route = createFileRoute("/anteprima")({
   component: PrivatePreview,
 });
 
-function Reveal({ children, className = "", delay = 0, from = "up" }: { children: ReactNode; className?: string; delay?: number; from?: "up" | "left" | "right" | "zoom" }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const container = useContext(PreviewScrollContainer);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const rootEl = container?.current ?? null;
-    const limit = () => (rootEl ? rootEl.getBoundingClientRect().bottom : window.innerHeight);
-    const check = () => {
-      if (el.getBoundingClientRect().top < limit() * 1.15) {
-        el.classList.add("pv-in");
-        return true;
-      }
-      return false;
-    };
-    if (check()) return;
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (e?.isIntersecting || (e && e.boundingClientRect.top < limit())) {
-          el.classList.add("pv-in");
-          io.disconnect();
-        }
-      },
-      { root: rootEl, threshold: 0, rootMargin: "0px 0px 15% 0px" },
-    );
-    io.observe(el);
-    const scroller: HTMLElement | Window = rootEl ?? window;
-    const onScroll = () => { if (check()) { io.disconnect(); scroller.removeEventListener("scroll", onScroll); } };
-    scroller.addEventListener("scroll", onScroll, { passive: true });
-    return () => { io.disconnect(); scroller.removeEventListener("scroll", onScroll); };
-  }, [container]);
-  return <div ref={ref} className={`pv-reveal pv-from-${from} ${className}`} style={{ transitionDelay: `${delay}ms` }}>{children}</div>;
+function Reveal({ children, className = "" }: { children: ReactNode; className?: string; delay?: number; from?: "up" | "left" | "right" | "zoom" }) {
+  return <div className={className}>{children}</div>;
 }
 
-function Tilt({ children, className = "", max = 16 }: { children: ReactNode; className?: string; max?: number }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const move = (x: number, y: number) => {
-    const el = ref.current; if (!el) return;
-    if (typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches) return;
-    const r = el.getBoundingClientRect();
-    const px = (x - r.left) / r.width - 0.5, py = (y - r.top) / r.height - 0.5;
-    el.style.transform = `perspective(900px) rotateY(${px * max}deg) rotateX(${-py * max}deg) scale(1.03)`;
-    el.style.setProperty("--gx", `${(px + 0.5) * 100}%`);
-    el.style.setProperty("--gy", `${(py + 0.5) * 100}%`);
-  };
-  const reset = () => { if (ref.current) ref.current.style.transform = ""; };
-  return (
-    <div ref={ref} className={`pv-tilt pv-glare ${className}`}
-      onPointerMove={(e) => move(e.clientX, e.clientY)} onPointerLeave={reset} onPointerUp={reset}>
-      {children}
-    </div>
-  );
+function Tilt({ children, className = "" }: { children: ReactNode; className?: string; max?: number }) {
+  return <div className={className}>{children}</div>;
 }
 
 function Spot({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return (
-    <div className={`pv-spot ${className}`} onPointerMove={(e) => { const r = e.currentTarget.getBoundingClientRect(); e.currentTarget.style.setProperty("--sx", `${e.clientX - r.left}px`); e.currentTarget.style.setProperty("--sy", `${e.clientY - r.top}px`); }}>
-      {children}
-    </div>
-  );
+  return <div className={className}>{children}</div>;
 }
 
 function Counter({ to, decimals = 0 }: { to: number; decimals?: number }) {
@@ -419,33 +368,17 @@ function Counter({ to, decimals = 0 }: { to: number; decimals?: number }) {
 }
 
 function SplitTitle({ text }: { text: string }) {
-  const words = text.split(/\s+/).filter(Boolean);
-  return (
-    <span aria-label={text}>
-      {words.map((w, wi) => (
-        <Fragment key={`${wi}-${w}`}>
-          <span className="pv-letter-word inline-block whitespace-nowrap">
-            {Array.from(w).map((ch, ci) => (
-              <span key={ci} aria-hidden className="pv-letter" style={{ animationDelay: `${60 + Math.min(wi * 4 + ci, 14) * 22}ms` }}>{ch}</span>
-            ))}
-          </span>
-          {wi < words.length - 1 && " "}
-        </Fragment>
-      ))}
-    </span>
-  );
+  return <span>{text}</span>;
 }
 
 function Stars({ r }: { r: number }) {
-  return <div className="flex text-warning">{Array.from({ length: 5 }, (_, i) => <Star key={i} className={`h-4 w-4 ${i < Math.round(r) ? "fill-current" : "opacity-40"}`} />)}</div>;
+  return <div className="flex text-warning">{Array.from({ length: 5 }, (_, i) => <Star key={i} strokeWidth={1.75} className={`h-4 w-4 ${i < Math.round(r) ? "fill-current" : "opacity-40"}`} />)}</div>;
 }
 
 function Eyebrow({ children, center = false, light = false }: { children: ReactNode; center?: boolean; light?: boolean }) {
   return (
-    <p className={`pv-eyebrow flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.2em] ${light ? "text-preview-hero" : "text-primary"} ${center ? "justify-center" : ""}`}>
-      <span aria-hidden="true" className="h-px w-7 shrink-0 bg-current opacity-50" />
-      <span>{children}</span>
-      {center && <span aria-hidden="true" className="h-px w-7 shrink-0 bg-current opacity-50" />}
+    <p className={`pv-eyebrow text-xs font-medium uppercase tracking-[0.14em] ${light ? "text-preview-hero/85" : "text-muted-foreground"} ${center ? "text-center" : ""}`}>
+      {children}
     </p>
   );
 }
@@ -456,61 +389,38 @@ function SectionHead({ eyebrow, title, text, center = false, className = "" }: {
   return (
     <div className={`pv-section-head ${center ? "mx-auto text-center" : ""} ${className}`}>
       <Eyebrow center={center}>{eyebrow}</Eyebrow>
-      {title && <h2 className="mt-4 text-balance font-display text-3xl font-semibold tracking-tight pv-md:text-5xl">{title}</h2>}
-      {text && <p className={`mt-4 text-base leading-relaxed text-muted-foreground ${center ? "mx-auto max-w-xl" : "max-w-xl"}`}>{text}</p>}
+      {title && <h2 className="mt-3 text-balance font-display text-3xl font-medium leading-[1.08] tracking-[-0.025em] pv-md:text-5xl">{title}</h2>}
+      {text && <p className={`pv-prose mt-4 text-base leading-[1.6] text-muted-foreground ${center ? "mx-auto" : ""}`}>{text}</p>}
     </div>
   );
 }
 
 
-/** Statement whose words light up one by one as it scrolls through the viewport (motion values only, no React state). */
+/** Statement whose words gently settle on scroll (respects reduced motion). */
 function ScrollWord({ w, i, n, p }: { w: string; i: number; n: number; p: ReturnType<typeof useScroll>["scrollYProgress"] }) {
-  const o = useTransform(p, [i / n, (i + 1) / n], [0.15, 1]);
+  const o = useTransform(p, [i / n, (i + 1) / n], [0.45, 1]);
   return <motion.span style={{ opacity: o }} className="mr-[0.25em] inline-block">{w}</motion.span>;
 }
 function ScrollStatement({ text }: { text: string }) {
   const ref = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion() ?? false;
   const { scrollYProgress } = usePreviewScroll({ target: ref, offset: ["start 0.85", "end 0.4"] });
   const words = text.split(" ");
-  return <div ref={ref} className="pv-scroll-statement"><p className="font-display text-3xl font-bold leading-tight tracking-tight pv-md:text-6xl">{words.map((w, i) => <ScrollWord key={i} w={w} i={i} n={words.length} p={scrollYProgress} />)}</p></div>;
+  if (reduce) {
+    return <div ref={ref} className="pv-scroll-statement"><p className="max-w-[26ch] font-display text-3xl font-medium leading-[1.12] tracking-[-0.025em] pv-md:text-5xl">{text}</p></div>;
+  }
+  return <div ref={ref} className="pv-scroll-statement"><p className="max-w-[26ch] font-display text-3xl font-medium leading-[1.12] tracking-[-0.025em] pv-md:text-5xl">{words.map((w, i) => <ScrollWord key={i} w={w} i={i} n={words.length} p={scrollYProgress} />)}</p></div>;
 }
 
 type ServiceItem = { title: string; text: string; src: string };
-const FLOAT_ICONS: Record<PreviewTheme, LucideIcon[]> = {
-  craft: [Wrench, Hammer, Cog, Ruler, Drill, Settings],
-  food: [UtensilsCrossed, Pizza, ChefHat, Wine, Coffee, Soup],
-  beauty: [Scissors, Flower2, Brush, Droplet, Sparkles, Heart],
-  health: [Stethoscope, HeartPulse, Pill, Activity, Syringe, ShieldPlus],
-};
-const FLOAT_SPOTS = [[6, 12, 1.2, 1], [78, 8, 0.7, -1], [40, 30, 1.5, 1], [88, 48, 1, -1], [14, 62, 0.8, 1], [62, 72, 1.3, -1], [30, 88, 0.9, 1], [84, 86, 1.1, -1]] as const;
 
-/** Sector-themed tools/icons that drift and rotate with scroll (transforms only, 60fps). */
-function FloatingField({ theme, p, tone = "text-background/15", glow = true }: { theme: PreviewTheme; p: MotionValue<number>; tone?: string; glow?: boolean }) {
-  const icons = FLOAT_ICONS[theme];
-  return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
-      {glow && <div className="absolute -left-1/4 top-0 h-[70%] w-[70%] rounded-full bg-primary/25 blur-3xl" />}
-      {glow && <div className="absolute -right-1/4 bottom-0 h-[70%] w-[70%] rounded-full bg-accent/20 blur-3xl" />}
-      {FLOAT_SPOTS.map(([l, t, depth, dir], i) => <FloatIcon key={i} Icon={icons[i % icons.length]!} l={l} t={t} depth={depth} dir={dir} p={p} tone={tone} />)}
-    </div>
-  );
-}
-function FloatIcon({ Icon, l, t, depth, dir, p, tone }: { Icon: LucideIcon; l: number; t: number; depth: number; dir: number; p: MotionValue<number>; tone: string }) {
-  const reduce = false; // scroll-driven: always on (owner's choice)
-  const y = useTransform(p, [0, 1], [0, reduce ? 0 : -260 * depth]);
-  const x = useTransform(p, [0, 1], [0, reduce ? 0 : 90 * dir * depth]);
-  const rotate = useTransform(p, [0, 1], [0, reduce ? 0 : 220 * dir]);
-  return <motion.div style={{ left: `${l}%`, top: `${t}%`, x, y, rotate }} className={`absolute will-change-transform ${tone}`}><Icon style={{ width: `${3 * depth}rem`, height: `${3 * depth}rem` }} strokeWidth={1.25} /></motion.div>;
-}
-
-/** Pinned section: vertical scroll drives two photo tracks in opposite directions; the pin length is measured so no empty screen remains. */
-function HorizontalServices({ items, extra, title, theme, embedded = false }: { items: ServiceItem[]; extra: ServiceItem[]; title: string; theme: PreviewTheme; embedded?: boolean }) {
+/** Pinned section on capable devices, native horizontal scroll when reduced-motion is active. */
+function HorizontalServices({ items, extra, title, embedded = false }: { items: ServiceItem[]; extra: ServiceItem[]; title: string; theme: PreviewTheme; embedded?: boolean }) {
   const ref = useRef<HTMLElement>(null);
   const trackA = useRef<HTMLDivElement>(null);
   const trackB = useRef<HTMLDivElement>(null);
   const container = useContext(PreviewScrollContainer);
-  // Cards always follow the page scroll, even with reduced motion on the phone (owner's choice).
-  const reduce = false;
+  const reduce = useReducedMotion() ?? false;
   const [dist, setDist] = useState({ a: 0, b: 0 });
   const [viewportHeight, setViewportHeight] = useState(0);
   useIsoLayoutEffect(() => {
@@ -533,12 +443,11 @@ function HorizontalServices({ items, extra, title, theme, embedded = false }: { 
   const xb = useTransform(scrollYProgress, [0, 1], [reduce ? 0 : -dist.b, 0]);
   const pin = Math.max(dist.a, dist.b);
   return (
-    <section ref={ref} aria-label="Servizi in dettaglio" className={`pv-service-scroll relative bg-muted text-foreground ${reduce ? "pv-service-native" : ""} ${embedded ? "pv-service-embedded" : ""}`} style={!reduce && viewportHeight > 0 ? ({ height: viewportHeight + pin, "--pv-scroll-height": `${viewportHeight}px` } as CSSProperties) : undefined}>
+    <section ref={ref} aria-label="Servizi in dettaglio" className={`pv-service-scroll relative bg-muted/45 text-foreground ${reduce ? "pv-service-native" : ""} ${embedded ? "pv-service-embedded" : ""}`} style={!reduce && viewportHeight > 0 ? ({ height: viewportHeight + pin, "--pv-scroll-height": `${viewportHeight}px` } as CSSProperties) : undefined}>
       <div className="pv-service-pin sticky top-0 flex h-[100svh] flex-col justify-center gap-4 overflow-hidden" style={viewportHeight > 0 ? { height: "var(--pv-scroll-height, 100svh)" } : undefined}>
-        <FloatingField theme={theme} p={scrollYProgress} tone="text-muted-foreground/15" glow={false} />
-        <p className="relative flex items-center gap-3 px-5 text-xs font-semibold uppercase tracking-[0.22em] opacity-65 pv-md:px-12"><span aria-hidden="true" className="h-px w-7 bg-current opacity-50" />{title}</p>
+        <p className="pv-eyebrow relative px-5 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground pv-md:px-12">{title}</p>
         <motion.div ref={trackA} style={{ x: xa }} className="pv-service-track relative flex w-max gap-5 px-5 will-change-transform pv-md:px-12" tabIndex={0} role="region" aria-label="Foto dei servizi">
-          {items.map((it, i) => <ServiceCard key={it.title} it={it} n={i + 1} />)}
+          {items.map((it) => <ServiceCard key={it.title} it={it} />)}
         </motion.div>
         <motion.div ref={trackB} style={{ x: xb }} className="pv-service-track relative flex w-max gap-5 px-5 will-change-transform pv-md:px-12" tabIndex={0} role="region" aria-label="Punti di forza">
           {extra.map((it, i) => <ServiceCard key={i} it={it} small />)}
@@ -547,15 +456,14 @@ function HorizontalServices({ items, extra, title, theme, embedded = false }: { 
     </section>
   );
 }
-function ServiceCard({ it, n, small }: { it: ServiceItem; n?: number; small?: boolean }) {
+function ServiceCard({ it, small }: { it: ServiceItem; n?: number; small?: boolean }) {
   return (
-    <article className={`pv-service-card group relative shrink-0 overflow-hidden rounded-[1.75rem] border border-white/10 shadow-card ${small ? "h-[24svh] w-[60cqw] pv-md:w-[30cqw]" : "h-[38svh] w-[78cqw] pv-md:w-[42cqw]"}`}>
-      <img src={it.src} alt="" loading="lazy" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover transition duration-1000 group-hover:scale-105" />
-      <div className="absolute inset-0 bg-gradient-to-t from-preview-shade via-preview-shade/45 to-transparent" />
-      <div className="absolute inset-x-0 bottom-0 p-5 text-preview-hero pv-md:p-8">
-        {n && <span className="inline-flex h-8 min-w-8 items-center justify-center rounded-full border border-white/25 bg-white/10 px-2.5 font-display text-xs font-semibold tracking-wider backdrop-blur-md">0{n}</span>}
-        <h3 className={`font-display font-bold tracking-tight ${n ? "mt-3" : ""} ${small ? "text-lg pv-md:text-2xl" : "text-2xl pv-md:text-4xl"}`}>{it.title}</h3>
-        {!small && <p className="mt-2 max-w-lg text-sm leading-relaxed opacity-85">{it.text}</p>}
+    <article className={`pv-service-card group relative shrink-0 overflow-hidden rounded-[calc(var(--radius)*1.1)] ${small ? "h-[24svh] w-[60cqw] pv-md:w-[30cqw]" : "h-[38svh] w-[78cqw] pv-md:w-[42cqw]"}`}>
+      <img src={it.src} alt="" loading="lazy" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" />
+      <div className="absolute inset-0 bg-gradient-to-t from-preview-shade/90 via-preview-shade/35 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 p-5 text-preview-hero pv-md:p-7">
+        <h3 className={`font-display font-medium tracking-[-0.02em] ${small ? "text-lg pv-md:text-2xl" : "text-2xl pv-md:text-3xl"}`}>{it.title}</h3>
+        {!small && <p className="mt-2 max-w-md text-sm leading-relaxed text-white/85">{it.text}</p>}
       </div>
     </article>
   );
@@ -875,6 +783,11 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
   const [ask, setAsk] = useState("");
   const [now, setNow] = useState<Date | null>(null);
   const [req, setReq] = useState({ name: "", when: "", msg: "" });
+  const [reqConsent, setReqConsent] = useState(false);
+  const [reqTrap, setReqTrap] = useState("");
+  const [reqError, setReqError] = useState<string | null>(null);
+  const [reqSent, setReqSent] = useState(false);
+  const [legalOpen, setLegalOpen] = useState<"privacy" | "cookie" | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [wizard, setWizard] = useState<{ items: string[]; day: number } | null>(null);
   const [lightbox, setLightbox] = useState<LightboxState | null>(null);
@@ -1041,86 +954,78 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
   const slides = Array.from({ length: Math.max(4, gallery.length) }, (_, i) => ({ src: gallery[i % gallery.length]!, title: copy.services[i % copy.services.length] ?? data.n }));
   const heroBadges = (
     <div className={`mt-6 flex flex-wrap gap-2.5 ${design.hero === "poster" ? "justify-center" : ""}`}>
-      {data.v > 0 && <div className="pv-hero-badge pv-float flex w-fit items-center gap-2.5 rounded-full px-4 py-2.5 text-[0.8rem]"><Stars r={data.r} /><span className="font-semibold">{data.r.toFixed(1)}</span><span className="opacity-80">· {data.v} recensioni</span></div>}
-      {live ? <div className="pv-hero-badge flex w-fit items-center gap-2.5 rounded-full px-4 py-2.5 text-[0.8rem]"><span className="relative flex h-2.5 w-2.5"><span className={`absolute inset-0 rounded-full ${live.open ? "animate-ping bg-success" : ""}`} /><span className={`relative h-2.5 w-2.5 rounded-full ${live.open ? "bg-success" : "bg-warning"}`} /></span>{live.label}</div>
-        : todayHours && <div className="pv-hero-badge flex w-fit items-center gap-2.5 rounded-full px-4 py-2.5 text-[0.8rem]"><span className="h-2.5 w-2.5 rounded-full bg-success" />Oggi: {todayHours}</div>}
+      {data.v > 0 && <div className="pv-hero-badge flex w-fit items-center gap-2 rounded-full px-3.5 py-2 text-[0.8rem]"><Stars r={data.r} /><span className="font-semibold tabular-nums">{data.r.toFixed(1)}</span><span className="opacity-80">· {data.v} recensioni</span></div>}
+      {live ? <div className="pv-hero-badge flex w-fit items-center gap-2 rounded-full px-3.5 py-2 text-[0.8rem]"><span className={`h-2 w-2 rounded-full ${live.open ? "bg-success" : "bg-warning"}`} />{live.label}</div>
+        : todayHours && <div className="pv-hero-badge flex w-fit items-center gap-2 rounded-full px-3.5 py-2 text-[0.8rem]"><span className="h-2 w-2 rounded-full bg-success" />Oggi: {todayHours}</div>}
     </div>
   );
   const heroActions = (
-    <div className={`pv-drop mt-8 flex w-full flex-col gap-3 pv-sm:flex-row pv-sm:flex-wrap ${design.hero === "poster" ? "pv-sm:justify-center" : ""}`} style={{ animationDelay: "350ms" }}>
+    <div className={`mt-8 flex w-full flex-col gap-3 pv-sm:flex-row pv-sm:flex-wrap ${design.hero === "poster" ? "pv-sm:justify-center" : ""}`}>
       {sector.callFirst && tel ? (
-        <Button asChild size="lg" className="pv-cta pv-shine w-full shadow-glow pv-sm:w-auto"><a href={`tel:${tel}`}><Phone />{copy.cta}</a></Button>
+        <Button asChild size="lg" className="pv-cta w-full pv-sm:w-auto"><a href={`tel:${tel}`}><Phone strokeWidth={1.75} />{copy.cta}</a></Button>
       ) : (
-        <Button size="lg" className="pv-cta pv-shine w-full shadow-glow pv-sm:w-auto" onClick={book}><CalendarDays />{copy.cta}</Button>
+        <Button size="lg" className="pv-cta w-full pv-sm:w-auto" onClick={book}><CalendarDays strokeWidth={1.75} />{copy.cta}</Button>
       )}
-      {wa && <Button asChild size="lg" variant="whatsapp" className="pv-cta pv-shine w-full pv-sm:w-auto"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle />WhatsApp</a></Button>}
-      <Button asChild size="lg" variant="outline" className="pv-cta pv-hero-ghost hidden w-full pv-md:inline-flex pv-md:w-auto"><a href={directions} target="_blank" rel="noreferrer"><Navigation />Indicazioni</a></Button>
+      {wa && <Button asChild size="lg" variant="whatsapp" className="pv-cta w-full pv-sm:w-auto"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle strokeWidth={1.75} />WhatsApp</a></Button>}
+      <Button asChild size="lg" variant="outline" className="pv-cta pv-hero-ghost hidden w-full pv-md:inline-flex pv-md:w-auto"><a href={directions} target="_blank" rel="noreferrer"><Navigation strokeWidth={1.75} />Indicazioni</a></Button>
     </div>
   );
 
   const flow = sector.flow;
-  const fieldClass = "h-11 w-full rounded-xl border border-foreground/10 bg-background/80 px-4 text-sm outline-hidden transition placeholder:text-muted-foreground/75 focus:border-primary focus:ring-2 focus:ring-primary/25";
+  const fieldClass = "h-11 w-full rounded-lg border border-foreground/15 bg-background px-3.5 text-sm text-foreground outline-hidden transition placeholder:text-muted-foreground/75 focus:border-primary focus:ring-2 focus:ring-primary/20";
   const info = (b: InfoBlock) => (
-    <section id={b.id} aria-label={b.eyebrow} className={`scroll-mt-28 px-5 py-16 pv-md:py-28 ${b.look === "cards" ? "pv-band" : ""}`}>
-      <div className={`mx-auto max-w-6xl ${b.look === "rows" ? "grid gap-10 pv-md:grid-cols-[0.8fr_1.2fr] pv-md:gap-16" : ""}`}>
-        <Reveal className={b.look === "rows" ? "pv-md:sticky pv-md:top-28 pv-md:self-start" : "max-w-2xl"}>
+    <section id={b.id} aria-label={b.eyebrow} className={`scroll-mt-28 px-5 py-20 pv-md:py-28 ${b.look === "cards" ? "pv-band" : ""}`}>
+      <div className={`mx-auto max-w-6xl ${b.look === "rows" || b.look === "steps" ? "grid gap-10 pv-md:grid-cols-[0.78fr_1.22fr] pv-md:gap-16" : ""}`}>
+        <div className={b.look === "rows" || b.look === "steps" ? "pv-md:sticky pv-md:top-28 pv-md:self-start" : "max-w-2xl"}>
           <SectionHead eyebrow={b.eyebrow} title={fill(b.title)} text={b.text ? fill(b.text) : undefined} />
-          {b.action === "book" && <Button className="pv-cta mt-6 shadow-glow" onClick={book}><CalendarDays />{copy.cta}</Button>}
-          {b.action === "call" && (tel ? <Button asChild className="pv-cta mt-6 shadow-glow"><a href={`tel:${tel}`}><Phone />{data.p}</a></Button> : <Button className="pv-cta mt-6 shadow-glow" onClick={book}><CalendarDays />{copy.cta}</Button>)}
-          {b.action === "social" && data.ig && <Button asChild variant="secondary" className="pv-cta mt-6"><a href={data.ig} target="_blank" rel="noreferrer"><Instagram />Seguici su Instagram</a></Button>}
-        </Reveal>
+          {b.action === "book" && <Button className="pv-cta mt-6" onClick={book}><CalendarDays strokeWidth={1.75} />{copy.cta}</Button>}
+          {b.action === "call" && (tel ? <Button asChild className="pv-cta mt-6"><a href={`tel:${tel}`}><Phone strokeWidth={1.75} />{data.p}</a></Button> : <Button className="pv-cta mt-6" onClick={book}><CalendarDays strokeWidth={1.75} />{copy.cta}</Button>)}
+          {b.action === "social" && data.ig && <Button asChild variant="secondary" className="pv-cta mt-6"><a href={data.ig} target="_blank" rel="noreferrer"><Instagram strokeWidth={1.75} />Seguici su Instagram</a></Button>}
+        </div>
         <div className="min-w-0">
           {b.look === "rows" && (
-            <ul className="border-t border-foreground/10">
-              {b.items.map(([t, d], i) => (
-                <li key={t} className="pv-list-row border-b border-foreground/10 py-6">
-                  <Reveal delay={i * 80}>
-                    <div className="flex items-start gap-4">
-                      <span className="mt-1 font-display text-xs font-bold tabular-nums tracking-wider text-primary">0{i + 1}</span>
-                      <div className="min-w-0">
-                        <h3 className="font-display text-lg font-semibold tracking-tight pv-md:text-2xl">{fill(t)}</h3>
-                        <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">{fill(d)}</p>
-                      </div>
-                    </div>
-                  </Reveal>
+            <ul className="border-t border-foreground/12">
+              {b.items.map(([t, d]) => (
+                <li key={t} className="pv-list-row border-b border-foreground/12 py-6">
+                  <div className="min-w-0">
+                    <h3 className="font-display text-lg font-medium tracking-[-0.02em] pv-md:text-2xl">{fill(t)}</h3>
+                    <p className="pv-prose mt-2 text-sm leading-relaxed text-muted-foreground pv-md:text-base">{fill(d)}</p>
+                  </div>
                 </li>
               ))}
             </ul>
           )}
           {b.look === "cards" && (
-            <ul className={`mt-8 grid gap-4 pv-sm:grid-cols-2 ${b.items.length === 4 ? "pv-lg:grid-cols-4" : "pv-lg:grid-cols-3"}`}>
-              {b.items.map(([t, d], i) => (
-                <li key={t} className="h-full">
-                  <Reveal delay={i * 80} className="h-full">
-                    <div className="pv-card pv-lift h-full p-5 pv-md:p-6">
-                      <Check className="h-5 w-5 text-primary" />
-                      <h3 className="mt-4 font-display text-lg font-semibold tracking-tight">{fill(t)}</h3>
-                      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{fill(d)}</p>
-                    </div>
-                  </Reveal>
+            <ul className="mt-10 grid gap-x-10 gap-y-8 border-t border-foreground/12 pt-8 pv-sm:grid-cols-2">
+              {b.items.map(([t, d]) => (
+                <li key={t} className="flex flex-col gap-2">
+                  <h3 className="font-display text-xl font-medium tracking-[-0.02em]">{fill(t)}</h3>
+                  <p className="pv-prose text-sm leading-relaxed text-muted-foreground pv-md:text-base">{fill(d)}</p>
                 </li>
               ))}
             </ul>
           )}
           {b.look === "steps" && (
-            <ol className="mt-8 grid gap-4 pv-md:grid-cols-3">
+            <ol className="border-t border-foreground/12">
               {b.items.map(([t, d], i) => (
-                <li key={t} className="h-full">
-                  <Reveal delay={i * 120} className="h-full">
-                    <div className="pv-card pv-lift relative h-full overflow-hidden p-5 pv-md:p-7">
-                      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-primary/70 to-accent" />
-                      <span className="font-display text-xs font-bold tracking-[0.18em] text-primary">0{i + 1}</span>
-                      <h3 className="mt-3 font-display text-xl font-semibold tracking-tight">{fill(t)}</h3>
-                      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{fill(d)}</p>
-                    </div>
-                  </Reveal>
+                <li key={t} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 border-b border-foreground/12 py-6">
+                  <span className="mt-0.5 text-xs font-medium tabular-nums text-muted-foreground">{i + 1}.</span>
+                  <div className="min-w-0">
+                    <h3 className="font-display text-xl font-medium tracking-[-0.02em]">{fill(t)}</h3>
+                    <p className="pv-prose mt-2 text-sm leading-relaxed text-muted-foreground pv-md:text-base">{fill(d)}</p>
+                  </div>
                 </li>
               ))}
             </ol>
           )}
           {b.look === "chips" && (
-            <ul className="mt-8 flex flex-wrap gap-2">
-              {b.items.map(([t, d]) => <li key={t} className="rounded-full border border-foreground/10 bg-card px-4 py-2.5 text-sm shadow-sm"><span className="font-semibold">{fill(t)}</span><span className="text-muted-foreground"> · {fill(d)}</span></li>)}
+            <ul className="mt-8 grid gap-x-8 gap-y-4 border-t border-foreground/12 pt-6 pv-sm:grid-cols-2 pv-lg:grid-cols-3">
+              {b.items.map(([t, d]) => (
+                <li key={t} className="text-sm leading-relaxed">
+                  <span className="block font-medium text-foreground">{fill(t)}</span>
+                  <span className="text-muted-foreground">{fill(d)}</span>
+                </li>
+              ))}
             </ul>
           )}
           {b.draft && <p className="mt-6 text-xs text-muted-foreground">Esempio: le voci definitive le inseriamo insieme.</p>}
@@ -1137,40 +1042,36 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       </section>
     </>),
     story: (<>
-      <section id="storia" className="scroll-mt-28 mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 pv-md:grid-cols-[1.05fr_0.95fr] pv-md:gap-20 pv-md:py-32">
-        <Reveal from="up">
+      <section id="storia" className="scroll-mt-28 mx-auto grid max-w-6xl items-center gap-12 px-5 py-20 pv-md:grid-cols-[1.05fr_0.95fr] pv-md:gap-20 pv-md:py-32">
+        <div>
           <SectionHead eyebrow={ttl("story", 0, "Chi siamo")} title={<>{data.n} a {town}</>} />
-          <p className="mt-5 max-w-prose text-base leading-relaxed text-muted-foreground pv-md:text-lg">{ai ? extra.story : summary ?? extra.story}</p>
-          <dl className="mt-8 grid gap-3 pv-sm:grid-cols-2">
-            <div className="pv-card flex items-start gap-3 p-4">
-              <span className="pv-icon-tile h-10 w-10"><MapPin className="h-4 w-4" /></span>
-              <div className="min-w-0"><dt className="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Dove</dt><dd className="mt-1 text-sm font-semibold leading-snug">{data.a}</dd></div>
+          <p className="pv-prose mt-5 text-base leading-[1.65] text-muted-foreground pv-md:text-lg">{ai ? extra.story : summary ?? extra.story}</p>
+          <dl className="mt-8 grid gap-6 border-t border-foreground/12 pt-6 pv-sm:grid-cols-2">
+            <div>
+              <dt className="text-[0.68rem] font-medium uppercase tracking-[0.14em] text-muted-foreground">Dove</dt>
+              <dd className="mt-1.5 text-sm font-medium leading-snug">{data.a}</dd>
             </div>
-            <div className="pv-card flex items-start gap-3 p-4">
-              <span className="pv-icon-tile h-10 w-10"><Clock className="h-4 w-4" /></span>
-              <div className="min-w-0"><dt className="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Oggi</dt><dd className="mt-1 text-sm font-semibold leading-snug">{todayHours ?? "Orari su richiesta"}</dd></div>
+            <div>
+              <dt className="text-[0.68rem] font-medium uppercase tracking-[0.14em] text-muted-foreground">Oggi</dt>
+              <dd className="mt-1.5 text-sm font-medium leading-snug">{todayHours ?? "Orari su richiesta"}</dd>
             </div>
           </dl>
-        </Reveal>
-        <Reveal from="up" delay={120}>
-          <figure className="relative">
-            <div className="pv-card overflow-hidden p-2 pv-md:p-3">
-              <img src={gallery[1] ?? gallery[0]} alt={`${data.n} a ${town}`} loading="lazy" referrerPolicy="no-referrer" className="aspect-[4/3] w-full rounded-[calc(var(--radius)*1.1)] object-cover pv-md:aspect-[4/5]" />
-            </div>
-            <figcaption className="absolute inset-x-4 bottom-4 flex items-center justify-between gap-3 rounded-2xl border border-white/20 bg-card/90 px-4 py-3 shadow-card backdrop-blur-md">
-              <span className="truncate font-display text-sm font-semibold">{data.n}</span>
-              <span className="shrink-0 text-[0.65rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{data.c}</span>
-            </figcaption>
-          </figure>
-        </Reveal>
+        </div>
+        <figure>
+          <img src={gallery[1] ?? gallery[0]} alt={`${data.n} a ${town}`} loading="lazy" referrerPolicy="no-referrer" className="aspect-[4/3] w-full rounded-[calc(var(--radius)*1.1)] object-cover pv-md:aspect-[4/5]" />
+          <figcaption className="mt-3 flex items-center justify-between gap-3 text-xs text-muted-foreground">
+            <span className="truncate font-medium text-foreground">{data.n}</span>
+            <span className="shrink-0">{data.c} · {town}</span>
+          </figcaption>
+        </figure>
       </section>
     </>),
     carousel: (<>
       {gallery.length > 1 && (
-        <section id="studio" className="pv-band scroll-mt-28 overflow-hidden py-16 text-foreground pv-md:py-28">
-          <Reveal className="px-5"><SectionHead center eyebrow={ttl("carousel", 0, sector.place)} title={ttl("carousel", 1, "Guarda dove ti aspettiamo")} text="Trascina o usa le frecce: tocca la foto centrale per ingrandirla." /></Reveal>
+        <section id="studio" className="pv-band scroll-mt-28 overflow-hidden py-20 text-foreground pv-md:py-28">
+          <div className="px-5"><SectionHead center eyebrow={ttl("carousel", 0, sector.place)} title={ttl("carousel", 1, "Guarda dove ti aspettiamo")} text="Trascina o usa le frecce: tocca la foto centrale per ingrandirla." /></div>
           <StudioCarousel slides={slides} onOpen={(i) => openLightbox(gallery, i % gallery.length, data.n)} />
-          {plan && data.ig && <p className="mt-8 text-center"><Button asChild variant="secondary" className="pv-cta"><a href={data.ig} target="_blank" rel="noreferrer"><Instagram />Altre foto su Instagram</a></Button></p>}
+          {plan && data.ig && <p className="mt-8 text-center"><Button asChild variant="secondary" className="pv-cta"><a href={data.ig} target="_blank" rel="noreferrer"><Instagram strokeWidth={1.75} />Altre foto su Instagram</a></Button></p>}
           {photos && <p className="mt-6 text-center text-xs text-muted-foreground">Foto salvate dell’attività</p>}
         </section>
       )}
@@ -1178,16 +1079,16 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
     pitch: (<>
       {/* LOST REVENUE PITCH */}
       <section aria-label="Clienti persi senza sito" className="relative bg-muted/60 px-3 py-16 pv-md:px-6 pv-md:py-20">
-        <div className="mx-auto max-w-6xl overflow-hidden rounded-3xl border border-destructive/25 bg-card text-foreground shadow-glow">
+        <div className="mx-auto max-w-6xl overflow-hidden rounded-2xl border border-destructive/25 bg-card text-foreground">
           <div className="grid gap-0 pv-md:grid-cols-[1.2fr_1fr]">
             <div className="p-6 pv-md:p-8">
-              <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-destructive"><span className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-destructive opacity-75" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-destructive" /></span>Senza un sito web, in questo momento</p>
-              <h2 className="mt-3 text-2xl font-bold leading-tight pv-md:text-4xl">Ogni mese circa <span className="text-destructive">~{loss.lostCustomers} {loss.unit}</span> scelgono un concorrente al posto di {data.n}.</h2>
+              <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-destructive"><span className="h-2 w-2 rounded-full bg-destructive" />Senza un sito web, in questo momento</p>
+              <h2 className="mt-3 text-2xl font-semibold leading-tight pv-md:text-4xl">Ogni mese circa <span className="text-destructive">~{loss.lostCustomers} {loss.unit}</span> scelgono un concorrente al posto di {data.n}.</h2>
               <p className="mt-3 text-sm opacity-80 pv-md:text-base">A {town} si fanno circa <b>{loss.searches.toLocaleString("it-IT")}</b> ricerche Google al mese per «{data.c.toLowerCase()}». Chi cerca guarda i risultati vicini, prova i siti che trova e prenota lì: chi non ha un sito semplicemente non viene scelto.</p>
             </div>
             <div className="grid grid-cols-2 gap-px bg-border">
               {[["Ricerche al mese a " + town, loss.searches.toLocaleString("it-IT")], ["Ricerche nella tua zona", `~${loss.reach.toLocaleString("it-IT")}`], [`${loss.unit[0]?.toUpperCase()}${loss.unit.slice(1)} persi al mese`, `~${loss.lostCustomers}`], ["Fatturato perso all'anno", `€${loss.yearly.toLocaleString("it-IT")}`]].map(([k, v], i) => (
-                <div key={k} className={`p-5 ${i === 3 ? "bg-destructive/10" : "bg-card"}`}><p className={`font-display text-2xl font-bold pv-md:text-3xl ${i === 3 ? "text-destructive" : ""}`}>{v}</p><p className="mt-1 text-xs opacity-75">{k}</p></div>
+                <div key={k} className={`p-5 ${i === 3 ? "bg-destructive/10" : "bg-card"}`}><p className={`font-display text-2xl font-semibold tabular-nums pv-md:text-3xl ${i === 3 ? "text-destructive" : ""}`}>{v}</p><p className="mt-1 text-xs opacity-75">{k}</p></div>
               ))}
             </div>
           </div>
@@ -1200,61 +1101,24 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       {/* END LOST REVENUE PITCH */}
     </>),
     services: (<>
-      <section id="servizi" className="scroll-mt-28 px-5 py-16 pv-md:py-32">
-        <div className={`mx-auto grid max-w-6xl gap-10 ${flow === "showcase" ? "" : "pv-md:grid-cols-[0.78fr_1.22fr] pv-md:gap-16"}`}>
-          <Reveal className={flow === "showcase" ? "max-w-2xl" : "pv-md:sticky pv-md:top-28 pv-md:self-start"}>
-            <SectionHead eyebrow="Servizi" title={sector.head} text="Scegli quello che ti serve e scrivici: ti rispondiamo noi, direttamente." />
-          </Reveal>
-          {flow === "showcase" ? (
-            <ol className="grid gap-5 pv-sm:grid-cols-2 pv-lg:grid-cols-3">
-              {copy.services.map((s, i) => (
-                <li key={s} className="h-full">
-                  <Reveal delay={i * 80} from="up" className="h-full">
-                    <article className="pv-card pv-lift group flex h-full flex-col overflow-hidden">
-                      <div className="overflow-hidden">
-                        <img src={gallery[(i + 1) % gallery.length]} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-[4/3] w-full object-cover transition duration-700 group-hover:scale-105" />
-                      </div>
-                      <div className="flex flex-1 flex-col p-5 pv-md:p-6">
-                        <span className="font-display text-xs font-bold tracking-[0.18em] text-primary">{String(i + 1).padStart(2, "0")}</span>
-                        <h3 className="mt-2 font-display text-lg font-semibold tracking-tight pv-md:text-2xl">{s}</h3>
-                        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{serviceText(i)}</p>
-                      </div>
-                    </article>
-                  </Reveal>
-                </li>
-              ))}
-            </ol>
-          ) : flow === "trust" ? (
-            <ol className="grid gap-4 pv-sm:grid-cols-2">
-              {copy.services.map((s, i) => (
-                <li key={s} className={`h-full ${copy.services.length === 3 && i === 2 ? "pv-sm:col-span-2" : ""}`}>
-                  <Reveal delay={i * 80} from="up" className="h-full">
-                    <article className="pv-card pv-lift h-full p-5 pv-md:p-6">
-                      <span className="pv-icon-tile h-10 w-10 font-display text-xs font-bold">{String(i + 1).padStart(2, "0")}</span>
-                      <h3 className="mt-4 font-display text-lg font-semibold tracking-tight pv-md:text-2xl">{s}</h3>
-                      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{serviceText(i)}</p>
-                    </article>
-                  </Reveal>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <ol className="border-t border-foreground/10">
-              {copy.services.map((s, i) => (
-                <li key={s} className="pv-list-row border-b border-foreground/10">
-                  <Reveal delay={i * 80} from="up" className="py-6 pv-md:py-8">
-                    <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5">
-                      <span className="pv-price font-display text-sm font-bold tracking-widest text-primary">{String(i + 1).padStart(2, "0")}</span>
-                      <div className="min-w-0">
-                        <h3 className="font-display text-lg font-semibold tracking-tight pv-md:text-2xl">{s}</h3>
-                        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{serviceText(i)}</p>
-                      </div>
-                    </div>
-                  </Reveal>
-                </li>
-              ))}
-            </ol>
-          )}
+      <section id="servizi" className="scroll-mt-28 px-5 py-20 pv-md:py-32">
+        <div className="mx-auto grid max-w-6xl gap-10 pv-md:grid-cols-[0.78fr_1.22fr] pv-md:gap-16">
+          <div className="pv-md:sticky pv-md:top-28 pv-md:self-start">
+            <SectionHead eyebrow="Servizi" title={sector.head} text="Scegli quello che ti serve e scrivici: ti rispondiamo direttamente." />
+          </div>
+          <ol className="border-t border-foreground/12">
+            {copy.services.map((s, i) => (
+              <li key={s} className="pv-list-row grid gap-5 border-b border-foreground/12 py-7 pv-sm:grid-cols-[1fr_auto] pv-sm:items-center">
+                <div className="min-w-0">
+                  <h3 className="font-display text-xl font-medium tracking-[-0.02em] pv-md:text-2xl">{s}</h3>
+                  <p className="pv-prose mt-2 text-sm leading-relaxed text-muted-foreground pv-md:text-base">{serviceText(i)}</p>
+                </div>
+                {flow === "showcase" && gallery[(i + 1) % gallery.length] && (
+                  <img src={gallery[(i + 1) % gallery.length]} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-[4/3] w-full rounded-[calc(var(--radius)*0.9)] object-cover pv-sm:w-40" />
+                )}
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
     </>),
@@ -1263,41 +1127,35 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
     </>),
     steps: (<>
       {ai?.steps && (
-        <section aria-label="Come funziona" className="mx-auto max-w-6xl px-5 pt-16 pv-md:pt-28">
-          <Eyebrow>Come funziona</Eyebrow>
-          <ol className="mt-8 grid gap-4 pv-md:grid-cols-3">
-            {ai.steps.map((s, i) => (
-              <li key={s.title} className="h-full">
-                <Reveal delay={i * 110} from="up" className="h-full">
-                  <div className="pv-card pv-lift relative h-full overflow-hidden p-5 pv-md:p-7">
-                    <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-primary/70 to-accent" />
-                    <span className="font-display text-xs font-bold tracking-[0.18em] text-primary">0{i + 1}</span>
-                    <h3 className="mt-3 font-display text-xl font-semibold tracking-tight">{s.title}</h3>
-                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{s.text}</p>
+        <section aria-label="Come funziona" className="mx-auto max-w-6xl px-5 py-16 pv-md:py-24">
+          <div className="grid gap-10 pv-md:grid-cols-[0.78fr_1.22fr] pv-md:gap-16">
+            <Eyebrow>Come funziona</Eyebrow>
+            <ol className="border-t border-foreground/12">
+              {ai.steps.map((s, i) => (
+                <li key={s.title} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 border-b border-foreground/12 py-6">
+                  <span className="mt-0.5 text-xs font-medium tabular-nums text-muted-foreground">{i + 1}.</span>
+                  <div>
+                    <h3 className="font-display text-xl font-medium tracking-[-0.02em]">{s.title}</h3>
+                    <p className="pv-prose mt-1.5 text-sm leading-relaxed text-muted-foreground pv-md:text-base">{s.text}</p>
                   </div>
-                </Reveal>
-              </li>
-            ))}
-          </ol>
+                </li>
+              ))}
+            </ol>
+          </div>
         </section>
       )}
     </>),
     perks: (<>
-      <section aria-label="Punti di forza" className="mx-auto max-w-6xl px-5 pb-4 pt-16 pv-md:pb-8 pv-md:pt-28">
-        {plan?.titles?.perks && <Reveal className="mb-8"><SectionHead eyebrow={ttl("perks", 0, "")} title={ttl("perks", 1, "")} /></Reveal>}
-        <ul className="grid grid-cols-1 gap-4 pv-sm:grid-cols-2 pv-lg:grid-cols-4">
-          {perks.map((k, i) => (
-            <li key={k.title} className="h-full">
-              <Reveal delay={i * 80} from="up" className="h-full">
-                <div className="pv-card pv-lift h-full p-5 pv-md:p-6">
-                  <span className="pv-icon-tile h-10 w-10"><Check className="h-4 w-4" /></span>
-                  <p className="mt-4 font-display text-base font-semibold tracking-tight pv-md:text-lg">{k.title}</p>
-                  <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{k.text}</p>
-                </div>
-              </Reveal>
-            </li>
+      <section aria-label="Punti di forza" className="mx-auto max-w-6xl px-5 py-16 pv-md:py-24">
+        {plan?.titles?.perks && <div className="mb-8"><SectionHead eyebrow={ttl("perks", 0, "")} title={ttl("perks", 1, "")} /></div>}
+        <dl className="grid grid-cols-1 gap-x-10 gap-y-8 border-t border-foreground/12 pt-8 pv-sm:grid-cols-2 pv-lg:grid-cols-4">
+          {perks.map((k) => (
+            <div key={k.title}>
+              <dt className="font-display text-base font-medium tracking-[-0.015em] pv-md:text-lg">{k.title}</dt>
+              <dd className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{k.text}</dd>
+            </div>
           ))}
-        </ul>
+        </dl>
       </section>
     </>),
     menu: (<>
@@ -1350,91 +1208,81 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       </section>
     </>),
     reviews: (<>
-      <section id="recensioni" className="pv-band px-5 py-16 pv-md:py-32">
+      <section id="recensioni" className="pv-band px-5 py-20 pv-md:py-28">
         <div className="mx-auto max-w-6xl">
-          <Reveal><SectionHead eyebrow={proof.some((r) => r.r) ? "Recensioni" : "Perché sceglierci"} title={`Le ragioni per scegliere ${data.n}`} /></Reveal>
-          <div className="mt-10 grid gap-4 pv-md:grid-cols-3">
+          <SectionHead eyebrow={proof.some((r) => r.r) ? "Recensioni" : "Informazioni utili"} title={proof.some((r) => r.r) ? `Cosa dicono di ${data.n}` : `Dati su ${data.n}`} />
+          <div className="mt-10 grid gap-x-10 gap-y-8 border-t border-foreground/12 pt-8 pv-md:grid-cols-2">
             {proof.map((r, i) => (
-              <Reveal key={i} delay={i * 90} from="up" className={`h-full ${i === 0 ? "pv-md:col-span-2" : ""}`}>
-                <figure className={`pv-card pv-lift relative flex h-full flex-col overflow-hidden p-6 pv-md:p-8 ${i === 0 ? "pv-quote-feature" : ""}`}>
-                  <Quote aria-hidden="true" className="pointer-events-none absolute -right-3 -top-4 h-24 w-24 text-primary/10" />
-                  <div className="flex items-center justify-between gap-3">
-                    {r.r ? <Stars r={r.r} /> : <span className="pv-icon-tile h-9 w-9"><Quote className="h-4 w-4" /></span>}
-                    <span className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{r.r ? "Recensione" : r.real ? "Dato pubblico" : "Esempio"}</span>
-                  </div>
-                  <blockquote className={`pv-review-quote relative mt-5 whitespace-pre-line leading-relaxed text-foreground/85 ${i === 0 ? "text-base pv-md:text-xl" : "text-sm pv-md:text-[0.95rem]"} line-clamp-6`}>{r.text}</blockquote>
-                  <figcaption className="mt-auto flex items-center gap-3 pt-6">
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary/10 font-display text-sm font-bold text-primary">{r.title.trim().charAt(0).toUpperCase() || "★"}</span>
-                    <span className="min-w-0 truncate font-display text-sm font-semibold">{r.title}</span>
-                  </figcaption>
-                </figure>
-              </Reveal>
+              <figure key={i} className={`flex flex-col border-b border-foreground/10 pb-8 ${i === 0 ? "pv-md:col-span-2" : ""}`}>
+                <div className="flex items-center justify-between gap-3">
+                  {r.r ? <Stars r={r.r} /> : <span className="text-[0.68rem] font-medium uppercase tracking-[0.14em] text-muted-foreground">Dato pubblico</span>}
+                  {r.r && <span className="text-[0.68rem] font-medium uppercase tracking-[0.14em] text-muted-foreground">Recensione</span>}
+                </div>
+                <blockquote className={`pv-review-quote pv-prose mt-4 whitespace-pre-line leading-[1.6] text-foreground/90 ${i === 0 ? "text-lg pv-md:text-xl" : "text-sm pv-md:text-base"} line-clamp-6`}>{r.text}</blockquote>
+                <figcaption className="mt-auto pt-5 text-sm font-medium text-foreground">{r.title}</figcaption>
+              </figure>
             ))}
           </div>
         </div>
       </section>
     </>),
     mosaic: (<>
-      <section aria-label="Galleria" id={galleryId === "mosaic" ? "studio" : undefined} className="scroll-mt-28 mx-auto max-w-6xl px-5 py-16 pv-md:py-28">
-        <Reveal className="mb-10"><SectionHead center eyebrow={ttl("mosaic", 0, "Galleria")} title={ttl("mosaic", 1, "Uno sguardo da vicino")} text="Tocca una foto per ingrandirla." /></Reveal>
+      <section aria-label="Galleria" id={galleryId === "mosaic" ? "studio" : undefined} className="scroll-mt-28 mx-auto max-w-6xl px-5 py-20 pv-md:py-28">
+        <div className="mb-10"><SectionHead center eyebrow={ttl("mosaic", 0, "Galleria")} title={ttl("mosaic", 1, "Uno sguardo da vicino")} text="Tocca una foto per ingrandirla." /></div>
         <Mosaic photos={gallery} onOpen={(i) => openLightbox(gallery, i, data.n)} />
       </section>
     </>),
     hours: (<>
       {data.h?.length ? (
-        <section id="orari" className="scroll-mt-28 mx-auto max-w-3xl px-5 py-16 pv-md:py-28">
-          <Reveal><SectionHead center eyebrow="Orari" title="Quando trovarci" /></Reveal>
+        <section id="orari" className="scroll-mt-28 mx-auto max-w-3xl px-5 py-20 pv-md:py-28">
+          <SectionHead center eyebrow="Orari" title="Quando trovarci" />
           {week.length > 0 && selectedDay && weekKnown ? (
-            <Reveal from="up" delay={80}>
-              <div className="pv-card mt-10 overflow-hidden">
-                <div className="flex items-center justify-between gap-3 border-b border-foreground/10 bg-primary/[0.035] px-4 py-3.5 pv-sm:px-6">
-                  <span className="flex min-w-0 items-center gap-2.5">
-                    <span className={`pv-live-dot ${live?.open ? "pv-live-open" : "pv-live-closed"}`} />
-                    <span className="min-w-0 text-sm font-semibold leading-snug" aria-live="polite">{live ? live.label : "Orari della settimana"}</span>
-                  </span>
-                  <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-foreground/10 bg-background px-2.5 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground pv-sm:inline-flex"><CalendarDays className="h-3 w-3" />Settimana</span>
-                </div>
-                <div className="grid grid-cols-7 gap-1 px-2 pb-1 pt-3.5 pv-sm:gap-2 pv-sm:px-6" role="tablist" aria-label="Giorni della settimana">
-                  {week.map((d, i) => (
-                    <button key={d.offset} type="button" role="tab" aria-selected={i === hoursSel} aria-label={`${i === 0 ? "Oggi" : d.short} ${d.num} ${d.month}: ${d.hours}`} onClick={() => setHoursSel(i)}
-                      className={`pv-day-chip flex min-w-0 flex-col items-center gap-1 rounded-xl border px-0.5 pb-2 pt-2 pv-sm:rounded-2xl pv-sm:px-1 pv-sm:pb-2.5 ${i === hoursSel ? "pv-day-chip-on" : ""}`}>
-                      <span className="text-[0.58rem] font-semibold uppercase tracking-normal pv-sm:text-[0.6rem] pv-sm:tracking-[0.1em]">{i === 0 ? "Oggi" : d.short}</span>
-                      <span className="font-display text-base font-bold leading-none pv-sm:text-lg">{d.num}</span>
-                      <span className={`h-1.5 w-1.5 rounded-full ${d.closed ? "bg-muted-foreground/35" : i === hoursSel ? "bg-primary-foreground" : "bg-success"}`} />
-                    </button>
-                  ))}
-                </div>
-                <div className="px-4 pb-5 pt-4 pv-sm:px-6">
-                  <div className="flex flex-wrap items-end justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{selectedDay.short} {selectedDay.num} {selectedDay.month}</p>
-                      <p className={`mt-1 font-display text-xl font-semibold tracking-tight pv-sm:text-2xl ${selectedDay.closed ? "text-muted-foreground" : ""}`}>{selectedDay.hours}</p>
-                    </div>
-                    {selectedDay.offset === 0 && live && !selectedDay.closed && (
-                      <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${live.open ? "bg-success/15 text-success" : "bg-warning/20 text-foreground"}`}>{live.open ? "Aperto ora" : "Chiuso ora"}</span>
-                    )}
+            <div className="pv-card mt-10 overflow-hidden">
+              <div className="flex items-center justify-between gap-3 border-b border-foreground/10 px-4 py-3.5 pv-sm:px-6">
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <span className={`pv-live-dot ${live?.open ? "pv-live-open" : "pv-live-closed"}`} />
+                  <span className="min-w-0 text-sm font-medium leading-snug" aria-live="polite">{live ? live.label : "Orari della settimana"}</span>
+                </span>
+                <span className="hidden shrink-0 items-center gap-1.5 text-[0.68rem] font-medium uppercase tracking-[0.12em] text-muted-foreground pv-sm:inline-flex"><CalendarDays strokeWidth={1.75} className="h-3.5 w-3.5" />Settimana</span>
+              </div>
+              <div className="grid grid-cols-7 gap-1 px-2 pb-1 pt-3.5 pv-sm:gap-2 pv-sm:px-6" role="tablist" aria-label="Giorni della settimana">
+                {week.map((d, i) => (
+                  <button key={d.offset} type="button" role="tab" aria-selected={i === hoursSel} aria-label={`${i === 0 ? "Oggi" : d.short} ${d.num} ${d.month}: ${d.hours}`} onClick={() => setHoursSel(i)}
+                    className={`pv-day-chip flex min-w-0 flex-col items-center gap-1 rounded-xl border px-0.5 pb-2 pt-2 pv-sm:px-1 pv-sm:pb-2.5 ${i === hoursSel ? "pv-day-chip-on" : ""}`}>
+                    <span className="text-[0.58rem] font-semibold uppercase tracking-normal pv-sm:text-[0.6rem] pv-sm:tracking-[0.1em]">{i === 0 ? "Oggi" : d.short}</span>
+                    <span className="font-display text-base font-medium leading-none pv-sm:text-lg">{d.num}</span>
+                    <span className={`h-1.5 w-1.5 rounded-full ${d.closed ? "bg-muted-foreground/35" : i === hoursSel ? "bg-primary-foreground" : "bg-success"}`} />
+                  </button>
+                ))}
+              </div>
+              <div className="px-4 pb-5 pt-4 pv-sm:px-6">
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[0.68rem] font-medium uppercase tracking-[0.14em] text-muted-foreground">{selectedDay.short} {selectedDay.num} {selectedDay.month}</p>
+                    <p className={`mt-1 font-display text-xl font-medium tracking-tight pv-sm:text-2xl ${selectedDay.closed ? "text-muted-foreground" : ""}`}>{selectedDay.hours}</p>
                   </div>
-                  <div className="mt-4 flex flex-col gap-2 pv-sm:flex-row">
-                    <Button className="pv-cta min-w-0 flex-1 shadow-glow" onClick={() => openWizard(picked, hoursBookDay)}><CalendarDays />{selectedDay.closed ? "Prenota un altro giorno" : "Prenota per questo giorno"}</Button>
-                    {tel ? <Button asChild variant="outline" className="pv-cta shrink-0"><a href={`tel:${tel}`}><Phone />Chiama</a></Button> : wa ? <Button asChild variant="secondary" className="pv-cta shrink-0"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle />WhatsApp</a></Button> : null}
-                  </div>
+                  {selectedDay.offset === 0 && live && !selectedDay.closed && (
+                    <span className={`inline-flex shrink-0 items-center rounded-full px-3 py-1 text-xs font-medium ${live.open ? "bg-success/15 text-success" : "bg-warning/20 text-foreground"}`}>{live.open ? "Aperto ora" : "Chiuso ora"}</span>
+                  )}
+                </div>
+                <div className="mt-4 flex flex-col gap-2 pv-sm:flex-row">
+                  <Button className="pv-cta min-w-0 flex-1" onClick={() => openWizard(picked, hoursBookDay)}><CalendarDays strokeWidth={1.75} />{selectedDay.closed ? "Prenota un altro giorno" : "Prenota per questo giorno"}</Button>
+                  {tel ? <Button asChild variant="outline" className="pv-cta shrink-0"><a href={`tel:${tel}`}><Phone strokeWidth={1.75} />Chiama</a></Button> : wa ? <Button asChild variant="secondary" className="pv-cta shrink-0"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle strokeWidth={1.75} />WhatsApp</a></Button> : null}
                 </div>
               </div>
-            </Reveal>
+            </div>
           ) : (
-            <div className="pv-card mt-10 overflow-hidden">
-              {data.h.map((line, i) => {
+            <div className="mt-10 border-t border-foreground/12">
+              {data.h.map((line) => {
                 const isToday = !!today && line.toLowerCase().startsWith(today);
                 const colonIdx = line.indexOf(":");
                 const day = colonIdx >= 0 ? line.slice(0, colonIdx).trim() : line;
                 const value = colonIdx >= 0 ? line.slice(colonIdx + 1).trim() : "";
                 return (
-                  <Reveal key={line} from={i % 2 ? "right" : "left"} delay={i * 60}>
-                    <div className={`flex items-center justify-between gap-4 px-5 py-4 pv-md:px-7 ${i < data.h!.length - 1 ? "border-b border-foreground/10" : ""} ${isToday ? "bg-primary/[0.06]" : ""}`}>
-                      <span className={`flex items-center gap-2 text-sm capitalize pv-md:text-base ${isToday ? "font-semibold text-primary" : ""}`}>{day}{isToday && <span className="rounded-full bg-primary px-2 py-0.5 text-[0.6rem] font-bold uppercase tracking-wider text-primary-foreground">Oggi</span>}</span>
-                      {value && <span className="pv-price text-sm font-medium tabular-nums pv-md:text-base">{value}</span>}
-                    </div>
-                  </Reveal>
+                  <div key={line} className={`flex items-center justify-between gap-4 border-b border-foreground/12 py-4 ${isToday ? "font-medium text-primary" : ""}`}>
+                    <span className="flex items-center gap-2 text-sm capitalize pv-md:text-base">{day}{isToday && <span className="text-[0.65rem] font-semibold uppercase tracking-[0.12em]">(oggi)</span>}</span>
+                    {value && <span className="pv-price text-sm tabular-nums pv-md:text-base">{value}</span>}
+                  </div>
                 );
               })}
             </div>
@@ -1443,87 +1291,110 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       ) : null}
     </>),
     faq: (<>
-      <section className="mx-auto max-w-3xl px-5 py-16 pv-md:py-28">
-        <Reveal><SectionHead center eyebrow="Domande frequenti" title="Hai qualche dubbio?" /></Reveal>
-        <div className="mt-9 grid gap-3">
+      <section className="mx-auto max-w-3xl px-5 py-20 pv-md:py-28">
+        <SectionHead eyebrow="Domande frequenti" title="Cose utili da sapere" />
+        <div className="mt-9 border-t border-foreground/12">
           {faqs.map(([q, a], i) => (
-            <Reveal key={q} delay={i * 70}>
-              <div className={`pv-card overflow-hidden transition-colors ${faq === i ? "border-primary/25" : ""}`}>
-                <button onClick={() => setFaq(faq === i ? null : i)} aria-expanded={faq === i} className="w-full px-5 py-4 text-left">
-                  <span className="flex items-start justify-between gap-4">
-                    <span className="flex items-start gap-3">
-                      <span className="mt-0.5 shrink-0 font-sans text-[0.65rem] font-bold tabular-nums tracking-wider text-primary">{String(i + 1).padStart(2, "0")}</span>
-                      <span className="font-display text-base font-semibold leading-snug tracking-tight pv-md:text-lg">{q}</span>
-                    </span>
-                    <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border border-foreground/10 bg-background/60 transition-transform duration-500 ${faq === i ? "rotate-180 border-primary/30 text-primary" : ""}`}><ChevronDown className="h-4 w-4" /></span>
-                  </span>
-                  <span className={`grid transition-all duration-500 ${faq === i ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
-                    <span className="overflow-hidden"><span className="block pl-7 pt-3 text-sm leading-relaxed text-muted-foreground pv-md:text-[0.95rem]">{a}</span></span>
-                  </span>
-                </button>
-              </div>
-            </Reveal>
+            <div key={q} className="border-b border-foreground/12">
+              <button type="button" onClick={() => setFaq(faq === i ? null : i)} aria-expanded={faq === i} className="w-full py-5 text-left">
+                <span className="flex items-start justify-between gap-4">
+                  <span className="font-display text-base font-medium leading-snug tracking-[-0.015em] pv-md:text-lg">{q}</span>
+                  <ChevronDown strokeWidth={1.75} className={`mt-1 h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 ${faq === i ? "rotate-180 text-primary" : ""}`} />
+                </span>
+                <span className={`grid transition-all duration-200 ${faq === i ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
+                  <span className="overflow-hidden"><span className="pv-prose block pt-3 text-sm leading-[1.6] text-muted-foreground pv-md:text-[0.95rem]">{a}</span></span>
+                </span>
+              </button>
+            </div>
           ))}
         </div>
       </section>
     </>),
     contacts: (<>
-      <section id="contatti" className="pv-band scroll-mt-28 px-5 py-16 pv-md:py-32">
-        <div className="mx-auto grid max-w-6xl gap-10 pv-md:grid-cols-[1.05fr_0.95fr] pv-md:gap-12">
-          <Reveal from="left">
+      <section id="contatti" className="pv-band scroll-mt-28 px-5 py-20 pv-md:py-28">
+        <div className="mx-auto grid max-w-6xl gap-12 pv-md:grid-cols-[1.05fr_0.95fr] pv-md:gap-16">
+          <div>
             <SectionHead eyebrow={ttl("contacts", 0, "Contatti")} title={ttl("contacts", 1, `${sector.callFirst ? "Chiama" : "Vieni da"} {n}`)} />
-            <div className="mt-7 grid gap-3">
-              <div className="pv-card flex items-start gap-3 p-4">
-                <span className="pv-icon-tile h-10 w-10"><MapPin className="h-4 w-4" /></span>
-                <div className="min-w-0"><p className="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Indirizzo</p><p className="mt-0.5 text-sm font-semibold leading-snug">{data.a}</p></div>
+            <dl className="mt-8 grid gap-5 border-t border-foreground/12 pt-6 pv-sm:grid-cols-2">
+              <div>
+                <dt className="text-[0.68rem] font-medium uppercase tracking-[0.14em] text-muted-foreground">Indirizzo</dt>
+                <dd className="mt-1 text-sm font-medium leading-snug">{data.a}</dd>
               </div>
               {tel && (
-                <a href={`tel:${tel}`} className="pv-card pv-lift flex items-center gap-3 p-4">
-                  <span className="pv-icon-tile h-10 w-10"><Phone className="h-4 w-4" /></span>
-                  <div className="min-w-0"><p className="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Telefono</p><p className="mt-0.5 text-sm font-semibold">{data.p}</p></div>
-                </a>
+                <div>
+                  <dt className="text-[0.68rem] font-medium uppercase tracking-[0.14em] text-muted-foreground">Telefono</dt>
+                  <dd className="mt-1 text-sm font-medium"><a href={`tel:${tel}`} className="underline decoration-foreground/30 underline-offset-4 hover:text-primary">{data.p}</a></dd>
+                </div>
               )}
               {todayHours && (
-                <div className="pv-card flex items-start gap-3 p-4">
-                  <span className="pv-icon-tile h-10 w-10"><Clock className="h-4 w-4" /></span>
-                  <div className="min-w-0"><p className="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Oggi</p><p className="mt-0.5 text-sm font-semibold leading-snug">{todayHours}</p></div>
+                <div>
+                  <dt className="text-[0.68rem] font-medium uppercase tracking-[0.14em] text-muted-foreground">Oggi</dt>
+                  <dd className="mt-1 text-sm font-medium leading-snug">{todayHours}</dd>
                 </div>
               )}
               {(data.ig || data.fb) && (
-                <div className="flex gap-2.5 pt-1">
-                  {data.ig && <a href={data.ig} target="_blank" rel="noreferrer" aria-label="Instagram" className="grid h-11 w-11 place-items-center rounded-full border border-foreground/10 bg-card text-foreground shadow-sm transition hover:-translate-y-0.5 hover:border-primary hover:text-primary"><Instagram className="h-5 w-5" /></a>}
-                  {data.fb && <a href={data.fb} target="_blank" rel="noreferrer" aria-label="Facebook" className="grid h-11 w-11 place-items-center rounded-full border border-foreground/10 bg-card text-foreground shadow-sm transition hover:-translate-y-0.5 hover:border-primary hover:text-primary"><Facebook className="h-5 w-5" /></a>}
+                <div>
+                  <dt className="text-[0.68rem] font-medium uppercase tracking-[0.14em] text-muted-foreground">Social</dt>
+                  <dd className="mt-1.5 flex gap-3">
+                    {data.ig && <a href={data.ig} target="_blank" rel="noreferrer" aria-label="Instagram" className="text-foreground/80 transition hover:text-primary"><Instagram strokeWidth={1.75} className="h-5 w-5" /></a>}
+                    {data.fb && <a href={data.fb} target="_blank" rel="noreferrer" aria-label="Facebook" className="text-foreground/80 transition hover:text-primary"><Facebook strokeWidth={1.75} className="h-5 w-5" /></a>}
+                  </dd>
                 </div>
               )}
-            </div>
+            </dl>
             {wa && (
-              <form className="pv-card mt-5 grid gap-3.5 p-5 pv-md:p-6" onSubmit={(e) => { e.preventDefault(); window.open(`${wa}?text=${encodeURIComponent(reqText)}`, "_blank", "noopener"); }}>
+              <form noValidate className="mt-8 grid gap-4 border-t border-foreground/12 pt-8" onSubmit={(e) => {
+                e.preventDefault();
+                if (reqTrap.trim()) return;
+                if (!req.name.trim()) { setReqError("Scrivi il tuo nome per sapere con chi stiamo parlando."); setReqSent(false); return; }
+                if (!reqConsent) { setReqError("Spunta la casella privacy prima di aprire WhatsApp."); setReqSent(false); return; }
+                setReqError(null);
+                setReqSent(true);
+                window.open(`${wa}?text=${encodeURIComponent(reqText)}`, "_blank", "noopener");
+              }}>
                 <div>
-                  <p className="font-display text-lg font-semibold tracking-tight">Richiesta rapida</p>
-                  <p className="mt-1 text-sm text-muted-foreground">Scrivi due righe: ti rispondiamo su WhatsApp.</p>
+                  <p className="font-display text-lg font-medium tracking-tight">Richiesta rapida</p>
+                  <p className="mt-1 text-sm text-muted-foreground">Compila due righe: il messaggio si apre direttamente su WhatsApp.</p>
                 </div>
-                <input required value={req.name} onChange={(e) => setReq({ ...req, name: e.target.value })} placeholder="Il tuo nome" aria-label="Il tuo nome" className={fieldClass} />
-                <input value={req.when} onChange={(e) => setReq({ ...req, when: e.target.value })} placeholder={theme === "food" ? "Quando? es. sabato sera, 4 persone" : "Quando ti farebbe comodo?"} aria-label="Quando" className={fieldClass} />
-                <textarea value={req.msg} onChange={(e) => setReq({ ...req, msg: e.target.value })} rows={2} placeholder="Scrivi la tua richiesta" aria-label="Messaggio" className={`${fieldClass} h-auto min-h-20 resize-none py-2.5`} />
-                <Button type="submit" variant="whatsapp" className="pv-cta pv-shine w-full"><Send />Invia su WhatsApp</Button>
+                <div className="sr-only" aria-hidden="true">
+                  <label htmlFor="pv-req-website">Non compilare questo campo</label>
+                  <input id="pv-req-website" tabIndex={-1} autoComplete="off" value={reqTrap} onChange={(e) => setReqTrap(e.target.value)} />
+                </div>
+                <div className="grid gap-1.5">
+                  <label htmlFor="pv-req-name" className="text-xs font-medium text-foreground">Nome e cognome</label>
+                  <input id="pv-req-name" value={req.name} onChange={(e) => { setReq({ ...req, name: e.target.value }); if (reqError) setReqError(null); }} placeholder="Es. Marco Bianchi" autoComplete="name" className={fieldClass} />
+                </div>
+                <div className="grid gap-1.5">
+                  <label htmlFor="pv-req-when" className="text-xs font-medium text-foreground">{theme === "food" ? "Giorno e persone" : "Quando ti fa comodo"}</label>
+                  <input id="pv-req-when" value={req.when} onChange={(e) => setReq({ ...req, when: e.target.value })} placeholder={theme === "food" ? "Es. sabato ore 20:30, 4 persone" : "Es. giovedì mattina"} className={fieldClass} />
+                </div>
+                <div className="grid gap-1.5">
+                  <label htmlFor="pv-req-msg" className="text-xs font-medium text-foreground">Messaggio</label>
+                  <textarea id="pv-req-msg" value={req.msg} onChange={(e) => setReq({ ...req, msg: e.target.value })} rows={2} placeholder="Scrivi brevemente di cosa hai bisogno" className={`${fieldClass} h-auto min-h-20 resize-none py-2.5`} />
+                </div>
+                <label className="flex items-start gap-2.5 text-xs leading-relaxed text-muted-foreground">
+                  <input type="checkbox" checked={reqConsent} onChange={(e) => { setReqConsent(e.target.checked); if (reqError) setReqError(null); }} className="mt-0.5 h-4 w-4 shrink-0 rounded border-foreground/25 accent-primary" />
+                  <span>Ho letto l’<button type="button" onClick={() => setLegalOpen("privacy")} className="underline underline-offset-2 hover:text-foreground">informativa privacy</button> e acconsento a inviare la richiesta su WhatsApp.</span>
+                </label>
+                {reqError && <p role="alert" className="text-xs font-medium text-destructive">{reqError}</p>}
+                {reqSent && !reqError && <p role="status" className="text-xs font-medium text-success">Richiesta pronta su WhatsApp. Controlla il messaggio e premi Invia nella chat.</p>}
+                <Button type="submit" variant="whatsapp" className="pv-cta w-full pv-sm:w-fit"><Send strokeWidth={1.75} />Apri su WhatsApp</Button>
                 {plan?.formHint && <p className="text-xs text-muted-foreground">{plan.formHint}</p>}
               </form>
             )}
-          </Reveal>
-          <Reveal from="right" delay={150} className="h-full">
-            <div className="pv-card flex h-full min-h-[24rem] flex-col gap-2 p-2">
-              <div className="flex items-center justify-between gap-3 px-2 pb-1 pt-1.5">
-                <p className="flex min-w-0 items-center gap-2 text-sm font-semibold leading-snug tracking-tight"><span className="pv-icon-tile h-8 w-8"><MapPin className="h-4 w-4" /></span><span className="min-w-0">{data.a}</span></p>
-                <a href={directions} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-foreground/10 bg-background px-3.5 py-2 text-xs font-semibold transition hover:border-primary hover:text-primary"><Navigation className="h-3.5 w-3.5" />Indicazioni</a>
-              </div>
-              <div className="relative min-h-[19rem] flex-1 overflow-hidden rounded-[calc(var(--radius)*1.1)] bg-[radial-gradient(circle_at_30%_20%,color-mix(in_oklab,var(--primary)_16%,transparent),transparent_62%),linear-gradient(135deg,var(--muted),var(--background))]">
-                <span aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center">
-                  <span className="flex flex-col items-center gap-2 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-muted-foreground"><MapPin className="h-6 w-6 text-primary" />{town}</span>
-                </span>
-                <iframe title="Mappa" src={mapSrc} className="absolute inset-0 h-full w-full border-0" loading="lazy" />
-              </div>
+          </div>
+          <div className="flex h-full min-h-[24rem] flex-col gap-3">
+            <div className="flex items-center justify-between gap-3">
+              <p className="flex min-w-0 items-center gap-2 text-sm font-medium leading-snug"><MapPin strokeWidth={1.75} className="h-4 w-4 shrink-0 text-primary" /><span className="min-w-0">{data.a}</span></p>
+              <a href={directions} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-foreground/15 bg-card px-3.5 py-2 text-xs font-medium transition hover:border-primary hover:text-primary"><Navigation strokeWidth={1.75} className="h-3.5 w-3.5" />Indicazioni</a>
             </div>
-          </Reveal>
+            <div className="relative min-h-[20rem] flex-1 overflow-hidden rounded-[calc(var(--radius)*1.1)] bg-muted">
+              <span aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center">
+                <span className="flex flex-col items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground"><MapPin strokeWidth={1.75} className="h-5 w-5 text-primary" />{town}</span>
+              </span>
+              <iframe title={`Mappa di ${data.n}`} src={mapSrc} className="absolute inset-0 h-full w-full border-0" loading="lazy" />
+            </div>
+          </div>
         </div>
       </section>
     </>),
@@ -1538,52 +1409,54 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
     width < 768 ? "pv-mobile" : "",
   ].filter(Boolean).join(" ");
 
+  const headerLinks = links.slice(0, 5);
   return (
+    <MotionConfig reducedMotion="user">
     <PreviewScrollContainer.Provider value={embedded ? scrollContainer : undefined}>
     <div ref={(node) => { rootRef.current = node; if (embedded) scrollContainer.current = node?.parentElement ?? null; }} className={`pv-glass-bg pv-design-${design.id} pv-font-${design.font} pv-smooth overflow-x-clip bg-background pb-[calc(8.5rem+env(safe-area-inset-bottom))] text-foreground pv-md:pb-0 ${responsiveClasses} ${embedded ? "studio-preview relative min-h-full" : "min-h-screen"}`} style={design.palette as CSSProperties}
 >
-      <div aria-hidden className="pointer-events-none fixed inset-0 z-0"><FloatingField theme={theme} p={pageProgress} tone="text-primary/10" glow={false} /></div>
-      <div aria-hidden className="pv-grain pointer-events-none fixed inset-0 z-[1] opacity-[0.05] mix-blend-multiply" />
-      <div className="pointer-events-none fixed inset-x-0 top-0 z-40 h-1">
-        <motion.div className="h-full origin-left bg-gradient-to-r from-primary to-accent" style={{ scaleX: pageProgress }} />
+      <div className="pointer-events-none fixed inset-x-0 top-0 z-40 h-0.5">
+        <motion.div className="h-full origin-left bg-primary" style={{ scaleX: pageProgress }} />
       </div>
-      <header className={`pv-header fixed inset-x-0 top-0 z-30 px-3 pt-3 text-foreground pv-md:px-6 pv-md:pt-4 ${design.id === "editorial" ? "pv-editorial-header" : ""}`}>
-        <div className={`pv-header-bar mx-auto flex max-w-6xl items-center justify-between gap-2.5 rounded-2xl border px-3 py-2 transition-all duration-500 pv-md:gap-3 pv-md:px-4 pv-md:py-2.5 ${scrolled ? "border-foreground/10 bg-background/90 backdrop-blur-xl" : "border-foreground/10 bg-background/75 backdrop-blur-md"}`}>
-          <button onClick={() => jump()} className="min-w-0 text-left font-display">
-            <span className="block truncate text-[0.98rem] font-semibold leading-tight tracking-tight pv-md:text-lg">{data.n}</span>
-            <span className="block truncate font-sans text-[0.58rem] font-semibold uppercase tracking-[0.15em] text-muted-foreground">{data.c} · {town}</span>
+      <header className={`pv-header fixed inset-x-0 top-0 z-30 border-b border-foreground/10 text-foreground transition-colors duration-200 ${scrolled ? "bg-background/95 backdrop-blur-sm" : "bg-background/90"} ${design.id === "editorial" ? "pv-editorial-header" : ""}`}>
+        <div className="pv-header-bar mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 pv-md:px-6 pv-md:py-3">
+          <button type="button" onClick={() => jump()} className="min-w-0 text-left font-display">
+            <span className="block truncate text-[0.98rem] font-medium leading-tight tracking-tight pv-md:text-lg">{data.n}</span>
+            <span className="block truncate font-sans text-[0.62rem] font-medium uppercase tracking-[0.12em] text-muted-foreground">{data.c} · {town}</span>
           </button>
-          <div className="flex shrink-0 items-center gap-1.5 pv-md:gap-2">
-            {design.id !== "editorial" && <Button size="sm" className="pv-cta !px-3.5 text-xs shadow-sm pv-sm:!px-5 pv-sm:text-sm" onClick={book}><CalendarDays className="hidden pv-sm:block" />Prenota</Button>}
-            {design.id !== "editorial" && tel && <Button asChild size="sm" variant="secondary" className="pv-cta hidden pv-sm:inline-flex"><a href={`tel:${tel}`}><Phone />Chiama</a></Button>}
-            <button aria-label="Apri menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)} className="pv-nav-icon grid h-11 w-11 place-items-center rounded-full border border-foreground/10 bg-background/70 text-foreground transition hover:border-primary hover:text-primary"><Menu className="h-5 w-5" /></button>
+          <nav aria-label="Navigazione principale" className="hidden items-center gap-5 pv-lg:flex">
+            {headerLinks.map(([label, fn]) => (
+              <button key={label} type="button" onClick={fn} className="pv-link whitespace-nowrap text-sm font-medium text-foreground/80 transition hover:text-foreground">{label}</button>
+            ))}
+          </nav>
+          <div className="flex shrink-0 items-center gap-2">
+            {design.id !== "editorial" && <Button size="sm" className="pv-cta !px-3.5 text-xs pv-sm:!px-5 pv-sm:text-sm" onClick={book}>Prenota</Button>}
+            <button type="button" aria-label="Apri menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)} className="pv-nav-icon grid h-11 w-11 place-items-center rounded-full border border-foreground/12 bg-background text-foreground transition hover:border-primary hover:text-primary pv-lg:hidden"><Menu strokeWidth={1.75} className="h-5 w-5" /></button>
           </div>
         </div>
       </header>
 
       {/* MENU A TRE LINEE */}
-      <div role="dialog" aria-label="Menu" aria-hidden={!menuOpen} className={`fixed inset-0 z-[55] transition-[visibility] duration-500 ${menuOpen ? "visible" : "invisible"}`}>
-        <div onClick={() => setMenuOpen(false)} className={`absolute inset-0 bg-preview-shade/60 transition-opacity duration-500 ${menuOpen ? "opacity-100" : "opacity-0"}`} />
-        <nav className={`absolute inset-y-0 right-0 flex w-[min(25rem,90cqw)] flex-col overflow-hidden bg-background p-5 shadow-glow transition-transform duration-500 ease-[cubic-bezier(.77,0,.18,1)] pv-md:p-6 ${menuOpen ? "translate-x-0" : "translate-x-full"}`}>
-          <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-primary/10 blur-3xl" />
-          <div className="relative flex items-center justify-between gap-3">
-            <div className="min-w-0"><span className="block truncate font-display text-lg font-bold tracking-tight">{data.n}</span><span className="block truncate text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{data.c} · {town}</span></div>
-            <button aria-label="Chiudi menu" onClick={() => setMenuOpen(false)} className="pv-nav-icon grid h-11 w-11 shrink-0 place-items-center rounded-full border border-foreground/10 bg-background"><X className="h-5 w-5" /></button>
+      <div role="dialog" aria-label="Menu" aria-hidden={!menuOpen} className={`fixed inset-0 z-[55] transition-[visibility] duration-300 ${menuOpen ? "visible" : "invisible"}`}>
+        <div onClick={() => setMenuOpen(false)} className={`absolute inset-0 bg-preview-shade/55 transition-opacity duration-300 ${menuOpen ? "opacity-100" : "opacity-0"}`} />
+        <nav className={`absolute inset-y-0 right-0 flex w-[min(22rem,90cqw)] flex-col overflow-hidden bg-background p-5 transition-transform duration-300 ease-out pv-md:p-6 ${menuOpen ? "translate-x-0" : "translate-x-full"}`}>
+          <div className="flex items-center justify-between gap-3 border-b border-foreground/10 pb-4">
+            <div className="min-w-0"><span className="block truncate font-display text-lg font-medium tracking-tight">{data.n}</span><span className="block truncate text-[0.65rem] font-medium uppercase tracking-[0.12em] text-muted-foreground">{data.c} · {town}</span></div>
+            <button type="button" aria-label="Chiudi menu" onClick={() => setMenuOpen(false)} className="pv-nav-icon grid h-11 w-11 shrink-0 place-items-center rounded-full border border-foreground/12 bg-background"><X strokeWidth={1.75} className="h-5 w-5" /></button>
           </div>
-          <p className="relative mt-7 px-3 text-[0.62rem] font-semibold uppercase tracking-[0.22em] text-muted-foreground">Esplora</p>
-          <ul className="relative mt-2 grid min-h-0 flex-1 content-start gap-0.5 overflow-y-auto">
-            {links.map(([l, fn], i) => (
-              <li key={`${i}-${l}`} className={`transition-all duration-500 ${menuOpen ? "translate-x-0 opacity-100" : "translate-x-8 opacity-0"}`} style={{ transitionDelay: menuOpen ? `${80 + i * 35}ms` : "0ms" }}>
-                <button onClick={fn} className="group flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left font-display text-xl font-semibold tracking-tight transition hover:bg-muted hover:text-primary pv-md:text-2xl">
-                  <span className="flex min-w-0 items-baseline gap-3"><span className="shrink-0 font-sans text-[0.62rem] font-bold tabular-nums tracking-wider text-muted-foreground/70">{String(i + 1).padStart(2, "0")}</span><span className="truncate">{l}</span></span>
-                  <ChevronRight className="h-5 w-5 shrink-0 opacity-0 transition group-hover:translate-x-1 group-hover:opacity-100" />
+          <ul className="mt-4 grid min-h-0 flex-1 content-start gap-1 overflow-y-auto">
+            {links.slice(0, 6).map(([l, fn], i) => (
+              <li key={`${i}-${l}`}>
+                <button type="button" onClick={fn} className="flex w-full items-center justify-between rounded-lg px-2 py-3 text-left font-display text-xl font-medium tracking-tight transition hover:bg-muted hover:text-primary">
+                  <span className="truncate">{l}</span>
+                  <ChevronRight strokeWidth={1.75} className="h-4 w-4 shrink-0 text-muted-foreground" />
                 </button>
               </li>
             ))}
           </ul>
-          <div className="relative mt-4 grid gap-2 border-t border-foreground/10 pt-4">
-            {wa && <Button asChild variant="whatsapp" className="pv-cta w-full"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle />WhatsApp</a></Button>}
-            {tel && <Button asChild variant="secondary" className="pv-cta w-full"><a href={`tel:${tel}`}><Phone />{data.p}</a></Button>}
+          <div className="mt-4 grid gap-2 border-t border-foreground/10 pt-4">
+            {wa && <Button asChild variant="whatsapp" className="pv-cta w-full"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle strokeWidth={1.75} />WhatsApp</a></Button>}
+            {tel && <Button asChild variant="secondary" className="pv-cta w-full"><a href={`tel:${tel}`}><Phone strokeWidth={1.75} />{data.p}</a></Button>}
           </div>
         </nav>
       </div>
@@ -1702,28 +1575,27 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       </nav>
 
       {/* TRUST BAR */}
-      <section aria-label="In sintesi" className="border-b border-foreground/5 bg-card/70">
-        <dl className="mx-auto grid max-w-6xl grid-cols-2 gap-px bg-border pv-md:grid-cols-4">
+      <section aria-label="In sintesi" className="border-b border-foreground/10 bg-background">
+        <dl className="mx-auto grid max-w-6xl grid-cols-2 gap-x-6 gap-y-6 px-5 py-7 pv-md:grid-cols-4 pv-md:gap-x-10 pv-md:py-9">
           {([
-            [data.v > 0 ? Star : Sparkles, data.v > 0 ? `${data.r.toFixed(1)} / 5` : "Nuovo online", data.v > 0 ? `${data.v} recensioni pubbliche` : "Voto non ancora disponibile"],
-            [MapPin, data.c, `a ${town}`],
-            [Clock, todayHours ? "Orari pubblicati" : "Su appuntamento", todayHours ?? "Chiama per conferma"],
-            [Phone, tel ? "Risposta diretta" : "Scrivici", data.p ?? "Dal modulo contatti"],
-          ] as [LucideIcon, string, string][]).map(([Icon, k, v]) => (
-            <div key={k} className="flex items-start gap-3 bg-card px-4 py-6 pv-md:px-8 pv-md:py-8">
-              <span className="pv-icon-tile h-10 w-10"><Icon className="h-4 w-4" /></span>
-              <div className="min-w-0"><dt className="font-display text-base font-semibold leading-tight tracking-tight pv-md:text-lg">{k}</dt><dd className="pv-trust-dd mt-1 text-xs leading-snug tabular-nums text-muted-foreground pv-md:text-sm">{v}</dd></div>
+            [data.v > 0 ? `${data.r.toFixed(1)} / 5` : "Nuova pagina", data.v > 0 ? `${data.v} recensioni pubbliche` : "Nessuna recensione caricata"],
+            [data.c, `a ${town}`],
+            [todayHours ? "Oggi" : "Orari", todayHours ?? "Su richiesta"],
+            [tel ? "Telefono" : "Contatti", data.p ?? "Modulo in pagina"],
+          ] as [string, string][]).map(([k, v]) => (
+            <div key={k} className="min-w-0">
+              <dt className="text-[0.68rem] font-medium uppercase tracking-[0.14em] text-muted-foreground">{k}</dt>
+              <dd className="pv-trust-dd mt-1 font-display text-base font-medium leading-snug tracking-[-0.015em] tabular-nums pv-md:text-lg">{v}</dd>
             </div>
           ))}
         </dl>
       </section>
 
       {sector.callFirst && tel && (
-        <section aria-label="Chiamata rapida" className="relative overflow-hidden border-b border-primary/20 bg-primary text-primary-foreground">
-          <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-accent/25 blur-3xl" />
-          <div className="relative mx-auto flex max-w-6xl flex-col gap-4 px-5 py-6 pv-sm:flex-row pv-sm:items-center pv-sm:justify-between">
-            <p className="font-display text-lg font-semibold tracking-tight pv-md:text-xl">Hai un guasto adesso? Chiamaci e spiegaci il problema.</p>
-            <Button asChild size="lg" variant="secondary" className="pv-cta shrink-0 shadow-card"><a href={`tel:${tel}`}><Phone />{data.p}</a></Button>
+        <section aria-label="Chiamata rapida" className="border-b border-primary/20 bg-primary text-primary-foreground">
+          <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-6 pv-sm:flex-row pv-sm:items-center pv-sm:justify-between">
+            <p className="font-display text-lg font-medium tracking-tight pv-md:text-xl">Hai un guasto adesso? Chiamaci e spiegaci il problema.</p>
+            <Button asChild size="lg" variant="secondary" className="pv-cta shrink-0"><a href={`tel:${tel}`}><Phone strokeWidth={1.75} />{data.p}</a></Button>
           </div>
         </section>
       )}
@@ -1734,58 +1606,114 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       </div>)}
 
       {/* CTA */}
-      <section className="px-4 pb-6 pt-14 pv-md:px-6 pv-md:pb-10 pv-md:pt-24">
-        <Reveal className="pv-cta-panel relative isolate mx-auto max-w-6xl overflow-hidden rounded-[calc(var(--radius)*1.8)] bg-preview-shade text-preview-hero shadow-[var(--pv-elev-lg)]">
+      <section className="px-4 pb-8 pt-16 pv-md:px-6 pv-md:pb-12 pv-md:pt-24">
+        <div className="pv-cta-panel relative isolate mx-auto max-w-6xl overflow-hidden rounded-[calc(var(--radius)*1.25)] bg-preview-shade text-preview-hero">
           <div aria-hidden="true" className="absolute inset-0 -z-10">
             <AlwaysOnVideo src={MOOD_VIDEOS[theme]} poster={gallery[gallery.length - 1]!} lazy />
             <div className="pv-editorial-overlay absolute inset-0" />
-            <div className="absolute inset-0 bg-gradient-to-t from-preview-shade/70 via-transparent to-transparent" />
           </div>
-          <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-28 -z-10 h-72 w-72 rounded-full bg-accent/25 blur-3xl" />
           <div className="grid gap-8 p-7 pv-sm:p-10 pv-md:grid-cols-[1.15fr_0.85fr] pv-md:items-end pv-md:p-14">
             <div className="min-w-0">
-              <p className="pv-hero-chip">{data.c} · {town}</p>
-              <h2 className="mt-5 max-w-xl text-balance font-display text-[2.1rem] font-semibold leading-[1.02] tracking-[-0.035em] text-white pv-md:text-6xl">{copy.cta}</h2>
-              <p className="mt-4 max-w-md text-sm leading-relaxed text-white/80 pv-md:text-base">Scrivici o chiamaci: ti rispondiamo subito per orari, indicazioni e disponibilità.</p>
+              <p className="pv-eyebrow text-xs font-medium uppercase tracking-[0.14em] text-white/80">{data.c} · {town}</p>
+              <h2 className="mt-4 max-w-xl text-balance font-display text-[2rem] font-medium leading-[1.06] tracking-[-0.025em] text-white pv-md:text-5xl">{copy.cta}</h2>
+              <p className="pv-prose mt-4 text-sm leading-relaxed text-white/85 pv-md:text-base">Scrivici o chiamaci per verificare orari, disponibilità e indicazioni.</p>
             </div>
             <div className="flex flex-col gap-3">
-              {wa && <Button asChild size="lg" variant="whatsapp" className="pv-cta w-full shadow-glow"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle />Scrivici su WhatsApp</a></Button>}
-              {tel && <Button asChild size="lg" variant="outline" className="pv-cta pv-hero-ghost w-full"><a href={`tel:${tel}`}><Phone />Chiama ora · {data.p}</a></Button>}
-              {!wa && !tel && <Button size="lg" className="pv-cta w-full shadow-glow" onClick={book}><CalendarDays />{copy.cta}</Button>}
+              {wa && <Button asChild size="lg" variant="whatsapp" className="pv-cta w-full"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle strokeWidth={1.75} />Scrivici su WhatsApp</a></Button>}
+              {tel && <Button asChild size="lg" variant="outline" className="pv-cta pv-hero-ghost w-full"><a href={`tel:${tel}`}><Phone strokeWidth={1.75} />Chiama · {data.p}</a></Button>}
+              {!wa && !tel && <Button size="lg" className="pv-cta w-full" onClick={book}><CalendarDays strokeWidth={1.75} />{copy.cta}</Button>}
             </div>
           </div>
-          <div className="relative flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/15 px-7 py-4 text-xs font-medium text-white/75 pv-sm:px-10 pv-md:px-14">
-            {data.v > 0 && <span className="inline-flex items-center gap-2"><Stars r={data.r} /><span className="font-semibold text-white">{data.r.toFixed(1)}</span> · {data.v} recensioni</span>}
-            <span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 shrink-0" />{data.a}</span>
+          <div className="relative flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-white/15 px-7 py-4 text-xs font-medium text-white/80 pv-sm:px-10 pv-md:px-14">
+            {data.v > 0 && <span className="inline-flex items-center gap-2"><Stars r={data.r} /><span className="font-semibold text-white tabular-nums">{data.r.toFixed(1)}</span> · {data.v} recensioni</span>}
+            <span className="inline-flex items-center gap-1.5"><MapPin strokeWidth={1.75} className="h-3.5 w-3.5 shrink-0" />{data.a}</span>
           </div>
-        </Reveal>
+        </div>
       </section>
       {/* DEMO ACTIVATION CONTROL */}
       <PreviewActivation name={data.n} />
       {/* END DEMO ACTIVATION CONTROL */}
-      <footer className="relative z-10 px-14 py-8 text-center text-xs text-muted-foreground pv-md:px-6">© {data.n} · {data.t}
-        {!photos && data.sx && (data.sx.photos.length > 0 || data.sx.video) && (
-          <span className="mt-2 block">Foto e video da <a href="https://pixabay.com" target="_blank" rel="noreferrer" className="underline underline-offset-2">Pixabay</a>{" — "}
-            {Array.from(new Map([...(data.sx.video ? [data.sx.video] : []), ...data.sx.photos].map((m) => [m.by, m])).values()).slice(0, 6).map((m, i) => (
-              <span key={m.by}>{i ? ", " : ""}<a href={m.url} target="_blank" rel="noreferrer" className="hover:underline">{m.by}</a></span>
-            ))}</span>
-        )}
+      <footer className="relative z-10 border-t border-foreground/12 bg-background text-foreground">
+        <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 pv-sm:grid-cols-2 pv-md:grid-cols-[1.2fr_1fr_1fr_1fr] pv-md:px-6 pv-md:py-16">
+          <div className="min-w-0">
+            <p className="font-display text-lg font-medium tracking-tight">{data.n}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{data.c} · {town}</p>
+            <p className="mt-4 text-xs leading-relaxed text-muted-foreground">P.IVA e dati fiscali: da inserire al momento della pubblicazione.</p>
+          </div>
+          <div className="min-w-0 text-sm">
+            <p className="text-[0.68rem] font-medium uppercase tracking-[0.14em] text-muted-foreground">Dove siamo</p>
+            <p className="mt-3 leading-relaxed">{data.a}</p>
+            <a href={directions} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs font-medium underline underline-offset-4 hover:text-primary">Apri sulla mappa</a>
+          </div>
+          <div className="min-w-0 text-sm">
+            <p className="text-[0.68rem] font-medium uppercase tracking-[0.14em] text-muted-foreground">Orari</p>
+            {data.h?.length ? (
+              <ul className="mt-3 space-y-1 text-xs leading-relaxed text-muted-foreground">
+                {data.h.slice(0, 7).map((line) => <li key={line}>{line}</li>)}
+              </ul>
+            ) : (
+              <p className="mt-3 text-xs leading-relaxed text-muted-foreground">Orari da confermare su contatto diretto.</p>
+            )}
+          </div>
+          <div className="min-w-0 text-sm">
+            <p className="text-[0.68rem] font-medium uppercase tracking-[0.14em] text-muted-foreground">Contatti</p>
+            <ul className="mt-3 space-y-2 text-xs">
+              {tel && <li><a href={`tel:${tel}`} className="font-medium underline underline-offset-4 hover:text-primary">{data.p}</a></li>}
+              {wa && <li><a href={wa} target="_blank" rel="noreferrer" className="text-muted-foreground underline underline-offset-4 hover:text-primary">WhatsApp</a></li>}
+              {data.ig && <li><a href={data.ig} target="_blank" rel="noreferrer" className="text-muted-foreground underline underline-offset-4 hover:text-primary">Instagram</a></li>}
+              {data.fb && <li><a href={data.fb} target="_blank" rel="noreferrer" className="text-muted-foreground underline underline-offset-4 hover:text-primary">Facebook</a></li>}
+            </ul>
+          </div>
+        </div>
+        <div className="border-t border-foreground/10">
+          <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-5 text-xs text-muted-foreground pv-sm:flex-row pv-sm:items-center pv-sm:justify-between pv-md:px-6">
+            <p>© {new Date().getFullYear()} {data.n} · {town}</p>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+              <button type="button" onClick={() => setLegalOpen("privacy")} className="underline-offset-4 hover:text-foreground hover:underline">Privacy policy</button>
+              <button type="button" onClick={() => setLegalOpen("cookie")} className="underline-offset-4 hover:text-foreground hover:underline">Cookie policy</button>
+            </div>
+          </div>
+          {!photos && data.sx && (data.sx.photos.length > 0 || data.sx.video) && (
+            <div className="mx-auto max-w-6xl px-5 pb-5 text-[0.7rem] text-muted-foreground pv-md:px-6">
+              Foto e video da <a href="https://pixabay.com" target="_blank" rel="noreferrer" className="underline underline-offset-2">Pixabay</a>{" — "}
+              {Array.from(new Map([...(data.sx.video ? [data.sx.video] : []), ...data.sx.photos].map((m) => [m.by, m])).values()).slice(0, 6).map((m, i) => (
+                <span key={m.by}>{i ? ", " : ""}<a href={m.url} target="_blank" rel="noreferrer" className="hover:underline">{m.by}</a></span>
+              ))}
+            </div>
+          )}
+        </div>
       </footer>
+
+      {/* INFORMATIVA PRIVACY / COOKIE */}
+      {legalOpen && (
+        <div role="dialog" aria-modal="true" aria-label={legalOpen === "privacy" ? "Informativa privacy" : "Cookie policy"} className="pv-fade-in fixed inset-0 z-[90] grid place-items-center bg-preview-shade/60 p-4" onClick={() => setLegalOpen(null)}>
+          <div className="relative w-full max-w-lg rounded-2xl border border-foreground/12 bg-background p-6 text-foreground pv-md:p-8" onClick={(e) => e.stopPropagation()}>
+            <button type="button" aria-label="Chiudi informativa" onClick={() => setLegalOpen(null)} className="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full border border-foreground/12 bg-background hover:bg-muted"><X strokeWidth={1.75} className="h-4 w-4" /></button>
+            <h3 className="font-display text-xl font-medium tracking-tight">{legalOpen === "privacy" ? "Informativa privacy" : "Cookie policy"}</h3>
+            <p className="pv-prose mt-3 text-sm leading-relaxed text-muted-foreground">
+              {legalOpen === "privacy"
+                ? `Questa è un’anteprima dimostrativa per ${data.n}. Il modulo rapido non salva i tuoi dati su server esterni: prepara un messaggio che scegli tu di inviare tramite WhatsApp. Prima della pubblicazione definitiva vanno inseriti titolare del trattamento, indirizzo email PEC/contatto e testo legale completo.`
+                : "Questa anteprima utilizza solo risorse tecniche necessarie al funzionamento della pagina e non installa cookie pubblicitari o di profilazione. Eventuali mappe esterne OpenStreetMap caricate in pagina seguono le rispettive informative."}
+            </p>
+            <Button type="button" variant="secondary" className="pv-cta mt-6" onClick={() => setLegalOpen(null)}>Chiudi</Button>
+          </div>
+        </div>
+      )}
 
 
       {/* PRENOTAZIONE (Cal.com) */}
       {bookOpen && (
-        <div role="dialog" aria-modal="true" aria-label="Prenota" className="pv-fade-in fixed inset-0 z-[60] grid place-items-center bg-preview-shade/60 p-4 backdrop-blur-sm" onClick={() => setBookOpen(false)}>
-          <div className="pv-sheet-up pv-glass relative w-full max-w-3xl overflow-hidden rounded-3xl" onClick={(e) => e.stopPropagation()}>
-            <button type="button" aria-label="Chiudi" onClick={() => setBookOpen(false)} className="absolute right-3 top-3 z-10 grid h-10 w-10 place-items-center rounded-full bg-background/85 shadow-sm"><X className="h-4 w-4" /></button>
+        <div role="dialog" aria-modal="true" aria-label="Prenota" className="pv-fade-in fixed inset-0 z-[60] grid place-items-center bg-preview-shade/60 p-4" onClick={() => setBookOpen(false)}>
+          <div className="pv-glass relative w-full max-w-3xl overflow-hidden rounded-2xl" onClick={(e) => e.stopPropagation()}>
+            <button type="button" aria-label="Chiudi" onClick={() => setBookOpen(false)} className="absolute right-3 top-3 z-10 grid h-10 w-10 place-items-center rounded-full border border-foreground/12 bg-background"><X strokeWidth={1.75} className="h-4 w-4" /></button>
             {cal ? <iframe title="Prenotazione" src={cal} className="h-[75vh] w-full border-0 bg-background" /> : (
               <div className="p-8 text-center">
-                <CalendarDays className="mx-auto h-10 w-10 text-primary" />
-                <h3 className="mt-3 font-display text-2xl font-bold">{copy.cta}</h3>
-                <p className="mt-2 text-sm text-muted-foreground">Scegli il modo più comodo: ti confermiamo subito giorno e ora.</p>
+                <CalendarDays strokeWidth={1.75} className="mx-auto h-8 w-8 text-primary" />
+                <h3 className="mt-3 font-display text-2xl font-medium">{copy.cta}</h3>
+                <p className="mt-2 text-sm text-muted-foreground">Scegli il modo più comodo: ti confermiamo giorno e ora.</p>
                 <div className="mt-6 flex flex-wrap justify-center gap-3">
-                  {wa && <Button asChild variant="whatsapp"><a href={`${wa}?text=${encodeURIComponent(`Ciao, vorrei prenotare da ${data.n}.`)}`} target="_blank" rel="noreferrer"><MessageCircle />WhatsApp</a></Button>}
-                  {tel && <Button asChild variant="secondary"><a href={`tel:${tel}`}><Phone />Chiama</a></Button>}
+                  {wa && <Button asChild variant="whatsapp"><a href={`${wa}?text=${encodeURIComponent(`Ciao, vorrei prenotare da ${data.n}.`)}`} target="_blank" rel="noreferrer"><MessageCircle strokeWidth={1.75} />WhatsApp</a></Button>}
+                  {tel && <Button asChild variant="secondary"><a href={`tel:${tel}`}><Phone strokeWidth={1.75} />Chiama</a></Button>}
                 </div>
               </div>
             )}
@@ -1796,66 +1724,60 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       {/* CHAT IA (Typebot) */}
       <div className={`pv-chat-launcher fixed bottom-[5.5rem] right-3 z-40 flex flex-col items-end gap-3 pv-md:bottom-6 pv-md:right-6 ${picked.length > 0 ? "pv-chat-raised" : ""}`}>
         {chatOpen && (
-          <div role="dialog" aria-label="Assistente" className="pv-glass pv-chat-panel flex h-[28rem] w-[min(22rem,calc(100cqw_-_1.5rem))] flex-col overflow-hidden rounded-3xl">
+          <div role="dialog" aria-label="Assistente" className="pv-glass pv-chat-panel flex h-[28rem] w-[min(22rem,calc(100cqw_-_1.5rem))] flex-col overflow-hidden rounded-2xl">
             <div className="flex items-center justify-between gap-2 bg-primary px-3.5 py-3 text-primary-foreground">
               <span className="flex min-w-0 items-center gap-2.5">
-                <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/15"><Bot className="h-4 w-4" /><span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-primary bg-success" /></span>
-                <span className="min-w-0"><span className="block truncate text-sm font-semibold leading-tight">Assistente di {data.n}</span><span className="block text-[0.62rem] font-semibold uppercase tracking-[0.12em] opacity-80">Risponde subito</span></span>
+                <span className="relative grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/15"><Bot strokeWidth={1.75} className="h-4 w-4" /></span>
+                <span className="min-w-0"><span className="block truncate text-sm font-medium leading-tight">Assistente di {data.n}</span><span className="block text-[0.62rem] font-medium uppercase tracking-[0.12em] opacity-80">Informazioni rapide</span></span>
               </span>
-              <button type="button" aria-label="Chiudi chat" onClick={() => setChatOpen(false)} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10 transition hover:bg-white/20"><X className="h-4 w-4" /></button>
+              <button type="button" aria-label="Chiudi chat" onClick={() => setChatOpen(false)} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10 transition hover:bg-white/20"><X strokeWidth={1.75} className="h-4 w-4" /></button>
             </div>
             {bot ? <iframe title="Chat" src={bot} className="flex-1 border-0 bg-background" /> : (<>
-              <div ref={chatScrollRef} className="flex-1 space-y-2.5 overflow-y-auto overscroll-contain bg-background/50 p-3 text-sm">
+              <div ref={chatScrollRef} className="flex-1 space-y-2.5 overflow-y-auto overscroll-contain bg-background p-3 text-sm">
                 <div className="flex items-end gap-2">
-                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><Bot className="h-3.5 w-3.5" /></span>
-                  <p className="max-w-[82%] rounded-2xl rounded-bl-md border border-foreground/5 bg-card px-3.5 py-2.5 leading-relaxed shadow-sm">Ciao! Chiedimi orari, indirizzo o come prenotare.</p>
+                  <p className="max-w-[85%] rounded-2xl rounded-bl-sm border border-foreground/10 bg-card px-3.5 py-2.5 leading-relaxed">Ciao! Chiedimi orari, indirizzo o come prenotare.</p>
                 </div>
                 {chat.map((m, i) => m.me ? (
-                  <p key={i} className="ml-auto w-fit max-w-[82%] whitespace-pre-line rounded-2xl rounded-br-md bg-primary px-3.5 py-2.5 leading-relaxed text-primary-foreground shadow-sm">{m.t}</p>
+                  <p key={i} className="ml-auto w-fit max-w-[85%] whitespace-pre-line rounded-2xl rounded-br-sm bg-primary px-3.5 py-2.5 leading-relaxed text-primary-foreground">{m.t}</p>
                 ) : (
                   <div key={i} className="flex items-end gap-2">
-                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><Bot className="h-3.5 w-3.5" /></span>
-                    <p className="max-w-[82%] whitespace-pre-line rounded-2xl rounded-bl-md border border-foreground/5 bg-card px-3.5 py-2.5 leading-relaxed shadow-sm">{m.t}</p>
+                    <p className="max-w-[85%] whitespace-pre-line rounded-2xl rounded-bl-sm border border-foreground/10 bg-card px-3.5 py-2.5 leading-relaxed">{m.t}</p>
                   </div>
                 ))}
                 {chatBusy && (
                   <div className="flex items-end gap-2" aria-label="L’assistente sta scrivendo">
-                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><Bot className="h-3.5 w-3.5" /></span>
-                    <span className="inline-flex items-center gap-1.5 rounded-2xl rounded-bl-md border border-foreground/5 bg-card px-4 py-3.5 shadow-sm"><span className="pv-typing-dot" /><span className="pv-typing-dot" /><span className="pv-typing-dot" /></span>
+                    <span className="inline-flex items-center gap-1.5 rounded-2xl rounded-bl-sm border border-foreground/10 bg-card px-4 py-3.5"><span className="pv-typing-dot" /><span className="pv-typing-dot" /><span className="pv-typing-dot" /></span>
                   </div>
                 )}
               </div>
-              <div className="flex gap-1.5 overflow-x-auto border-t border-foreground/10 bg-background/80 px-2.5 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                <button type="button" onClick={() => openWizard(picked)} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-sm transition hover:opacity-90"><CalendarDays className="h-3.5 w-3.5" />Prenota</button>
-                {QUICK_CHAT.map((q) => <button key={q} type="button" disabled={chatBusy} onClick={() => send(q)} className="inline-flex h-9 shrink-0 items-center rounded-full border border-foreground/10 bg-card px-3.5 text-xs font-medium transition hover:border-primary hover:text-primary disabled:opacity-50">{q}</button>)}
+              <div className="flex gap-1.5 overflow-x-auto border-t border-foreground/10 bg-background px-2.5 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <button type="button" onClick={() => openWizard(picked)} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-primary px-3.5 text-xs font-medium text-primary-foreground transition hover:opacity-90"><CalendarDays strokeWidth={1.75} className="h-3.5 w-3.5" />Prenota</button>
+                {QUICK_CHAT.map((q) => <button key={q} type="button" disabled={chatBusy} onClick={() => send(q)} className="inline-flex h-9 shrink-0 items-center rounded-full border border-foreground/12 bg-card px-3.5 text-xs font-medium transition hover:border-primary hover:text-primary disabled:opacity-50">{q}</button>)}
               </div>
               <form className="flex items-center gap-2 border-t border-foreground/10 bg-background p-2" onSubmit={(e) => { e.preventDefault(); send(); }}>
-                <input aria-label="Messaggio" value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="Scrivi una domanda…" className="h-11 min-w-0 flex-1 rounded-full border border-foreground/10 bg-background px-4 text-sm outline-hidden transition placeholder:text-muted-foreground/75 focus:border-primary focus:ring-2 focus:ring-primary/25" />
-                <Button type="submit" size="icon" aria-label="Invia" disabled={chatBusy || !ask.trim()} className="h-11 w-11 shrink-0 rounded-full"><Send /></Button>
+                <input aria-label="Messaggio" value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="Scrivi una domanda…" className="h-11 min-w-0 flex-1 rounded-full border border-foreground/15 bg-background px-4 text-sm outline-hidden transition placeholder:text-muted-foreground/75 focus:border-primary focus:ring-2 focus:ring-primary/20" />
+                <Button type="submit" size="icon" aria-label="Invia" disabled={chatBusy || !ask.trim()} className="h-11 w-11 shrink-0 rounded-full"><Send strokeWidth={1.75} /></Button>
               </form>
             </>)}
           </div>
         )}
-        {!chatOpen && !chatSeen && picked.length === 0 && (
-          <button type="button" onClick={() => { setChatSeen(true); setChatOpen(true); }} className="pv-greet absolute right-full top-1/2 mr-2.5 inline-flex -translate-y-1/2 items-center whitespace-nowrap rounded-full border border-foreground/10 bg-background/95 px-3.5 py-2.5 text-xs font-semibold text-foreground shadow-card backdrop-blur-md transition hover:border-primary hover:text-primary">Serve aiuto? Scrivici</button>
-        )}
-        <button type="button" aria-label="Apri chat" aria-expanded={chatOpen} onClick={() => { setChatOpen((o) => !o); setChatSeen(true); }} className="pv-pulse relative grid h-12 w-12 place-items-center rounded-full bg-primary text-primary-foreground shadow-glow transition hover:scale-110 pv-md:h-14 pv-md:w-14">
-          {chatOpen ? <X className="h-6 w-6" /> : <Bot className="h-6 w-6" />}
-          {!chatOpen && !chatSeen && <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 h-3.5 w-3.5 rounded-full border-2 border-background bg-accent" />}
+        <button type="button" aria-label="Apri chat" aria-expanded={chatOpen} onClick={() => { setChatOpen((o) => !o); setChatSeen(true); }} className="pv-chat-fab relative grid h-12 w-12 place-items-center rounded-full bg-primary text-primary-foreground transition hover:opacity-90 pv-md:h-14 pv-md:w-14">
+          {chatOpen ? <X strokeWidth={1.75} className="h-5 w-5" /> : <MessageCircle strokeWidth={1.75} className="h-5 w-5" />}
+          {!chatOpen && !chatSeen && <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-background bg-accent" />}
         </button>
       </div>
 
       {/* SELEZIONE MENU */}
       {picked.length > 0 && (
         <div className="pv-tray-wrap fixed inset-x-0 bottom-6 z-30 flex justify-center px-3 pv-md:pr-24">
-          <div className="pv-tray pv-tray-in flex w-full max-w-md items-center gap-2.5 rounded-2xl border border-foreground/10 bg-background/95 py-2 pl-2.5 pr-2 shadow-[var(--pv-elev-lg)] backdrop-blur-xl">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary font-display text-sm font-bold text-primary-foreground shadow-glow" aria-hidden="true">{picked.length}</span>
+          <div className="pv-tray pv-tray-in flex w-full max-w-md items-center gap-2.5 rounded-2xl border border-foreground/12 bg-background py-2 pl-2.5 pr-2">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary font-display text-sm font-medium text-primary-foreground" aria-hidden="true">{picked.length}</span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold leading-tight">{picked.length === 1 ? picked[0] : `${picked.length} voci selezionate`}</p>
+              <p className="truncate text-sm font-medium leading-tight">{picked.length === 1 ? picked[0] : `${picked.length} voci selezionate`}</p>
               <p className="truncate text-xs text-muted-foreground">{picked.length === 1 ? "Pronta da inviare" : picked.join(" · ")}</p>
             </div>
-            <button type="button" aria-label="Svuota selezione" onClick={() => setPicked([])} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"><Trash2 className="h-4 w-4" /></button>
-            <Button size="sm" className="pv-cta shrink-0 px-4 shadow-glow" onClick={() => openWizard(picked)}>Prenota<ArrowRight /></Button>
+            <button type="button" aria-label="Svuota selezione" onClick={() => setPicked([])} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"><Trash2 strokeWidth={1.75} className="h-4 w-4" /></button>
+            <Button size="sm" className="pv-cta shrink-0 px-4" onClick={() => openWizard(picked)}>Prenota<ArrowRight strokeWidth={1.75} /></Button>
           </div>
         </div>
       )}
@@ -1874,20 +1796,21 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       )}
 
       {/* STICKY MOBILE */}
-      <div className={`pv-sticky-actions fixed inset-x-0 bottom-0 z-20 grid grid-cols-2 gap-2 border-t bg-background/95 p-3 backdrop-blur pv-md:hidden ${design.id === "editorial" ? "pv-editorial-actions" : ""}`}>
+      <div className={`pv-sticky-actions fixed inset-x-0 bottom-0 z-20 grid grid-cols-2 gap-2 border-t bg-background p-3 pv-md:hidden ${design.id === "editorial" ? "pv-editorial-actions" : ""}`}>
         {design.id === "editorial" ? (
           <>
-            <Button variant="outline" onClick={() => (page === "home" && document.getElementById("menu") ? jump("menu") : go("menu"))}><UtensilsCrossed />{extra.menuTitle}</Button>
-            <Button onClick={book}><CalendarDays />Prenota</Button>
+            <Button variant="outline" onClick={() => (page === "home" && document.getElementById("menu") ? jump("menu") : go("menu"))}><UtensilsCrossed strokeWidth={1.75} />{extra.menuTitle}</Button>
+            <Button onClick={book}><CalendarDays strokeWidth={1.75} />Prenota</Button>
           </>
         ) : (
           <>
-            {tel ? <Button asChild><a href={`tel:${tel}`}><Phone />Chiama</a></Button> : <Button asChild variant="outline"><a href={directions}><Navigation />Indicazioni</a></Button>}
-            {wa ? <Button asChild variant="whatsapp" className="pv-shine"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle />WhatsApp</a></Button> : <Button asChild variant="secondary"><a href={directions} target="_blank" rel="noreferrer"><Navigation />Mappa</a></Button>}
+            {tel ? <Button asChild><a href={`tel:${tel}`}><Phone strokeWidth={1.75} />Chiama</a></Button> : <Button asChild variant="outline"><a href={directions}><Navigation strokeWidth={1.75} />Indicazioni</a></Button>}
+            {wa ? <Button asChild variant="whatsapp"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle strokeWidth={1.75} />WhatsApp</a></Button> : <Button asChild variant="secondary"><a href={directions} target="_blank" rel="noreferrer"><Navigation strokeWidth={1.75} />Mappa</a></Button>}
           </>
         )}
       </div>
     </div>
     </PreviewScrollContainer.Provider>
+    </MotionConfig>
   );
 }
