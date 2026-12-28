@@ -66,8 +66,10 @@ const AI = {
 
 function DevPreview() {
   const search = Route.useSearch();
-  const base = search.long ? LONG : (SAMPLES[search.v ?? "food"] ?? SAMPLES["food"]!);
-  const data: PreviewData = { ...base, ...(search.ai ? { ai: AI } : {}), ...(search.design ? { custom: { design: search.design as PreviewDesignId } } : {}) };
+  const variant = search.long ? "food" : (search.v ?? "food");
+  const base = search.long ? LONG : (SAMPLES[variant] ?? SAMPLES["food"]!);
+  const useAi = search.ai && variant === "food";
+  const data: PreviewData = { ...base, ...(useAi ? { ai: AI } : {}), ...(search.design ? { custom: { design: search.design as PreviewDesignId } } : {}) };
   const encoded = encodePreview(data);
   if (search.embedded) {
     return (

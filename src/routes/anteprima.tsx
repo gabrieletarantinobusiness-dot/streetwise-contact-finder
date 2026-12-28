@@ -110,14 +110,15 @@ function PillHero({ name, video, poster, embedded = false, children }: { name: s
       <div className="absolute inset-0 -z-10">
         <AlwaysOnVideo src={video} poster={poster} />
       </div>
-      <div className="pv-editorial-overlay absolute inset-0 -z-10" />
+      <div className="pv-pill-overlay absolute inset-0 -z-10" />
       <svg aria-hidden="true" className="pv-pill-lines pointer-events-none absolute inset-0 -z-10 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
         {Array.from({ length: 9 }, (_, i) => <path key={i} d={`M-10 ${95 - i * 9} C 30 ${80 - i * 9}, 60 ${105 - i * 11}, 110 ${60 - i * 8}`} fill="none" stroke="currentColor" strokeWidth={0.15 + (i % 3) * 0.08} />)}
       </svg>
-      <div className={`mx-auto flex max-w-6xl flex-col items-center justify-center px-5 text-center ${embedded ? "min-h-full pb-20 pt-24" : "min-h-[100svh] pb-28 pt-24 pv-md:pb-24 pv-md:pt-28"}`}>
-        <h1 className={`flex w-full max-w-full flex-col items-center gap-3 font-display font-extrabold leading-[0.95] tracking-[-0.04em] text-white ${isLong ? "pv-lg:flex-row pv-lg:justify-center pv-lg:gap-5" : "pv-md:flex-row pv-md:justify-center pv-md:gap-5"}`}>
+      <div className={`mx-auto flex max-w-6xl flex-col items-center justify-center px-5 text-center ${embedded ? "min-h-full pb-28 pt-24" : "min-h-[100svh] pb-28 pt-24 pv-md:pb-24 pv-md:pt-28"}`}>
+        <h1 className={`flex w-full max-w-full flex-col items-center gap-3 font-display font-extrabold leading-[0.98] tracking-[-0.04em] text-white ${isLong ? "pv-lg:flex-row pv-lg:justify-center pv-lg:gap-5" : "pv-md:flex-row pv-md:justify-center pv-md:gap-5"}`}>
           <motion.span style={{ x: left }} className={`min-w-0 max-w-full text-balance ${wordSize} ${isLong ? "pv-lg:text-right" : "pv-md:text-right"}`}><span className="pv-pill-word block">{a}</span></motion.span>
-          <motion.span aria-hidden="true" style={{ scale: grow }} className="pv-pill-window relative block aspect-[2.3/1] w-[12rem] shrink-0 overflow-hidden rounded-full border border-white/55 bg-white/[0.06] pv-md:aspect-[1.9/1] pv-md:w-[clamp(8.5rem,14cqw,13.5rem)]" />
+          <motion.span aria-hidden="true" style={{ scale: grow }} className="pv-pill-window relative hidden aspect-[2/1] w-[clamp(6.5rem,12cqw,11rem)] shrink-0 overflow-hidden rounded-full border border-white/50 bg-white/[0.08] pv-md:block" />
+          <span aria-hidden="true" className="h-1 w-14 rounded-full bg-white/55 pv-md:hidden" />
           {b && <motion.span style={{ x: right }} className={`min-w-0 max-w-full text-balance ${wordSize} ${isLong ? "pv-lg:text-left" : "pv-md:text-left"}`}><span className="pv-pill-word block">{b}</span></motion.span>}
         </h1>
         <div className="pv-pill-copy pv-media-copy mt-7 flex w-full flex-col items-center [&>*]:mx-auto">{children}</div>
@@ -140,7 +141,7 @@ function EditorialHero({ name, label, video, poster, embedded = false, children 
         <AlwaysOnVideo src={video} poster={poster} />
       </motion.div>
       <div className="pv-editorial-overlay absolute inset-0 -z-10" />
-      <div className={`pv-media-copy mx-auto flex w-full max-w-7xl flex-col justify-end px-5 ${embedded ? "pb-20 pt-24" : "pb-36 pt-28 pv-md:px-10 pv-md:pb-24 pv-md:pt-36"}`}>
+      <div className={`pv-media-copy mx-auto flex w-full max-w-7xl flex-col justify-end px-5 ${embedded ? "pb-28 pt-24" : "pb-36 pt-28 pv-md:px-10 pv-md:pb-24 pv-md:pt-36"}`}>
         <p className="pv-hero-chip pv-drop mb-5">{label}</p>
         <h1 className="pv-drop max-w-5xl text-balance font-display text-[clamp(2.8rem,11cqw,8rem)] font-medium leading-[0.92] tracking-[-0.05em] text-white">{name}</h1>
         <div className="pv-editorial-copy mt-6 max-w-2xl">{children}</div>
@@ -162,13 +163,13 @@ function SplitHero({ name, label, video, poster, embedded = false, children }: {
         <AlwaysOnVideo src={video} poster={poster} />
       </div>
       <div className="pv-editorial-overlay absolute inset-0 -z-10" />
-      <div className={`pv-media-copy mx-auto grid max-w-6xl items-center gap-10 px-5 pv-md:grid-cols-[1.05fr_1fr] pv-md:gap-14 ${embedded ? "min-h-full pb-20 pt-24" : "min-h-[100svh] pb-28 pt-24 pv-md:pb-28 pv-md:pt-28"}`}>
+      <div className={`pv-media-copy mx-auto grid max-w-6xl items-center gap-10 px-5 pv-md:grid-cols-[1.05fr_1fr] pv-md:gap-14 ${embedded ? "min-h-full pb-28 pt-24" : "min-h-[100svh] pb-28 pt-24 pv-md:pb-28 pv-md:pt-28"}`}>
         <div className="min-w-0">
           <p className="pv-hero-chip pv-drop mb-5">{label}</p>
           <h1 className="pv-drop text-balance font-display text-[clamp(2.4rem,8.8cqw,6rem)] font-extrabold leading-[0.92] tracking-[-0.04em] text-white">{name}</h1>
           <div className="mt-6">{children}</div>
         </div>
-        <motion.div style={{ y: lift }} className="relative mx-auto hidden w-full max-w-md pv-sm:block">
+        <motion.div style={{ y: lift }} className="relative mx-auto hidden w-full max-w-md pv-md:block">
           <motion.div style={{ scale }} className="relative flex aspect-[4/5] items-end overflow-hidden rounded-[2.25rem] border border-white/25 bg-preview-shade/30 p-5 shadow-card">
             <img src={poster} alt="" className="absolute inset-0 h-full w-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-preview-shade/85 via-preview-shade/10 to-transparent" />
@@ -425,7 +426,7 @@ function SplitTitle({ text }: { text: string }) {
         <Fragment key={`${wi}-${w}`}>
           <span className="pv-letter-word inline-block whitespace-nowrap">
             {Array.from(w).map((ch, ci) => (
-              <span key={ci} aria-hidden className="pv-letter" style={{ animationDelay: `${200 + (wi * 6 + ci) * 35}ms` }}>{ch}</span>
+              <span key={ci} aria-hidden className="pv-letter" style={{ animationDelay: `${60 + Math.min(wi * 4 + ci, 14) * 22}ms` }}>{ch}</span>
             ))}
           </span>
           {wi < words.length - 1 && " "}
@@ -532,8 +533,8 @@ function HorizontalServices({ items, extra, title, theme, embedded = false }: { 
   const xb = useTransform(scrollYProgress, [0, 1], [reduce ? 0 : -dist.b, 0]);
   const pin = Math.max(dist.a, dist.b);
   return (
-    <section ref={ref} aria-label="Servizi in dettaglio" className={`pv-service-scroll relative bg-muted text-foreground ${reduce ? "pv-service-native" : ""} ${embedded ? "pv-service-embedded" : ""}`} style={{ height: reduce ? "auto" : viewportHeight + pin, "--pv-scroll-height": `${viewportHeight}px` } as CSSProperties}>
-      <div className="pv-service-pin sticky top-0 flex h-[100svh] flex-col justify-center gap-4 overflow-hidden" style={{ height: "var(--pv-scroll-height, 100svh)" }}>
+    <section ref={ref} aria-label="Servizi in dettaglio" className={`pv-service-scroll relative bg-muted text-foreground ${reduce ? "pv-service-native" : ""} ${embedded ? "pv-service-embedded" : ""}`} style={!reduce && viewportHeight > 0 ? ({ height: viewportHeight + pin, "--pv-scroll-height": `${viewportHeight}px` } as CSSProperties) : undefined}>
+      <div className="pv-service-pin sticky top-0 flex h-[100svh] flex-col justify-center gap-4 overflow-hidden" style={viewportHeight > 0 ? { height: "var(--pv-scroll-height, 100svh)" } : undefined}>
         <FloatingField theme={theme} p={scrollYProgress} tone="text-muted-foreground/15" glow={false} />
         <p className="relative flex items-center gap-3 px-5 text-xs font-semibold uppercase tracking-[0.22em] opacity-65 pv-md:px-12"><span aria-hidden="true" className="h-px w-7 bg-current opacity-50" />{title}</p>
         <motion.div ref={trackA} style={{ x: xa }} className="pv-service-track relative flex w-max gap-5 px-5 will-change-transform pv-md:px-12" tabIndex={0} role="region" aria-label="Foto dei servizi">
@@ -920,14 +921,17 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
     return () => { el.style.overflow = previous; };
   }, [modalOpen, embedded]);
   useEffect(() => { const el = chatScrollRef.current; if (el) el.scrollTop = el.scrollHeight; }, [chat, chatBusy, chatOpen]);
-  const fallbackImg = IMAGES[data ? themeFor(data.c) : "craft"][0]!;
+  const fallbackPool = IMAGES[data ? themeFor(data.c) : "craft"];
   useEffect(() => {
     const el = rootRef.current;
     if (!el) return;
+    let cursor = 0;
     const repair = (img: HTMLImageElement) => {
-      if (img.dataset["pvFallback"]) return;
-      img.dataset["pvFallback"] = "1";
-      img.src = fallbackImg;
+      const current = img.getAttribute("src") ?? "";
+      if (fallbackPool.includes(current)) return;
+      if (img.dataset["pvFallbackSrc"] === current) return;
+      img.dataset["pvFallbackSrc"] = current;
+      img.src = fallbackPool[cursor++ % fallbackPool.length]!;
     };
     const onErr = (e: Event) => {
       if (e.target instanceof HTMLImageElement) repair(e.target);
@@ -937,7 +941,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       if (img.complete && img.naturalWidth === 0) repair(img);
     });
     return () => el.removeEventListener("error", onErr, true);
-  }, [fallbackImg]);
+  }, [fallbackPool]);
   const photos = data?.ph?.length ? data.ph : null;
 
   if (!data) return <p className="p-10 text-center text-muted-foreground">Anteprima non valida.</p>;
@@ -1223,7 +1227,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
           ) : flow === "trust" ? (
             <ol className="grid gap-4 pv-sm:grid-cols-2">
               {copy.services.map((s, i) => (
-                <li key={s} className="h-full">
+                <li key={s} className={`h-full ${copy.services.length === 3 && i === 2 ? "pv-sm:col-span-2" : ""}`}>
                   <Reveal delay={i * 80} from="up" className="h-full">
                     <article className="pv-card pv-lift h-full p-5 pv-md:p-6">
                       <span className="pv-icon-tile h-10 w-10 font-display text-xs font-bold">{String(i + 1).padStart(2, "0")}</span>
@@ -1390,12 +1394,12 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
                   </span>
                   <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-foreground/10 bg-background px-2.5 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground pv-sm:inline-flex"><CalendarDays className="h-3 w-3" />Settimana</span>
                 </div>
-                <div className="grid grid-cols-7 gap-1.5 px-3 pb-1 pt-3.5 pv-sm:gap-2 pv-sm:px-6" role="tablist" aria-label="Giorni della settimana">
+                <div className="grid grid-cols-7 gap-1 px-2 pb-1 pt-3.5 pv-sm:gap-2 pv-sm:px-6" role="tablist" aria-label="Giorni della settimana">
                   {week.map((d, i) => (
                     <button key={d.offset} type="button" role="tab" aria-selected={i === hoursSel} aria-label={`${i === 0 ? "Oggi" : d.short} ${d.num} ${d.month}: ${d.hours}`} onClick={() => setHoursSel(i)}
-                      className={`pv-day-chip flex flex-col items-center gap-1 rounded-2xl border px-1 pb-2.5 pt-2 ${i === hoursSel ? "pv-day-chip-on" : ""}`}>
-                      <span className="text-[0.6rem] font-semibold uppercase tracking-[0.1em]">{i === 0 ? "Oggi" : d.short}</span>
-                      <span className="font-display text-lg font-bold leading-none">{d.num}</span>
+                      className={`pv-day-chip flex min-w-0 flex-col items-center gap-1 rounded-xl border px-0.5 pb-2 pt-2 pv-sm:rounded-2xl pv-sm:px-1 pv-sm:pb-2.5 ${i === hoursSel ? "pv-day-chip-on" : ""}`}>
+                      <span className="text-[0.58rem] font-semibold uppercase tracking-normal pv-sm:text-[0.6rem] pv-sm:tracking-[0.1em]">{i === 0 ? "Oggi" : d.short}</span>
+                      <span className="font-display text-base font-bold leading-none pv-sm:text-lg">{d.num}</span>
                       <span className={`h-1.5 w-1.5 rounded-full ${d.closed ? "bg-muted-foreground/35" : i === hoursSel ? "bg-primary-foreground" : "bg-success"}`} />
                     </button>
                   ))}
@@ -1421,12 +1425,14 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
             <div className="pv-card mt-10 overflow-hidden">
               {data.h.map((line, i) => {
                 const isToday = !!today && line.toLowerCase().startsWith(today);
-                const [day, ...rest] = line.split(": ");
+                const colonIdx = line.indexOf(":");
+                const day = colonIdx >= 0 ? line.slice(0, colonIdx).trim() : line;
+                const value = colonIdx >= 0 ? line.slice(colonIdx + 1).trim() : "";
                 return (
                   <Reveal key={line} from={i % 2 ? "right" : "left"} delay={i * 60}>
                     <div className={`flex items-center justify-between gap-4 px-5 py-4 pv-md:px-7 ${i < data.h!.length - 1 ? "border-b border-foreground/10" : ""} ${isToday ? "bg-primary/[0.06]" : ""}`}>
                       <span className={`flex items-center gap-2 text-sm capitalize pv-md:text-base ${isToday ? "font-semibold text-primary" : ""}`}>{day}{isToday && <span className="rounded-full bg-primary px-2 py-0.5 text-[0.6rem] font-bold uppercase tracking-wider text-primary-foreground">Oggi</span>}</span>
-                      <span className="pv-price text-sm font-medium tabular-nums pv-md:text-base">{rest.join(": ")}</span>
+                      {value && <span className="pv-price text-sm font-medium tabular-nums pv-md:text-base">{value}</span>}
                     </div>
                   </Reveal>
                 );
@@ -1534,7 +1540,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
 
   return (
     <PreviewScrollContainer.Provider value={embedded ? scrollContainer : undefined}>
-    <div ref={(node) => { rootRef.current = node; if (embedded) scrollContainer.current = node?.parentElement ?? null; }} className={`pv-glass-bg pv-design-${design.id} pv-font-${design.font} pv-smooth overflow-x-clip bg-background pb-24 text-foreground pv-md:pb-0 ${responsiveClasses} ${embedded ? "studio-preview relative h-full" : "min-h-screen"}`} style={design.palette as CSSProperties}
+    <div ref={(node) => { rootRef.current = node; if (embedded) scrollContainer.current = node?.parentElement ?? null; }} className={`pv-glass-bg pv-design-${design.id} pv-font-${design.font} pv-smooth overflow-x-clip bg-background pb-[calc(8.5rem+env(safe-area-inset-bottom))] text-foreground pv-md:pb-0 ${responsiveClasses} ${embedded ? "studio-preview relative min-h-full" : "min-h-screen"}`} style={design.palette as CSSProperties}
 >
       <div aria-hidden className="pointer-events-none fixed inset-0 z-0"><FloatingField theme={theme} p={pageProgress} tone="text-primary/10" glow={false} /></div>
       <div aria-hidden className="pv-grain pointer-events-none fixed inset-0 z-[1] opacity-[0.05] mix-blend-multiply" />
@@ -1599,20 +1605,22 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
               <p className="mt-5 max-w-xl text-lg leading-relaxed opacity-90">{summary ?? extra.story}</p>
             </div>
           </section>
-          <section className="mx-auto max-w-4xl px-5 py-16 pv-md:py-28">
-            <div className="relative border-l border-primary/25 pl-8">
+          <section className="mx-auto max-w-4xl px-6 py-16 pv-md:px-5 pv-md:py-28">
+            <div className="relative ml-2 border-l border-primary/25 pl-8">
               {story.map(([title, text], i) => (
-                <Reveal key={`${i}-${title}`} from={i % 2 ? "right" : "left"} delay={i * 100} className="relative mb-14 last:mb-0">
-                  <span className="absolute -left-[41px] top-0.5 grid h-5 w-5 place-items-center rounded-full bg-primary shadow-glow ring-4 ring-background"><span className="h-2 w-2 rounded-full bg-primary-foreground" /></span>
-                  <p className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-primary">Capitolo {i + 1}</p>
-                  <h3 className="mt-5 font-display text-2xl font-bold tracking-tight pv-md:text-3xl">{title}</h3>
-                  <p className="mt-2 leading-relaxed text-muted-foreground">{text.replace("{city}", data.t || "città")}</p>
-                  {gallery[i + 2] && <Tilt max={8} className="mt-5 overflow-hidden rounded-[1.25rem] border border-foreground/5 shadow-card"><img src={gallery[i + 2]} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-56 w-full object-cover pv-md:h-72" /></Tilt>}
-                </Reveal>
+                <div key={`${i}-${title}`} className="relative mb-14 last:mb-0">
+                  <span className="absolute -left-[42.5px] top-0.5 grid h-5 w-5 place-items-center rounded-full bg-primary shadow-glow ring-4 ring-background"><span className="h-2 w-2 rounded-full bg-primary-foreground" /></span>
+                  <Reveal from="up" delay={i * 90}>
+                    <p className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-primary">Capitolo {i + 1}</p>
+                    <h3 className="mt-5 font-display text-2xl font-bold tracking-tight pv-md:text-3xl">{title}</h3>
+                    <p className="mt-2 leading-relaxed text-muted-foreground">{text.replace("{city}", data.t || "città")}</p>
+                    {gallery[i + 2] && <Tilt max={8} className="mt-5 overflow-hidden rounded-[1.25rem] border border-foreground/5 shadow-card"><img src={gallery[i + 2]} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-56 w-full object-cover pv-md:h-72" /></Tilt>}
+                  </Reveal>
+                </div>
               ))}
             </div>
             <p className="mt-10 text-center text-xs text-muted-foreground">{ai ? "Testo in bozza: confermiamo insieme ogni dettaglio." : "Testo di esempio: la storia vera la scriviamo insieme a te."}</p>
-            <div className="mt-8 text-center"><Button size="lg" className="pv-cta shadow-glow" onClick={() => go("menu")}>Scopri il nostro {extra.menuTitle.toLowerCase()} →</Button></div>
+            <div className="mt-8 text-center"><Button size="lg" className="pv-cta shadow-glow" onClick={() => go("menu")}>{/^(il|la|i|le|gli|lo|l['’])\s+/i.test(extra.menuTitle.trim()) ? `Scopri ${extra.menuTitle.toLowerCase()} →` : `Scopri: ${extra.menuTitle} →`}</Button></div>
           </section>
         </div>
       ) : page === "menu" ? (
@@ -1704,7 +1712,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
           ] as [LucideIcon, string, string][]).map(([Icon, k, v]) => (
             <div key={k} className="flex items-start gap-3 bg-card px-4 py-6 pv-md:px-8 pv-md:py-8">
               <span className="pv-icon-tile h-10 w-10"><Icon className="h-4 w-4" /></span>
-              <div className="min-w-0"><dt className="font-display text-base font-semibold leading-tight tracking-tight pv-md:text-lg">{k}</dt><dd className="pv-trust-dd pv-price mt-1 text-xs leading-snug text-muted-foreground pv-md:text-sm">{v}</dd></div>
+              <div className="min-w-0"><dt className="font-display text-base font-semibold leading-tight tracking-tight pv-md:text-lg">{k}</dt><dd className="pv-trust-dd mt-1 text-xs leading-snug tabular-nums text-muted-foreground pv-md:text-sm">{v}</dd></div>
             </div>
           ))}
         </dl>
@@ -1755,7 +1763,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       {/* DEMO ACTIVATION CONTROL */}
       <PreviewActivation name={data.n} />
       {/* END DEMO ACTIVATION CONTROL */}
-      <footer className="relative z-10 py-8 text-center text-xs text-muted-foreground">© {data.n} · {data.t}
+      <footer className="relative z-10 px-14 py-8 text-center text-xs text-muted-foreground pv-md:px-6">© {data.n} · {data.t}
         {!photos && data.sx && (data.sx.photos.length > 0 || data.sx.video) && (
           <span className="mt-2 block">Foto e video da <a href="https://pixabay.com" target="_blank" rel="noreferrer" className="underline underline-offset-2">Pixabay</a>{" — "}
             {Array.from(new Map([...(data.sx.video ? [data.sx.video] : []), ...data.sx.photos].map((m) => [m.by, m])).values()).slice(0, 6).map((m, i) => (
