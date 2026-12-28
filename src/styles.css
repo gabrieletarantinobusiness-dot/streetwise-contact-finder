@@ -342,6 +342,8 @@ html:has(.pv-smooth) { scroll-behavior: smooth; }
 
 /* Preview design ruleset: display tracking, balanced headings, readable body, visible focus, aligned prices. */
 .pv-glass-bg { line-height: 1.6; text-rendering: optimizeLegibility; overflow-x: clip; }
+.pv-glass-bg :is(h1, h2, h3, p, li, dd, dt, blockquote, figcaption) { overflow-wrap: break-word; }
+.pv-glass-bg img { max-width: 100%; }
 .pv-glass-bg h1, .pv-glass-bg h2, .pv-glass-bg h3 { text-wrap: balance; letter-spacing: -0.025em; line-height: 1.05; }
 .pv-glass-bg p { text-wrap: pretty; }
 .pv-glass-bg :where(a, button, input, textarea, select, [tabindex]):focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 0.5rem; }

@@ -9,6 +9,7 @@ import { discoverLeadEmailAutomatically } from "@/lib/auto-email";
 import { findLeadEmailsFree } from "@/lib/free-emails.functions";
 import { prepareAgentEmailsFor } from "@/lib/agent.functions";
 import { generateSiteContent } from "@/lib/ai-content.functions";
+import { enhanceLeadPhotos } from "@/lib/photo-enhance.functions";
 import { reviewPreviewCopy } from "@/lib/preview-review.functions";
 import { agentWithoutWebsite, draftAllowed, normalizeProvinceName, previewTextProblem } from "@/lib/agent-run";
 import { aiContentSchema } from "@/lib/ai-content";
@@ -68,7 +69,7 @@ async function checkPreviewLayout(url: string): Promise<LayoutCheck> {
     }
     for (const width of [390, 1280]) {
       frame.style.width = `${width}px`;
-      await delay(200);
+      await delay(220);
       const root = doc.documentElement;
       if (
         root.scrollWidth > frame.clientWidth + 2 ||
@@ -79,18 +80,22 @@ async function checkPreviewLayout(url: string): Promise<LayoutCheck> {
       const isMobileLayout = doc.querySelector(".pv-glass-bg")?.classList.contains("pv-mobile");
       if (width === 390 && !isMobileLayout) return { ok: false, reason: "layout telefono non attivo a 390px" };
       if (width === 1280 && isMobileLayout) return { ok: false, reason: "layout desktop non attivo a 1280px" };
-      if (width === 390) {
-        const view = doc.defaultView;
-        const clipped = Array.from(
-          doc.querySelectorAll(".pv-glass-bg :is(h1, h2, h3, p, dt, dd, li, blockquote)"),
-        ).find((el) => {
-          if (el.clientWidth === 0 || el.clientHeight === 0) return false;
-          const style = view?.getComputedStyle(el);
-          return style?.overflowX === "visible" && el.scrollWidth > el.clientWidth + 2;
-        });
-        if (clipped) return { ok: false, reason: "testo oltre il bordo a 390px" };
-        const heroTitle = doc.querySelector<HTMLElement>(".pv-glass-bg h1");
-        if (heroTitle) {
+      const view = doc.defaultView;
+      const clipped = Array.from(
+        doc.querySelectorAll(".pv-glass-bg :is(h1, h2, h3, p, dt, dd, li, blockquote)"),
+      ).find((el) => {
+        if (el.clientWidth === 0 || el.clientHeight === 0) return false;
+        const style = view?.getComputedStyle(el);
+        return style?.overflowX === "visible" && el.scrollWidth > el.clientWidth + 2;
+      });
+      if (clipped) return { ok: false, reason: `testo oltre il bordo a ${width}px` };
+      const heroTitle = doc.querySelector<HTMLElement>(".pv-glass-bg h1");
+      if (heroTitle) {
+        const rect = heroTitle.getBoundingClientRect();
+        if (rect.height === 0 || rect.right > width + 2 || rect.left < -2) {
+          return { ok: false, reason: `titolo fuori area a ${width}px` };
+        }
+        if (width === 390) {
           // Count layout lines without transforms; heroes may frame a textless decorative pill inside the h1.
           const lineHeightOf = (node: HTMLElement) => {
             const style = view?.getComputedStyle(node);
@@ -112,8 +117,18 @@ async function checkPreviewLayout(url: string): Promise<LayoutCheck> {
     }
     const leftover = previewTextProblem(doc.body.innerText ?? "");
     if (leftover) return { ok: false, reason: leftover };
+    const imgsDeadline = Date.now() + 3000;
+    while (Date.now() < imgsDeadline) {
+      const pendingEager = Array.from(doc.images).some(
+        (image) => image.loading !== "lazy" && !image.complete,
+      );
+      if (!pendingEager) break;
+      await delay(150);
+    }
     const broken = Array.from(doc.images).some((image) => image.complete && !image.naturalWidth);
     if (broken) return { ok: false, reason: "foto non caricata" };
+    const brokenVideo = Array.from(doc.querySelectorAll("video")).some((video) => video.error !== null);
+    if (brokenVideo) return { ok: false, reason: "video non caricato" };
     return { ok: true };
   } catch (error) {
     return {
@@ -148,6 +163,7 @@ export function AgentRunButton({
   const findPlaces = useServerFn(searchPlaces);
   const findFree = useServerFn(findLeadEmailsFree);
   const writeContent = useServerFn(generateSiteContent);
+  const enhancePhotos = useServerFn(enhanceLeadPhotos);
   const reviewCopy = useServerFn(reviewPreviewCopy);
   const prepareEmails = useServerFn(prepareAgentEmailsFor);
   const cancelled = useRef(false);
@@ -323,6 +339,7 @@ export function AgentRunButton({
     let copyFallbacks = 0;
     let copyIssues = 0;
     let layoutIssues = 0;
+    let enhancedPhotosCount = 0;
     for (let i = 0; i < batch.length; i++) {
       if (cancelled.current) break;
       let lead: Lead = batch[i]!;
@@ -367,6 +384,33 @@ export function AgentRunButton({
         }
       }
       if (!copyOk) copyIssues++;
+
+      const realPhotos = lead.customPreview?.photos?.length ? lead.customPreview.photos : (lead.place?.photos ?? []);
+      if (realPhotos.length > 0 && !lead.aiPhotosEnhanced) {
+        setRun({ task: "previews", phase: `Miglioro le foto: ${lead.name}`, done: i, total: batch.length });
+        try {
+          const enhanced = await enhancePhotos({
+            data: {
+              leadId: lead.id,
+              photos: realPhotos.slice(0, 6),
+              business: {
+                name: lead.name,
+                category: lead.category,
+                city: (lead.city || "").split(",")[0] || lead.city,
+              },
+            },
+          });
+          if (enhanced.enhanced > 0) {
+            const customPreview = { ...lead.customPreview, photos: enhanced.photos };
+            lead = { ...lead, customPreview, aiPhotosEnhanced: true };
+            crm.update(lead.id, { customPreview, aiPhotosEnhanced: true });
+            await flushCrmLead(lead.id);
+            enhancedPhotosCount += enhanced.enhanced;
+          }
+        } catch (error) {
+          console.error("agent photo enhance", error);
+        }
+      }
 
       setRun({ task: "previews", phase: `Controllo pagina: ${lead.name}`, done: i, total: batch.length });
       const previewPath = new URL(previewLink(lead, user.id)).pathname;
@@ -416,7 +460,7 @@ export function AgentRunButton({
       return [];
     }
     toast.success(
-      `${passed}/${batch.length} anteprime ok${fixedCopies ? ` · ${fixedCopies} testi corretti` : ""}${repairedLayouts ? ` · ${repairedLayouts} impaginazioni sistemate` : ""}${copyIssues || layoutIssues ? ` · ${copyIssues + layoutIssues} controlli non superati` : ""}.`,
+      `${passed}/${batch.length} anteprime ok${fixedCopies ? ` · ${fixedCopies} testi corretti` : ""}${enhancedPhotosCount ? ` · ${enhancedPhotosCount} foto migliorate con AI` : ""}${repairedLayouts ? ` · ${repairedLayouts} impaginazioni sistemate` : ""}${copyIssues || layoutIssues ? ` · ${copyIssues + layoutIssues} controlli non superati` : ""}.`,
     );
     if (copyFallbacks) {
       toast.warning(

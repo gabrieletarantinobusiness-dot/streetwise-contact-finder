@@ -32,24 +32,24 @@ export const MOBILE_COPY_LIMITS = {
   stepTitle: 28, stepText: 130,
 } as const;
 
-const bounded = (maxLength: number) => ({ type: 'string', maxLength }) as const;
+const str = { type: 'string' } as const;
 const obj = (properties: Record<string, unknown>) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
 export const AI_CONTENT_JSON_SCHEMA = obj({
-  tagline: bounded(MOBILE_COPY_LIMITS.tagline), story: bounded(MOBILE_COPY_LIMITS.story),
-  services: { type: 'array', items: bounded(MOBILE_COPY_LIMITS.service) },
-  menuTitle: bounded(MOBILE_COPY_LIMITS.menuTitle),
+  tagline: str, story: str,
+  services: { type: 'array', items: str },
+  menuTitle: str,
   menu: { type: 'array', items: obj({
-    title: bounded(MOBILE_COPY_LIMITS.menuSection),
+    title: str,
     items: { type: 'array', items: obj({
-      name: bounded(MOBILE_COPY_LIMITS.menuName),
-      desc: bounded(MOBILE_COPY_LIMITS.menuDesc),
-      price: bounded(MOBILE_COPY_LIMITS.price),
+      name: str,
+      desc: str,
+      price: str,
     }) },
   }) },
-  timeline: { type: 'array', items: obj({ title: bounded(MOBILE_COPY_LIMITS.timelineTitle), text: bounded(MOBILE_COPY_LIMITS.timelineText) }) },
-  faq: { type: 'array', items: obj({ q: bounded(MOBILE_COPY_LIMITS.faqQ), a: bounded(MOBILE_COPY_LIMITS.faqA) }) },
-  headline: bounded(MOBILE_COPY_LIMITS.headline), subheadline: bounded(MOBILE_COPY_LIMITS.subheadline),
-  steps: { type: 'array', items: obj({ title: bounded(MOBILE_COPY_LIMITS.stepTitle), text: bounded(MOBILE_COPY_LIMITS.stepText) }) },
+  timeline: { type: 'array', items: obj({ title: str, text: str }) },
+  faq: { type: 'array', items: obj({ q: str, a: str }) },
+  headline: str, subheadline: str,
+  steps: { type: 'array', items: obj({ title: str, text: str }) },
 });
 
 /** Names the first field that would be too long for a phone screen, or null when the copy fits. */
@@ -88,5 +88,5 @@ export function mobileCopyIssue(c: AiContent): string | null {
 }
 export const REVIEWED_AI_CONTENT_JSON_SCHEMA = obj({
   content: AI_CONTENT_JSON_SCHEMA,
-  summary: { type: 'string', maxLength: 300 },
+  summary: str,
 });

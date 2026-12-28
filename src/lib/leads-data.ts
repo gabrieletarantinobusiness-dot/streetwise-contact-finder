@@ -74,6 +74,8 @@ export interface Lead {
   stock?: import("./site-preview").StockMedia;
   // Manual Studio overrides: style, contacts, booking and optional custom gallery.
   customPreview?: PreviewCustomization;
+  // True once the lead's real photos have been enhanced by AI.
+  aiPhotosEnhanced?: boolean;
   // Result of the agent preview QA checks (copy review + mobile/desktop layout).
   previewCheck?: {
     copy: boolean;

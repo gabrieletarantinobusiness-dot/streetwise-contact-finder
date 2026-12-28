@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AI_CONTENT_JSON_SCHEMA, aiContentSchema, MOBILE_COPY_LIMITS, mobileCopyIssue, reviewedAiContentSchema } from '@/lib/ai-content';
+import { AI_CONTENT_JSON_SCHEMA, aiContentSchema, MOBILE_COPY_LIMITS, mobileCopyIssue, REVIEWED_AI_CONTENT_JSON_SCHEMA, reviewedAiContentSchema } from '@/lib/ai-content';
 import { decodePreview, encodePreview, previewFromLead } from '@/lib/site-preview';
 import type { Lead } from '@/lib/leads-data';
 
@@ -32,17 +32,23 @@ describe('Broken AI texts', () => {
 });
 
 describe('Phone-first copy limits', () => {
-  it('bounds every generated field in the JSON schema', () => {
-    type JsonField = { maxLength?: number; items?: JsonField; properties?: Record<string, JsonField> };
-    const s = AI_CONTENT_JSON_SCHEMA.properties as unknown as Record<string, JsonField>;
-    expect(s.headline?.maxLength).toBe(MOBILE_COPY_LIMITS.headline);
-    expect(s.subheadline?.maxLength).toBe(MOBILE_COPY_LIMITS.subheadline);
-    expect(s.tagline?.maxLength).toBe(MOBILE_COPY_LIMITS.tagline);
-    expect(s.story?.maxLength).toBe(MOBILE_COPY_LIMITS.story);
-    expect(s.services?.items?.maxLength).toBe(MOBILE_COPY_LIMITS.service);
-    expect(s.menu?.items?.properties?.items?.items?.properties?.desc?.maxLength).toBe(MOBILE_COPY_LIMITS.menuDesc);
-    expect(s.faq?.items?.properties?.a?.maxLength).toBe(MOBILE_COPY_LIMITS.faqA);
-    expect(s.steps?.items?.properties?.text?.maxLength).toBe(MOBILE_COPY_LIMITS.stepText);
+  it('keeps JSON schemas compatible with OpenAI strict structured outputs', () => {
+    const checkStrict = (node: Record<string, unknown>) => {
+      expect(node['maxLength']).toBeUndefined();
+      expect(node['minLength']).toBeUndefined();
+      expect(node['minItems']).toBeUndefined();
+      expect(node['maxItems']).toBeUndefined();
+      if (node['type'] === 'object') {
+        expect(node['additionalProperties']).toBe(false);
+        const props = (node['properties'] ?? {}) as Record<string, Record<string, unknown>>;
+        expect(node['required']).toEqual(Object.keys(props));
+        for (const prop of Object.values(props)) checkStrict(prop);
+      } else if (node['type'] === 'array' && node['items']) {
+        checkStrict(node['items'] as Record<string, unknown>);
+      }
+    };
+    checkStrict(AI_CONTENT_JSON_SCHEMA as unknown as Record<string, unknown>);
+    checkStrict(REVIEWED_AI_CONTENT_JSON_SCHEMA as unknown as Record<string, unknown>);
   });
 
   it('flags copy that is too long for a 390px screen', () => {

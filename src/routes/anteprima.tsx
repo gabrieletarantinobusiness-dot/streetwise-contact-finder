@@ -920,6 +920,24 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
     return () => { el.style.overflow = previous; };
   }, [modalOpen, embedded]);
   useEffect(() => { const el = chatScrollRef.current; if (el) el.scrollTop = el.scrollHeight; }, [chat, chatBusy, chatOpen]);
+  const fallbackImg = IMAGES[data ? themeFor(data.c) : "craft"][0]!;
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    const repair = (img: HTMLImageElement) => {
+      if (img.dataset["pvFallback"]) return;
+      img.dataset["pvFallback"] = "1";
+      img.src = fallbackImg;
+    };
+    const onErr = (e: Event) => {
+      if (e.target instanceof HTMLImageElement) repair(e.target);
+    };
+    el.addEventListener("error", onErr, true);
+    el.querySelectorAll("img").forEach((img) => {
+      if (img.complete && img.naturalWidth === 0) repair(img);
+    });
+    return () => el.removeEventListener("error", onErr, true);
+  }, [fallbackImg]);
   const photos = data?.ph?.length ? data.ph : null;
 
   if (!data) return <p className="p-10 text-center text-muted-foreground">Anteprima non valida.</p>;

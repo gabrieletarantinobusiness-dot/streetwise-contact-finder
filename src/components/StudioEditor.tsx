@@ -17,6 +17,7 @@ import { fileToPreviewPhoto, isPreviewPhoto, parseCustomization, PREVIEW_DESIGN_
 import { applyStudioCustomization, type StudioEdit } from "@/lib/studio-chat";
 import { encodePreview, previewFromLead, THEME_COPY, themeFor, type PreviewData } from "@/lib/site-preview";
 import { EXTRA, PreviewPage, STORY } from "@/routes/anteprima";
+import { enhanceLeadPhotos } from "@/lib/photo-enhance.functions";
 import { reviewPreviewCopy } from "@/lib/preview-review.functions";
 
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
@@ -121,6 +122,38 @@ export function StudioEditor({ lead }: { lead: CrmLead }) {
       toast.error(error instanceof Error ? error.message : "Controllo non riuscito: nessuna modifica applicata.");
     },
   });
+  const enhancePhotosFn = useServerFn(enhanceLeadPhotos);
+  const enhancePhotos = useMutation({
+    mutationFn: async (photos: string[]) => {
+      await flushCrmLead(lead.id);
+      return enhancePhotosFn({
+        data: {
+          leadId: lead.id,
+          photos: photos.slice(0, 6),
+          business: {
+            name: lead.name,
+            category: lead.category,
+            city: (lead.city || "").split(",")[0] || lead.city,
+          },
+        },
+      });
+    },
+    onSuccess: (result) => {
+      if (result.error && result.enhanced === 0) {
+        toast.error(result.error);
+        return;
+      }
+      setChatUndo({ ai, custom });
+      const nextCustom = { ...custom, photos: result.photos };
+      setCustom(nextCustom);
+      crm.update(lead.id, { customPreview: nextCustom, aiPhotosEnhanced: true });
+      saving();
+      toast.success(`${result.enhanced} foto migliorate con l’AI`);
+    },
+    onError: (error) => {
+      toast.error(error instanceof Error ? error.message : "Miglioramento foto non riuscito.");
+    },
+  });
   const patchCustom = (patch: Partial<PreviewCustomization>) => updateCustom({ ...custom, ...patch });
   const patchAi = (patch: Partial<AiContent>) => updateAi({ ...ai, ...patch });
   const optionalText = (key: "headline" | "subheadline", value: string) => {
@@ -216,8 +249,17 @@ export function StudioEditor({ lead }: { lead: CrmLead }) {
             <AccordionContent className="grid gap-4">
               <p className="text-xs text-muted-foreground">La prima foto diventa la hero. {custom.photos === undefined ? "Ora usi le foto reali del lead, quando disponibili." : custom.photos.length === 0 ? "Ora usi le foto di settore." : "Ora usi una galleria personalizzata."}</p>
               <div className="flex flex-wrap gap-2">
-                <Button size="sm" variant="outline" onClick={() => patchCustom({ photos: undefined })}>Foto del lead</Button>
+                <Button size="sm" variant="outline" onClick={() => { crm.update(lead.id, { aiPhotosEnhanced: false }); patchCustom({ photos: undefined }); }}>Foto del lead</Button>
                 <Button size="sm" variant="outline" onClick={() => setPhotos([])}>Foto di settore</Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={enhancePhotos.isPending || photoBusy || effectivePhotos.length === 0}
+                  onClick={() => enhancePhotos.mutate(effectivePhotos)}
+                >
+                  {enhancePhotos.isPending ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                  {enhancePhotos.isPending ? "Miglioro le foto…" : "Migliora foto con AI"}
+                </Button>
               </div>
               <Field label="Aggiungi foto da indirizzo HTTPS">
                 <div className="flex gap-2"><Input value={photoUrl} onChange={(event) => setPhotoUrl(event.target.value)} placeholder="https://…/foto.jpg" /><Button type="button" size="icon" variant="outline" aria-label="Aggiungi indirizzo foto" onClick={addPhotoUrl}><Plus /></Button></div>
