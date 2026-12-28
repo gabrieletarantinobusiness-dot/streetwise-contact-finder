@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parsePgListings, pgToLead } from '@/lib/pg-data';
+import { parsePgListings, parsePgWebsite, pgToLead } from '@/lib/pg-data';
 
 const item = (extra: string) => `<div class="search-itm search-itm--new">
 <a href="https://www.paginegialle.it/pizza-lab-palermo"><h2 class="link-text search-itm__rag">Pizza <span>Lab</span></h2>
@@ -8,6 +8,18 @@ const item = (extra: string) => `<div class="search-itm search-itm--new">
 <span class="list-menu-item__inner search-itm__phone-item">351 2495924</span>${extra}</div>`;
 
 describe('PagineGialle directory listings', () => {
+  it('recognizes reversed attributes and nested website button labels', () => {
+    expect(parsePgListings(item('<a href="https://pizzalab.it" data-ga4="clic_listato_www"><span>Sito web</span></a>'))[0]?.website).toBe('https://pizzalab.it');
+    expect(parsePgWebsite('<a title="Sito web - Pizza Lab" href="https://pizzalab.it/menu?x=1&amp;y=2">Apri</a>'))
+      .toEqual({ hasWebsite: true, website: 'https://pizzalab.it/menu?x=1&y=2' });
+  });
+  it('excludes a website button even when its destination is hidden', () => {
+    const listing = parsePgListings(item('<button><span>Sito web</span></button>'))[0]!;
+    expect(pgToLead(listing, 'Bar', 'Roma', { lat: 0, lng: 0 }).websiteCheck).toBe('found');
+  });
+  it('does not treat social links or generic footer prose as a business website', () => {
+    expect(parsePgWebsite('<a href="https://facebook.com/bar">Facebook</a><p>Vuoi un sito web?</p>')).toEqual({ hasWebsite: false });
+  });
   it('extracts name, full address and phones', () => {
     const [l] = parsePgListings(item(''));
     expect(l).toMatchObject({ name: 'Pizza Lab', address: 'Viale Galilei, 117 - 90145 Palermo (PA)', phones: ['091203131', '3512495924'] });

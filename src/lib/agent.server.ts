@@ -5,6 +5,8 @@ import { AGENT_BATCH, agentFirstEmail, keepLinkAndSignature } from "./agent-emai
 import { requireEmailAccess } from "./email-message";
 import { PUBLIC_ORIGIN } from "./short-link";
 import { deliverLeadEmail } from "./email.server";
+import { agentWithoutWebsite } from './agent-run';
+import { readPgDetails } from './pg-details.server';
 
 type Admin = SupabaseClient<Database>;
 export type Approval = Database["public"]["Tables"]["ai_approvals"]["Row"];
@@ -92,11 +94,13 @@ export async function prepareDrafts(admin: Admin, userId: string, leadIds?: stri
   const allowed = leadIds ? new Set(leadIds) : null;
   const token = new Map(links.map((r) => [r.lead_id, r.access_token]));
   let noEmail = 0;
+  let directoryReads = 0;
   const ready: { lead: Lead; to: string; url: string }[] = [];
   for (const row of rows) {
     if (allowed && !allowed.has(row.lead_id)) continue;
-    const lead = asLead(row.data);
+    let lead = asLead(row.data);
     if (!lead || lead.emailSentAt || done.has(row.lead_id)) continue;
+    if (lead.website || lead.websiteCheck === 'found') continue;
     const to = (Array.isArray(lead.emails) ? lead.emails : [])
       .find((e) => typeof e === "string" && EMAIL_RE.test(e.trim()))
       ?.trim();
@@ -106,6 +110,18 @@ export async function prepareDrafts(admin: Admin, userId: string, leadIds?: stri
       continue;
     }
     if (!t) continue;
+    if (lead.source === 'pg' && !lead.pgWebsiteChecked) {
+      if (!lead.listingUrl || directoryReads >= AGENT_BATCH) continue;
+      directoryReads++;
+      const detail = await readPgDetails(lead.listingUrl);
+      if (detail.status === 'unknown') continue;
+      lead = { ...lead, pgWebsiteChecked: true, websiteCheck: detail.status,
+        ...(detail.website ? { website: detail.website } : {}) };
+      const { error } = await admin.from('crm_leads').update({ data: lead as unknown as Database['public']['Tables']['crm_leads']['Row']['data'] })
+        .eq('user_id', userId).eq('lead_id', row.lead_id);
+      if (error) continue;
+    }
+    if (!agentWithoutWebsite(lead)) continue;
     ready.push({ lead: { ...lead, id: row.lead_id }, to, url: `${PUBLIC_ORIGIN}/p/${t}` });
   }
   let created = 0,

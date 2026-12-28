@@ -10,10 +10,15 @@ export interface PreviewChecks {
 }
 
 export function draftAllowed(
-  lead: { emails?: readonly string[] | undefined; website?: string | null | undefined },
+  lead: { emails?: readonly string[] | undefined; website?: string | null | undefined; source?: string | undefined; websiteCheck?: string | undefined; pgWebsiteChecked?: boolean | undefined },
   checks: PreviewChecks,
 ): boolean {
-  return !!lead.emails?.length && !lead.website && checks.copy && checks.layout;
+  return !!lead.emails?.length && agentWithoutWebsite(lead) && checks.copy && checks.layout;
+}
+
+export function agentWithoutWebsite(lead: { website?: string | null | undefined; source?: string | undefined; websiteCheck?: string | undefined; pgWebsiteChecked?: boolean | undefined }): boolean {
+  return !lead.website && lead.websiteCheck !== 'found' &&
+    (lead.source !== 'pg' || (lead.pgWebsiteChecked === true && lead.websiteCheck === 'none'));
 }
 
 const LEFTOVERS: [RegExp, string][] = [

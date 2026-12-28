@@ -1,4 +1,5 @@
 import { extractPublishedEmails, type FoundEmail } from './free-emails';
+import { readPgDetails } from './pg-details.server';
 import {
   emailsInResults, parseExaResults, parseSerpApiResults, parseFirecrawlResults, parseHunterEmails, parseSerperResults,
   parseTavilyResults, publicHttpsUrl, websiteDomain,
@@ -327,28 +328,33 @@ export async function findFreeEmails(
   keys: DiscoveryKeys = {},
 ) {
   const found: FoundEmail[] = [];
+  let directory: { website?: string; websiteCheck?: 'found' | 'none'; pgWebsiteChecked?: boolean } = {};
   if (d.osmId) {
     try { const { getOsmEmails } = await import('./osm.server');
       for (const e of await getOsmEmails(d.osmId)) found.push({ email: e, source: `https://www.openstreetmap.org/${d.osmId.split(':').slice(1).join('/')}` });
     } catch { /* Overpass busy */ }
   }
   if (d.listingUrl && /^https:\/\/www\.paginegialle\.it\/[a-z0-9-]+$/i.test(d.listingUrl)) {
-    for (const e of await pageEmails(d.listingUrl)) found.push({ email: e, source: d.listingUrl });
+    const detail = await readPgDetails(d.listingUrl);
+    if (detail.status !== 'unknown') directory = { pgWebsiteChecked: true, websiteCheck: detail.status,
+      ...(detail.website ? { website: detail.website } : {}) };
+    for (const e of detail.emails) found.push({ email: e, source: d.listingUrl });
   }
   const fb = social(d.facebook, /(^|\.)facebook\.com$/i);
   if (fb) for (const e of await pageEmails(fb)) found.push({ email: e, source: fb });
   let ig = social(d.instagram, /(^|\.)instagram\.com$/i);
   if (!ig && d.instagram && /^@?[a-z0-9._]{2,30}$/i.test(d.instagram)) ig = `https://www.instagram.com/${d.instagram.replace(/^@/, '')}/`;
   if (ig) for (const e of await pageEmails(ig)) found.push({ email: e, source: ig });
-  if (found.length) return { found: unique(found), attempts: [{ provider: 'OSM / directory / social', status: 'ok' as const }], retryable: false };
+  if (found.length) return { ...directory, found: unique(found), attempts: [{ provider: 'OSM / directory / social', status: 'ok' as const }], retryable: false };
 
   const hunterAttempts: ProviderAttempt[] = [];
   const hunter = (d.skipProviders ?? []).includes('Hunter') ? null : await hunterEmails(d.website, keys, hunterAttempts, fetch);
-  if (hunter?.length) return { found: unique(hunter), attempts: hunterAttempts, retryable: false };
+  if (hunter?.length) return { ...directory, found: unique(hunter), attempts: hunterAttempts, retryable: false };
   const discovered = await discoverWebEmails(d, keys, fetch);
   const hunterRetry = !discovered.found.length && hunterAttempts.some(a => a.status === 'error' || a.status === 'exhausted');
   return {
     ...discovered,
+    ...directory,
     retryable: discovered.retryable || hunterRetry,
     attempts: [{ provider: 'OSM / directory / social', status: 'empty' as const }, ...hunterAttempts, ...discovered.attempts],
   };

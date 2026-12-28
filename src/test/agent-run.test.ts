@@ -7,6 +7,12 @@ describe("agent run: draft only after both preview checks", () => {
   it("allows a draft when texts and layout both passed", () => {
     expect(draftAllowed(lead, { copy: true, layout: true })).toBe(true);
   });
+  it('holds PagineGialle prospects until the individual page is checked', () => {
+    const pg = { ...lead, source: 'pg' };
+    expect(draftAllowed(pg, { copy: true, layout: true })).toBe(false);
+    expect(draftAllowed({ ...pg, pgWebsiteChecked: true, websiteCheck: 'none' }, { copy: true, layout: true })).toBe(true);
+    expect(draftAllowed({ ...pg, pgWebsiteChecked: true, websiteCheck: 'found' }, { copy: true, layout: true })).toBe(false);
+  });
   it("holds the draft when the text check did not pass", () => {
     expect(draftAllowed(lead, { copy: false, layout: true })).toBe(false);
   });

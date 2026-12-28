@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { discoverLeadEmailAutomatically, type EmailLookupFn } from '@/lib/auto-email';
+import { discoverLeadEmailAutomatically, emailLookupInput, type EmailLookupFn } from '@/lib/auto-email';
 import { crm } from '@/lib/crm-store';
 import { recordEmailLookups } from '@/lib/email-scan-quota';
 import type { Lead } from '@/lib/leads-data';
@@ -13,6 +13,13 @@ const lead: Lead = {
 beforeEach(() => { localStorage.clear(); crm.remove(lead.id); crm.add(lead); });
 
 describe('automatic email discovery on CRM save', () => {
+  it('saves a discovered directory website even if no email is found', async () => {
+    const finder = vi.fn<EmailLookupFn>(async () => ({ found: [], attempts: [], retryable: false,
+      website: 'https://automatica.it', websiteCheck: 'found', pgWebsiteChecked: true }));
+    const result = await discoverLeadEmailAutomatically(lead, finder);
+    expect(result.patch).toMatchObject({ website: 'https://automatica.it', websiteCheck: 'found', pgWebsiteChecked: true });
+    expect(emailLookupInput({ ...lead, pgWebsiteChecked: true }).listingUrl).toBeUndefined();
+  });
   it('deduplicates concurrent runs and saves the published email with its source', async () => {
     let resolve!: (value: Awaited<ReturnType<EmailLookupFn>>) => void;
     const finder = vi.fn<EmailLookupFn>(() => new Promise((r) => { resolve = r; }));

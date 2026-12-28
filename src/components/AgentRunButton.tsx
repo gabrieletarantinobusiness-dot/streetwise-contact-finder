@@ -10,10 +10,11 @@ import { findLeadEmailsFree } from "@/lib/free-emails.functions";
 import { prepareAgentEmailsFor } from "@/lib/agent.functions";
 import { generateSiteContent } from "@/lib/ai-content.functions";
 import { reviewPreviewCopy } from "@/lib/preview-review.functions";
-import { draftAllowed, normalizeProvinceName, previewTextProblem } from "@/lib/agent-run";
+import { agentWithoutWebsite, draftAllowed, normalizeProvinceName, previewTextProblem } from "@/lib/agent-run";
 import { aiContentSchema } from "@/lib/ai-content";
 import { provinceTowns, searchPlaces } from "@/lib/places.functions";
-import { searchDirectory } from "@/lib/directory.functions";
+import { checkDirectoryWebsite, searchDirectory } from "@/lib/directory.functions";
+import { mergeFound } from "@/lib/free-emails";
 import { mergeLeads } from "@/lib/sweep";
 import { leadScore, type Category, type Lead } from "@/lib/leads-data";
 import { previewFromLead } from "@/lib/site-preview";
@@ -113,6 +114,7 @@ export function AgentRunButton({
   const crmLeads = useCrm();
   const listTowns = useServerFn(provinceTowns);
   const findDirectory = useServerFn(searchDirectory);
+  const checkPgWebsite = useServerFn(checkDirectoryWebsite);
   const findPlaces = useServerFn(searchPlaces);
   const findFree = useServerFn(findLeadEmailsFree);
   const writeContent = useServerFn(generateSiteContent);
@@ -124,7 +126,7 @@ export function AgentRunButton({
   const pendingPreviews = useMemo(
     () =>
       crmLeads
-        .filter((l) => !l.website && !l.emailSentAt && (!l.previewCheck?.copy || !l.previewCheck?.layout))
+        .filter((l) => !l.website && l.websiteCheck !== 'found' && !l.emailSentAt && (!l.previewCheck?.copy || !l.previewCheck?.layout))
         .sort((a, b) => Number(!!b.emails?.length) - Number(!!a.emails?.length) || leadScore(b) - leadScore(a)),
     [crmLeads],
   );
@@ -154,6 +156,24 @@ export function AgentRunButton({
       setRun(null);
       onBusyChange(false);
     }
+  };
+
+  const verifyDirectory = async (lead: Lead): Promise<Lead | null> => {
+    if (lead.website || lead.websiteCheck === 'found') return null;
+    if (lead.source !== 'pg' || lead.pgWebsiteChecked) return agentWithoutWebsite(lead) ? lead : null;
+    if (!lead.listingUrl) return null;
+    const result = await checkPgWebsite({ data: { listingUrl: lead.listingUrl } });
+    if (result.status === 'unknown') return null;
+    const patch: Partial<Lead> = {
+      pgWebsiteChecked: true, websiteCheck: result.status,
+      ...(result.website ? { website: result.website } : {}),
+      ...mergeFound(lead.emails, lead.emailSources, result.emails.map(email => ({ email, source: lead.listingUrl! }))),
+    };
+    if (crm.isSaved(lead.id)) {
+      crm.update(lead.id, patch);
+      await flushCrmLead(lead.id);
+    }
+    return result.status === 'none' ? { ...lead, ...patch } : null;
   };
 
   const findStep = async (): Promise<Lead[]> => {
@@ -208,7 +228,7 @@ export function AgentRunButton({
           fallbackSingleCity ? targetName : `Provincia di ${targetName}`,
         );
       }
-      const freshNoSite = all.filter((lead) => !lead.website && !crm.isSaved(lead.id));
+      const freshNoSite = all.filter((lead) => !lead.website && lead.websiteCheck !== 'found' && !crm.isSaved(lead.id));
       if (freshNoSite.length >= BATCH_SIZE) break;
     }
     if (cancelled.current) {
@@ -222,9 +242,9 @@ export function AgentRunButton({
       return [];
     }
     const batch = all
-      .filter((lead) => !lead.website && !crm.isSaved(lead.id))
+      .filter((lead) => !lead.website && lead.websiteCheck !== 'found' && !crm.isSaved(lead.id))
       .sort((a, b) => leadScore(b) - leadScore(a))
-      .slice(0, BATCH_SIZE);
+      .slice(0, BATCH_SIZE * 3);
     if (!batch.length) {
       toast.info("Non ho trovato nuovi lead senza sito indicato in questa scansione.");
       return [];
@@ -233,8 +253,12 @@ export function AgentRunButton({
     const saved: Lead[] = [];
     let foundEmails = 0;
     for (let i = 0; i < batch.length; i++) {
-      if (cancelled.current) break;
+      if (cancelled.current || saved.length >= BATCH_SIZE) break;
       let lead = batch[i]!;
+      setRun({ task: "find", phase: `Controllo sito: ${lead.name}`, done: i, total: batch.length });
+      const verified = await verifyDirectory(lead);
+      if (!verified) continue;
+      lead = verified;
       setRun({ task: "find", phase: `Salvo e cerco email: ${lead.name}`, done: i, total: batch.length });
       crm.add(lead);
       await flushCrmLead(lead.id);
@@ -272,6 +296,9 @@ export function AgentRunButton({
     for (let i = 0; i < batch.length; i++) {
       if (cancelled.current) break;
       let lead: Lead = batch[i]!;
+      const verified = await verifyDirectory(lead);
+      if (!verified) continue;
+      lead = verified;
       setRun({ task: "previews", phase: `Genero testi: ${lead.name}`, done: i, total: batch.length });
 
       if (!aiContentSchema.safeParse(lead.aiContent).success) {

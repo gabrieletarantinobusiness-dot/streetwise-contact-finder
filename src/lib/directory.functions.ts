@@ -3,6 +3,14 @@ import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { z } from 'zod';
 import { CATEGORIES, type Category } from './leads-data';
 
+export const checkDirectoryWebsite = createServerFn({ method: 'POST' })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(input => z.object({ listingUrl: z.string().regex(/^https:\/\/www\.paginegialle\.it\/[a-z0-9-]+$/i) }).parse(input))
+  .handler(async ({ data }) => {
+    const { readPgDetails } = await import('./pg-details.server');
+    return readPgDetails(data.listingUrl);
+  });
+
 export const searchDirectory = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => z.object({

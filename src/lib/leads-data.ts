@@ -64,6 +64,8 @@ export interface Lead {
   contactsCheckedAt?: string;
   // Result of the web search done to confirm a missing website.
   websiteCheck?: "found" | "none";
+  // Individual PagineGialle page was readable and its website CTA checked.
+  pgWebsiteChecked?: boolean;
   // Real photos, hours and reviews from the Google Maps listing (loaded on click, cached).
   place?: PlaceDetails;
   // AI-written menu, services, story and FAQ for the site preview (generated once, cached).

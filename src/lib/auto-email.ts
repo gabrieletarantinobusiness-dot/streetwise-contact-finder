@@ -16,7 +16,7 @@ interface LookupInput {
   website?: string;
   skipProviders?: string[];
 }
-interface LookupResult { found: FoundEmail[]; attempts: ProviderAttempt[]; retryable: boolean }
+interface LookupResult { found: FoundEmail[]; attempts: ProviderAttempt[]; retryable: boolean; website?: string; websiteCheck?: 'found' | 'none'; pgWebsiteChecked?: boolean }
 export type EmailLookupFn = (args: { data: LookupInput }) => Promise<LookupResult>;
 export type AutoEmailStatus = 'found' | 'none' | 'retry' | 'quota' | 'pending' | 'already';
 
@@ -29,7 +29,7 @@ export function emailLookupInput(lead: Lead): LookupInput {
     city: lead.city,
     category: lead.category,
     ...(lead.osmId ? { osmId: lead.osmId } : {}),
-    ...(lead.source === 'pg' && lead.listingUrl ? { listingUrl: lead.listingUrl } : {}),
+    ...(lead.source === 'pg' && lead.listingUrl && !lead.pgWebsiteChecked ? { listingUrl: lead.listingUrl } : {}),
     ...(lead.facebook ? { facebook: lead.facebook } : {}),
     ...(lead.instagram ? { instagram: lead.instagram } : {}),
     ...(lead.website ? { website: lead.website } : {}),
@@ -54,6 +54,9 @@ export async function discoverLeadEmailAutomatically(lead: Lead, findFree: Email
       freeEmailCheckedAt: now,
       emailLookupCheckedAt: now,
       emailLookupComplete: !result.retryable,
+      ...(result.website ? { website: result.website } : {}),
+      ...(result.websiteCheck ? { websiteCheck: result.websiteCheck } : {}),
+      ...(result.pgWebsiteChecked ? { pgWebsiteChecked: true } : {}),
     };
     crm.update(lead.id, patch);
     return { status: result.found.length ? 'found' : result.retryable ? 'retry' : 'none', patch, attempts: result.attempts };
