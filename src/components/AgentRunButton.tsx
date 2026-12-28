@@ -89,10 +89,22 @@ async function checkPreviewLayout(url: string): Promise<LayoutCheck> {
           return style?.overflowX === "visible" && el.scrollWidth > el.clientWidth + 2;
         });
         if (clipped) return { ok: false, reason: "testo oltre il bordo a 390px" };
-        const heroTitle = doc.querySelector(".pv-glass-bg h1");
+        const heroTitle = doc.querySelector<HTMLElement>(".pv-glass-bg h1");
         if (heroTitle) {
-          const lineHeight = parseFloat(view?.getComputedStyle(heroTitle).lineHeight ?? "0");
-          if (lineHeight > 0 && heroTitle.getBoundingClientRect().height / lineHeight > 4.5) {
+          // Count layout lines without transforms; heroes may frame a textless decorative pill inside the h1.
+          const lineHeightOf = (node: HTMLElement) => {
+            const style = view?.getComputedStyle(node);
+            return parseFloat(style?.lineHeight ?? "0") || parseFloat(style?.fontSize ?? "16") * 1.2 || 20;
+          };
+          const isPill = (node: Element) =>
+            node.getAttribute("aria-hidden") === "true" && !(node.textContent ?? "").trim();
+          const children = Array.from(heroTitle.children) as HTMLElement[];
+          const lines = children.some(isPill)
+            ? children
+                .filter((child) => !isPill(child))
+                .reduce((sum, part) => sum + part.offsetHeight / lineHeightOf(part), 0)
+            : heroTitle.offsetHeight / lineHeightOf(heroTitle);
+          if (lines > 4.5) {
             return { ok: false, reason: "titolo troppo lungo per il telefono" };
           }
         }

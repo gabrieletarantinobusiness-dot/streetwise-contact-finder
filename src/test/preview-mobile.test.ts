@@ -34,9 +34,9 @@ describe("Preview mobile optimization", () => {
   });
 
   it("optimizes text length, wrapping and type scale for phone screens", () => {
-    expect(css).toContain(".pv-mobile .pv-glass-bg :is(h1, h2, h3, p, li, dd, dt, blockquote, figcaption) { overflow-wrap: break-word; hyphens: auto; }");
-    expect(css).toContain(".pv-mobile .pv-glass-bg .pv-hero-split-title { font-size: clamp(1.75rem, 8cqw, 2.5rem)");
-    expect(css).toContain(".pv-mobile .pv-glass-bg h2 { font-size: clamp(1.45rem, 6.5cqw, 1.9rem)");
+    expect(css).toContain(".pv-mobile.pv-glass-bg :is(h1, h2, h3, p, li, dd, dt, blockquote, figcaption) { overflow-wrap: break-word; hyphens: auto; }");
+    expect(css).toContain(".pv-mobile.pv-glass-bg .pv-hero-split-title { font-size: clamp(2.2rem, 9.5cqw, 2.9rem)");
+    expect(css).toContain(".pv-mobile.pv-glass-bg h2 { font-size: clamp(1.45rem, 6.5cqw, 1.9rem)");
     expect(css).toContain(".pv-mobile .pv-eyebrow { font-size: 0.7rem; letter-spacing: 0.14em; line-height: 1.4; }");
     expect(css).toContain(".pv-mobile .pv-scroll-statement p");
     expect(css).toContain(".pv-mobile .pv-trust-dd");
