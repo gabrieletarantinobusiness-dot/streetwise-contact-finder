@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type CSSProperties, type RefObject } from "react";
-import { MapPin, Phone, Star, Clock, MessageCircle, Navigation, Check, Quote, ChevronDown, ChevronLeft, ChevronRight, Award, Heart, Sparkles, Instagram, Facebook, CalendarDays, Bot, X, Send, Menu, Users, Wrench, Hammer, Cog, Ruler, Drill, Settings, UtensilsCrossed, Pizza, ChefHat, Wine, Coffee, Soup, Scissors, Flower2, Brush, Droplet, Stethoscope, HeartPulse, Pill, Activity, Syringe, ShieldPlus, type LucideIcon } from "lucide-react";
+import { MapPin, Phone, Star, Clock, MessageCircle, Navigation, Check, Quote, ChevronDown, ChevronLeft, ChevronRight, Award, Heart, Sparkles, Instagram, Facebook, CalendarDays, Bot, X, Send, Menu, Users, Wrench, Hammer, Cog, Ruler, Drill, Settings, UtensilsCrossed, Pizza, ChefHat, Wine, Coffee, Soup, Scissors, Flower2, Brush, Droplet, Stethoscope, HeartPulse, Pill, Activity, Syringe, ShieldPlus, Plus, Minus, ArrowLeft, ArrowRight, Trash2, type LucideIcon } from "lucide-react";
 import { motion, useScroll, useTransform, type MotionValue } from "framer-motion";
 import useEmblaCarousel from "embla-carousel-react";
 import { Button } from "@/components/ui/button";
@@ -35,6 +35,16 @@ const MOOD_VIDEOS: Record<PreviewTheme, string> = {
 const VIDEOS: Record<PreviewTheme, string> = { food: foodVideo.url, beauty: beautyVideo.url, health: healthVideo.url, craft: craftVideo.url };
 const PreviewScrollContainer = createContext<RefObject<HTMLElement | null> | undefined>(undefined);
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+const DAYS = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"];
+const SHORT_DAYS = ["Dom", "Lun", "Mar", "Mer", "Gio", "Ven", "Sab"];
+const SHORT_MONTHS = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
+const TIME_SLOTS: Record<PreviewTheme, string[]> = {
+  food: ["12:30", "13:30", "19:30", "20:30", "21:30"],
+  beauty: ["09:00", "10:30", "12:00", "15:00", "17:00", "18:30"],
+  health: ["09:00", "10:00", "11:30", "15:00", "16:30", "18:00"],
+  craft: ["08:30", "10:00", "12:00", "14:30", "16:30", "18:00"],
+};
+const QUICK_CHAT = ["Orari", "Dove siete", "Come prenoto", "Quanto costa"];
 function usePreviewScroll(options: NonNullable<Parameters<typeof useScroll>[0]> = {}) {
   const container = useContext(PreviewScrollContainer);
   return useScroll({ ...options, ...(container ? { container } : {}) });
@@ -186,41 +196,50 @@ function VideoHero({ video, poster, embedded = false, children }: { video: strin
   );
 }
 
-/** Swipeable 3D coverflow carousel (embla): side slides tilt back, the centred one comes forward. */
-function StudioCarousel({ slides }: { slides: { src: string; title: string }[] }) {
+/** Swipeable 3D coverflow carousel (embla): side slides tilt back, the centred one comes forward. Tap the centre photo to open the lightbox. */
+function StudioCarousel({ slides, onOpen }: { slides: { src: string; title: string }[]; onOpen: (index: number) => void }) {
   const [ref, api] = useEmblaCarousel({ loop: true, align: "center" });
   const [sel, setSel] = useState(0);
+  const [auto, setAuto] = useState(true);
+  const [hover, setHover] = useState(false);
   useEffect(() => {
     if (!api) return;
     const on = () => setSel(api.selectedScrollSnap());
     on(); api.on("select", on);
     return () => { api.off("select", on); };
   }, [api]);
+  useEffect(() => {
+    if (!api || !auto || hover) return;
+    const id = window.setInterval(() => { if (!document.hidden) api.scrollNext(); }, 4200);
+    return () => window.clearInterval(id);
+  }, [api, auto, hover]);
   return (
-    <div className="pv-carousel-stage relative mx-auto mt-10 max-w-5xl pv-md:mt-14" style={{ perspective: "1200px" }}>
-      <div ref={ref} className="overflow-hidden">
+    <div className="pv-carousel-stage relative mx-auto mt-10 max-w-5xl pv-md:mt-14" style={{ perspective: "1200px" }} onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}>
+      <div ref={ref} className="overflow-hidden" onPointerDown={() => setAuto(false)}>
         <div className="flex touch-pan-y">
           {slides.map((s, i) => {
             const d = ((i - sel + slides.length + slides.length / 2) % slides.length) - slides.length / 2;
             return (
               <div key={i} className="min-w-0 shrink-0 grow-0 basis-[84%] px-2 pv-md:basis-[58%]">
-                <div className="pv-carousel-slide relative overflow-hidden rounded-[1.75rem] border border-white/15 shadow-card transition-[transform,opacity] duration-500 ease-out" style={{ transform: d === 0 ? "none" : `rotateY(${d < 0 ? 14 : -14}deg) scale(.88)`, opacity: d === 0 ? 1 : 0.55 }}>
+                <button type="button" aria-label={d === 0 ? `Ingrandisci foto ${i + 1}` : `Vai alla foto ${i + 1}`} onClick={() => { if (d === 0) onOpen(i); else api?.scrollTo(i); }}
+                  className="pv-carousel-slide relative block w-full overflow-hidden rounded-[1.75rem] border border-white/15 text-left shadow-card transition-[transform,opacity] duration-500 ease-out"
+                  style={{ transform: d === 0 ? "none" : `rotateY(${d < 0 ? 14 : -14}deg) scale(.88)`, opacity: d === 0 ? 1 : 0.55 }}>
                   <img src={s.src} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-[4/3] w-full object-cover pv-md:aspect-[16/11]" />
                   <div className="absolute inset-0 bg-gradient-to-t from-preview-shade/90 via-preview-shade/25 to-transparent" />
                   <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-5 text-preview-hero pv-md:p-7">
                     <p className="font-display text-lg font-semibold tracking-tight pv-md:text-2xl">{s.title}</p>
                     <span className="hidden rounded-full border border-white/25 bg-white/10 px-3 py-1 text-[0.65rem] font-semibold uppercase tracking-[0.16em] backdrop-blur-md pv-sm:inline-flex">{String(i + 1).padStart(2, "0")}</span>
                   </div>
-                </div>
+                </button>
               </div>
             );
           })}
         </div>
       </div>
       <div className="mt-6 flex items-center justify-center gap-4">
-        <button aria-label="Precedente" onClick={() => api?.scrollPrev()} className="grid h-11 w-11 place-items-center rounded-full border border-foreground/10 bg-card text-card-foreground shadow-card transition hover:border-primary hover:text-primary"><ChevronLeft className="h-5 w-5" /></button>
-        <div className="flex items-center gap-1">{slides.map((_, i) => <button key={i} aria-label={`Vai alla foto ${i + 1}`} onClick={() => api?.scrollTo(i)} className="grid h-8 w-8 place-items-center"><span className={`block h-1.5 rounded-full bg-primary transition-all duration-300 ${i === sel ? "w-8" : "w-2.5 opacity-30"}`} /></button>)}</div>
-        <button aria-label="Successiva" onClick={() => api?.scrollNext()} className="grid h-11 w-11 place-items-center rounded-full border border-foreground/10 bg-card text-card-foreground shadow-card transition hover:border-primary hover:text-primary"><ChevronRight className="h-5 w-5" /></button>
+        <button type="button" aria-label="Precedente" onClick={() => { setAuto(false); api?.scrollPrev(); }} className="grid h-11 w-11 place-items-center rounded-full border border-foreground/10 bg-card text-card-foreground shadow-card transition hover:border-primary hover:text-primary"><ChevronLeft className="h-5 w-5" /></button>
+        <div className="flex items-center gap-1">{slides.map((_, i) => <button type="button" key={i} aria-label={`Vai alla foto ${i + 1}`} onClick={() => { setAuto(false); api?.scrollTo(i); }} className="grid h-8 w-8 place-items-center"><span className={`block h-1.5 rounded-full bg-primary transition-all duration-300 ${i === sel ? "w-8" : "w-2.5 opacity-30"}`} /></button>)}</div>
+        <button type="button" aria-label="Successiva" onClick={() => { setAuto(false); api?.scrollNext(); }} className="grid h-11 w-11 place-items-center rounded-full border border-foreground/10 bg-card text-card-foreground shadow-card transition hover:border-primary hover:text-primary"><ChevronRight className="h-5 w-5" /></button>
       </div>
     </div>
   );
@@ -413,8 +432,6 @@ function SectionHead({ eyebrow, title, text, center = false, className = "" }: {
   );
 }
 
-const DAYS = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"];
-
 
 /** Statement whose words light up one by one as it scrolls through the viewport (motion values only, no React state). */
 function ScrollWord({ w, i, n, p }: { w: string; i: number; n: number; p: ReturnType<typeof useScroll>["scrollYProgress"] }) {
@@ -514,34 +531,22 @@ function ServiceCard({ it, n, small }: { it: ServiceItem; n?: number; small?: bo
   );
 }
 
-/** Masonry photo wall with a full-screen lightbox. */
-function Mosaic({ photos, name }: { photos: string[]; name: string }) {
-  const [open, setOpen] = useState<number | null>(null);
+/** Masonry photo wall: tapping a tile opens the shared lightbox. */
+function Mosaic({ photos, onOpen }: { photos: string[]; onOpen: (index: number) => void }) {
   const tiles = Array.from({ length: 6 }, (_, i) => photos[i % photos.length]!);
   const spans = ["pv-md:col-span-2 pv-md:row-span-2", "", "", "pv-md:row-span-2", "", "pv-md:col-span-2"];
   return (
-    <>
-      <div className="grid auto-rows-[9rem] grid-cols-2 gap-3 pv-md:auto-rows-[12rem] pv-md:gap-4 pv-md:grid-cols-4">
-        {tiles.map((src, i) => (
-          <Reveal key={i} from="zoom" delay={i * 80} className={spans[i] ?? ""}>
-            <button onClick={() => setOpen(i)} aria-label={`Apri foto ${i + 1}`} className="group relative h-full w-full overflow-hidden rounded-[1.15rem] border border-foreground/5 shadow-card">
-              <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover transition duration-700 group-hover:scale-110" />
-              <span className="absolute inset-0 bg-gradient-to-t from-preview-shade/40 via-transparent to-transparent opacity-70 transition group-hover:opacity-100" />
-            </button>
-          </Reveal>
-        ))}
-      </div>
-      {open !== null && (
-        <div role="dialog" aria-label={`Foto di ${name}`} onClick={() => setOpen(null)} className="pv-page-in fixed inset-0 z-[70] grid place-items-center bg-preview-shade/90 p-4 backdrop-blur-md">
-          <img src={tiles[open]} alt="" referrerPolicy="no-referrer" className="max-h-[85vh] max-w-full rounded-2xl object-contain shadow-glow" />
-          <div className="absolute inset-x-0 bottom-6 flex justify-center gap-3" onClick={(e) => e.stopPropagation()}>
-            <Button size="icon" variant="secondary" aria-label="Foto precedente" onClick={() => setOpen((open + tiles.length - 1) % tiles.length)}><ChevronLeft /></Button>
-            <Button size="icon" variant="secondary" aria-label="Chiudi foto" onClick={() => setOpen(null)}><X /></Button>
-            <Button size="icon" variant="secondary" aria-label="Foto successiva" onClick={() => setOpen((open + 1) % tiles.length)}><ChevronRight /></Button>
-          </div>
-        </div>
-      )}
-    </>
+    <div className="grid auto-rows-[9rem] grid-cols-2 gap-3 pv-md:auto-rows-[12rem] pv-md:gap-4 pv-md:grid-cols-4">
+      {tiles.map((src, i) => (
+        <Reveal key={i} from="zoom" delay={i * 80} className={spans[i] ?? ""}>
+          <button onClick={() => onOpen(i % photos.length)} aria-label={`Apri foto ${i + 1}`} className="group relative h-full w-full overflow-hidden rounded-[1.15rem] border border-foreground/5 shadow-card">
+            <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover transition duration-700 group-hover:scale-110" />
+            <span className="absolute inset-0 bg-gradient-to-t from-preview-shade/40 via-transparent to-transparent opacity-70 transition group-hover:opacity-100" />
+            <span className="pv-tile-hint absolute right-2.5 top-2.5 grid h-8 w-8 place-items-center rounded-full border border-white/25 bg-preview-shade/45 text-preview-hero opacity-0 transition group-hover:opacity-100"><Plus className="h-4 w-4" /></span>
+          </button>
+        </Reveal>
+      ))}
+    </div>
   );
 }
 
@@ -551,6 +556,227 @@ const SERVICE_TEXT: Record<PreviewTheme, string[]> = {
   health: ["Ascolto, valutazione e un percorso spiegato con chiarezza.", "Strumenti aggiornati e protocolli seri.", "Appuntamenti puntuali e attese ridotte.", "Ti seguiamo anche dopo, passo dopo passo."],
   craft: ["Diagnosi accurata e preventivo chiaro prima di iniziare.", "Attrezzatura professionale e ricambi di qualità.", "Tempi certi: ti aggiorniamo a ogni passaggio.", "Lavoro pulito, garantito e controllato."],
 };
+
+type LightboxState = { photos: string[]; index: number; label: string };
+
+/** Full-screen photo lightbox: swipe, arrow keys, thumbnail strip and counter. */
+function Lightbox({ photos, index, label, onIndex, onClose }: { photos: string[]; index: number; label: string; onIndex: (index: number) => void; onClose: () => void }) {
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const count = photos.length;
+  const go = (dir: number) => onIndex((index + dir + count) % count);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      else if (e.key === "ArrowLeft") onIndex((index - 1 + count) % count);
+      else if (e.key === "ArrowRight") onIndex((index + 1) % count);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [index, count, onIndex, onClose]);
+  return (
+    <div role="dialog" aria-modal="true" aria-label={`Foto di ${label}`} className="pv-layer-fill pv-fade-in inset-0 z-[85] flex flex-col bg-preview-shade/95 text-preview-hero backdrop-blur-md">
+      <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-4 pv-sm:px-6">
+        <span className="rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold tabular-nums backdrop-blur-md">{index + 1} / {count}</span>
+        <button type="button" aria-label="Chiudi foto" onClick={onClose} autoFocus className="grid h-11 w-11 place-items-center rounded-full border border-white/20 bg-white/10 backdrop-blur-md transition hover:bg-white/20"><X className="h-5 w-5" /></button>
+      </div>
+      <div className="relative flex min-h-0 flex-1 items-center justify-center px-3 pv-sm:px-20"
+        onPointerDown={(e) => { start.current = { x: e.clientX, y: e.clientY }; }}
+        onPointerUp={(e) => { const s = start.current; start.current = null; if (!s) return; const dx = e.clientX - s.x, dy = e.clientY - s.y; if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1); }}>
+        {count > 1 && <button type="button" aria-label="Foto precedente" onClick={() => go(-1)} className="absolute left-2 z-10 grid h-11 w-11 place-items-center rounded-full border border-white/20 bg-preview-shade/65 backdrop-blur-md transition hover:bg-white/15 pv-sm:left-5"><ChevronLeft className="h-5 w-5" /></button>}
+        <img key={index} src={photos[index]} alt="" draggable={false} referrerPolicy="no-referrer" className="pv-lightbox-img max-h-full max-w-full select-none rounded-2xl object-contain shadow-glow" />
+        {count > 1 && <button type="button" aria-label="Foto successiva" onClick={() => go(1)} className="absolute right-2 z-10 grid h-11 w-11 place-items-center rounded-full border border-white/20 bg-preview-shade/65 backdrop-blur-md transition hover:bg-white/15 pv-sm:right-5"><ChevronRight className="h-5 w-5" /></button>}
+      </div>
+      {count > 1 && (
+        <div className="flex items-center justify-center gap-2 overflow-x-auto px-4 pb-5 pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {photos.map((p, i) => (
+            <button key={i} type="button" aria-label={`Vai alla foto ${i + 1}`} onClick={() => onIndex(i)} className={`h-11 w-11 shrink-0 overflow-hidden rounded-[0.7rem] border-2 transition ${i === index ? "scale-105 border-white" : "border-white/15 opacity-55 hover:opacity-90"}`}>
+              <img src={p} alt="" className="h-full w-full object-cover" />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Interactive booking sheet: pick services, day, time and party size, then send the recap on WhatsApp. */
+function BookingWizard({ name, theme, menu, services, wa, tel, initialItems = [], initialDay = 0, closedDays = [], onClose }: {
+  name: string; theme: PreviewTheme; menu: Record<string, Item[]>; services: string[]; wa?: string | undefined; tel?: string | undefined;
+  initialItems?: string[]; initialDay?: number; closedDays?: number[]; onClose: () => void;
+}) {
+  const isFood = theme === "food";
+  const options: { name: string; price?: string; group?: string }[] = Object.entries(menu).flatMap(([group, items]) => items.map((it) => ({ name: it.name, price: it.price, group })));
+  const choices = options.length ? options : services.map((s) => ({ name: s, price: undefined, group: undefined }));
+  const startRef = useRef(new Date());
+  const days = Array.from({ length: 8 }, (_, i) => {
+    const dt = new Date(startRef.current.getFullYear(), startRef.current.getMonth(), startRef.current.getDate() + i);
+    const wd = dt.getDay();
+    return { offset: i, short: SHORT_DAYS[wd]!, num: dt.getDate(), month: SHORT_MONTHS[dt.getMonth()]!, closed: closedDays.includes(i % 7) };
+  });
+  const openFrom = (from: number) => {
+    const start = Math.max(0, Math.min(7, from));
+    for (let k = 0; k < days.length; k++) {
+      const d = days[(start + k) % days.length]!;
+      if (!d.closed) return d.offset;
+    }
+    return start;
+  };
+  const [step, setStep] = useState(0);
+  const [items, setItems] = useState<string[]>(initialItems);
+  const [dayIdx, setDayIdx] = useState(() => openFrom(initialDay));
+  const [time, setTime] = useState<string | null>(null);
+  const [people, setPeople] = useState(2);
+  const [who, setWho] = useState("");
+  const [note, setNote] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [canCopy, setCanCopy] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const day = days[dayIdx]!;
+  const whenText = `${day.short} ${day.num} ${day.month}${time ? ` alle ${time}` : ""}${isFood ? ` · ${people} ${people === 1 ? "persona" : "persone"}` : ""}`;
+  const message = [
+    `Ciao ${name}, sono ${who.trim() || "un cliente"}.`,
+    items.length ? `Vorrei prenotare: ${items.join(", ")}.` : "Vorrei fare una prenotazione.",
+    `Quando: ${day.short} ${day.num} ${day.month}${time ? ` alle ${time}` : " (orario da concordare)"}${isFood ? `, ${people} ${people === 1 ? "persona" : "persone"}` : ""}.`,
+    note.trim() ? `Nota: ${note.trim()}` : "",
+  ].filter(Boolean).join("\n");
+  const toggle = (n: string) => setItems((cur) => (cur.includes(n) ? cur.filter((x) => x !== n) : [...cur, n]));
+  const steps = ["Cosa", "Quando", "Riepilogo"];
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  useEffect(() => { panelRef.current?.focus({ preventScroll: true }); setCanCopy(!!navigator.clipboard); }, []);
+  const copy = () => {
+    if (!navigator.clipboard) return;
+    void navigator.clipboard.writeText(message).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1800); }).catch(() => undefined);
+  };
+  return (
+    <div role="dialog" aria-modal="true" aria-label={`Prenota da ${name}`} className="pv-layer-fill z-[80] flex items-end justify-center pv-sm:items-center pv-sm:p-4">
+      <div aria-hidden="true" onClick={onClose} className="pv-fade-in absolute inset-0 bg-preview-shade/65 backdrop-blur-sm" />
+      <div ref={panelRef} tabIndex={-1} className="pv-sheet-up relative flex max-h-[94%] w-full max-w-lg flex-col overflow-hidden rounded-t-[2rem] border border-foreground/10 bg-background text-foreground shadow-[var(--pv-elev-lg)] outline-hidden pv-sm:max-h-[90%] pv-sm:rounded-[2rem]">
+        <header className="relative shrink-0 overflow-hidden bg-preview-shade px-5 pb-5 pt-5 text-preview-hero pv-sm:px-7">
+          <span aria-hidden="true" className="mx-auto mb-4 block h-1.5 w-10 rounded-full bg-white/30 pv-sm:hidden" />
+          <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 h-56 w-56 rounded-full bg-accent/30 blur-3xl" />
+          <div aria-hidden="true" className="pointer-events-none absolute -left-10 bottom-0 h-32 w-32 rounded-full bg-primary/40 blur-3xl" />
+          <div className="relative flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="pv-hero-chip">Prenotazione</p>
+              <p className="mt-3 truncate font-display text-xl font-semibold tracking-tight pv-sm:text-2xl">{name}</p>
+            </div>
+            <button type="button" aria-label="Chiudi prenotazione" onClick={onClose} className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/20 bg-white/10 transition hover:bg-white/20"><X className="h-5 w-5" /></button>
+          </div>
+          <ol className="relative mt-5 grid grid-cols-3 gap-2">
+            {steps.map((label, i) => (
+              <li key={label}>
+                <button type="button" disabled={i > step} onClick={() => setStep(i)} aria-current={i === step ? "step" : undefined} className={`w-full text-left ${i > step ? "cursor-default" : ""}`}>
+                  <span className={`block h-1 rounded-full transition ${i <= step ? "bg-white" : "bg-white/20"}`} />
+                  <span className={`mt-1.5 block text-[0.65rem] font-semibold uppercase tracking-[0.14em] ${i === step ? "text-white" : "text-white/55"}`}>{label}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </header>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 pv-sm:px-7">
+          {step === 0 && (
+            <div>
+              <h3 className="font-semibold tracking-tight">Cosa vuoi prenotare?</h3>
+              <p className="mt-1 text-sm text-muted-foreground">Scegli una o più voci: puoi anche decidere dopo.</p>
+              <div className="mt-4 grid gap-2">
+                {choices.map((o) => {
+                  const on = items.includes(o.name);
+                  return (
+                    <button key={o.name} type="button" aria-pressed={on} onClick={() => toggle(o.name)} className={`pv-pick flex w-full items-center gap-3 rounded-2xl border px-3.5 py-3 text-left transition ${on ? "pv-pick-on" : ""}`}>
+                      <span className="pv-pick-mark grid h-8 w-8 shrink-0 place-items-center rounded-full border">{on ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold leading-snug">{o.name}</span>
+                        {o.group && <span className="mt-0.5 block text-xs text-muted-foreground">{o.group}</span>}
+                      </span>
+                      {o.price && <span className="pv-price shrink-0 text-sm font-semibold text-primary">{o.price}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+              {items.length > 0 && <p className="mt-3 text-xs font-semibold text-primary">{items.length} {items.length === 1 ? "voce selezionata" : "voci selezionate"}</p>}
+            </div>
+          )}
+          {step === 1 && (
+            <div>
+              <h3 className="font-semibold tracking-tight">Quando ti va?</h3>
+              <p className="mt-1 text-sm text-muted-foreground">Scegli giorno e orario: ti confermiamo subito.</p>
+              <div className="mt-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {days.map((d, i) => (
+                  <button key={d.offset} type="button" disabled={d.closed} onClick={() => setDayIdx(i)} aria-pressed={i === dayIdx} aria-label={`${i === 0 ? "Oggi" : d.short} ${d.num} ${d.month}${d.closed ? ", chiuso" : ""}`} className={`pv-day-chip flex w-[3.4rem] shrink-0 flex-col items-center gap-0.5 rounded-2xl border px-2 py-2.5 ${i === dayIdx ? "pv-day-chip-on" : ""} ${d.closed ? "pv-day-chip-off" : ""}`}>
+                    <span className="text-[0.62rem] font-semibold uppercase tracking-[0.12em]">{i === 0 ? "Oggi" : d.short}</span>
+                    <span className="font-display text-lg font-bold leading-none">{d.num}</span>
+                    <span className="text-[0.6rem] uppercase opacity-70">{d.closed ? "Chiuso" : d.month}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Orario</p>
+              <div className="mt-2 grid grid-cols-3 gap-2">
+                {TIME_SLOTS[theme].map((t) => (
+                  <button key={t} type="button" onClick={() => setTime(time === t ? null : t)} aria-pressed={time === t} className={`pv-slot rounded-xl border py-2.5 text-sm font-semibold tabular-nums transition ${time === t ? "pv-slot-on" : ""}`}>{t}</button>
+                ))}
+              </div>
+              {isFood && (
+                <div className="mt-5 flex items-center justify-between gap-3 rounded-2xl border border-foreground/10 bg-card p-3 pl-4">
+                  <span className="flex items-center gap-2 text-sm font-semibold"><Users className="h-4 w-4 text-primary" />Persone</span>
+                  <span className="flex items-center gap-2">
+                    <button type="button" aria-label="Una persona in meno" onClick={() => setPeople((p) => Math.max(1, p - 1))} className="grid h-10 w-10 place-items-center rounded-full border border-foreground/10 transition hover:border-primary hover:text-primary"><Minus className="h-4 w-4" /></button>
+                    <span className="w-7 text-center font-display text-lg font-bold tabular-nums" aria-live="polite">{people}</span>
+                    <button type="button" aria-label="Una persona in più" onClick={() => setPeople((p) => Math.min(12, p + 1))} className="grid h-10 w-10 place-items-center rounded-full border border-foreground/10 transition hover:border-primary hover:text-primary"><Plus className="h-4 w-4" /></button>
+                  </span>
+                </div>
+              )}
+              <p className="mt-4 text-xs text-muted-foreground">Non sai ancora l’orario? Puoi inviare la richiesta e concordarlo su WhatsApp.</p>
+            </div>
+          )}
+          {step === 2 && (
+            <div>
+              <h3 className="font-semibold tracking-tight">Ultimo passo</h3>
+              <p className="mt-1 text-sm text-muted-foreground">Controlla il riepilogo e invia la richiesta.</p>
+              <label className="mt-4 block">
+                <span className="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Il tuo nome</span>
+                <input value={who} onChange={(e) => setWho(e.target.value)} placeholder="Nome e cognome" autoComplete="name" className="mt-1.5 h-11 w-full rounded-xl border border-foreground/10 bg-background px-4 text-sm outline-hidden transition placeholder:text-muted-foreground/75 focus:border-primary focus:ring-2 focus:ring-primary/25" />
+              </label>
+              <label className="mt-3 block">
+                <span className="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Note (facoltativo)</span>
+                <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} placeholder={isFood ? "Allergie, seggiolone, tavolo esterno…" : "Preferenze o dettagli utili"} className="mt-1.5 min-h-16 w-full resize-none rounded-xl border border-foreground/10 bg-background px-4 py-2.5 text-sm outline-hidden transition placeholder:text-muted-foreground/75 focus:border-primary focus:ring-2 focus:ring-primary/25" />
+              </label>
+              <div className="pv-ticket mt-4 rounded-2xl border border-dashed border-foreground/20 bg-card p-4">
+                <div className="flex items-center justify-between gap-2"><p className="text-xs font-bold uppercase tracking-[0.18em] text-primary">Riepilogo</p><span className="rounded-full bg-primary/10 px-2.5 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.12em] text-primary">Bozza</span></div>
+                <dl className="mt-3 grid gap-2.5 text-sm">
+                  <div className="flex items-start justify-between gap-3"><dt className="shrink-0 text-muted-foreground">Servizi</dt><dd className="min-w-0 text-right font-semibold">{items.length ? items.join(", ") : "Da definire"}</dd></div>
+                  <div className="flex items-start justify-between gap-3"><dt className="shrink-0 text-muted-foreground">Quando</dt><dd className="min-w-0 text-right font-semibold">{whenText}</dd></div>
+                  <div className="flex items-start justify-between gap-3"><dt className="shrink-0 text-muted-foreground">Nome</dt><dd className="min-w-0 break-words text-right font-semibold">{who.trim() || "Da indicare"}</dd></div>
+                  {note.trim() && <div className="flex items-start justify-between gap-3"><dt className="shrink-0 text-muted-foreground">Note</dt><dd className="min-w-0 break-words text-right font-semibold">{note.trim()}</dd></div>}
+                </dl>
+                {canCopy && (
+                  <button type="button" onClick={copy} className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
+                    {copied ? <Check className="h-3.5 w-3.5" /> : <Send className="h-3.5 w-3.5" />}{copied ? "Testo copiato" : "Copia il testo del messaggio"}
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+        <footer className="flex shrink-0 items-center gap-2 border-t border-foreground/10 bg-background/95 px-5 py-4 pv-sm:px-7">
+          {step > 0 && <Button type="button" variant="outline" className="pv-cta h-11 shrink-0 px-4" onClick={() => setStep((s) => Math.max(0, s - 1))}><ArrowLeft />Indietro</Button>}
+          {step < 2 ? (
+            <Button type="button" className="pv-cta h-11 min-w-0 flex-1 shadow-glow" onClick={() => setStep((s) => Math.min(2, s + 1))}>Continua<ArrowRight /></Button>
+          ) : wa ? (
+            <Button asChild variant="whatsapp" className="pv-cta h-11 min-w-0 flex-1 px-4"><a href={`${wa}?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer"><MessageCircle />Invia su WhatsApp</a></Button>
+          ) : tel ? (
+            <Button asChild className="pv-cta h-11 min-w-0 flex-1 px-4 shadow-glow"><a href={`tel:${tel}`}><Phone />Chiama {tel}</a></Button>
+          ) : (
+            <p className="text-xs text-muted-foreground">Contatta l’attività per completare la prenotazione.</p>
+          )}
+        </footer>
+      </div>
+    </div>
+  );
+}
 
 function PrivatePreview() {
   const { d, pg } = Route.useSearch();
@@ -618,6 +844,13 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
   const [ask, setAsk] = useState("");
   const [now, setNow] = useState<Date | null>(null);
   const [req, setReq] = useState({ name: "", when: "", msg: "" });
+  const [picked, setPicked] = useState<string[]>([]);
+  const [wizard, setWizard] = useState<{ items: string[]; day: number } | null>(null);
+  const [lightbox, setLightbox] = useState<LightboxState | null>(null);
+  const [hoursSel, setHoursSel] = useState(0);
+  const [chatBusy, setChatBusy] = useState(false);
+  const [chatSeen, setChatSeen] = useState(false);
+  const chatScrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => { setNow(new Date()); const t = setInterval(() => setNow(new Date()), 60000); return () => clearInterval(t); }, []);
   useIsoLayoutEffect(() => {
     const el = rootRef.current;
@@ -630,12 +863,33 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
   }, []);
   useEffect(() => {
     const source = embedded ? scrollContainer.current : window;
-    const on = () => setScrolled((embedded ? scrollContainer.current?.scrollTop ?? 0 : window.scrollY) > 40);
+    const on = () => {
+      const top = embedded ? scrollContainer.current?.scrollTop ?? 0 : window.scrollY;
+      setScrolled(top > 40);
+      if (embedded && rootRef.current) rootRef.current.style.setProperty("--pv-scroll-y", `${top}px`);
+    };
     source?.addEventListener("scroll", on, { passive: true });
     on();
     setToday(DAYS[new Date().getDay()] ?? null);
     return () => source?.removeEventListener("scroll", on);
   }, [embedded]);
+  useEffect(() => {
+    if (!menuOpen && !bookOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setMenuOpen(false); setBookOpen(false); } };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen, bookOpen]);
+  const modalOpen = menuOpen || bookOpen || wizard !== null || lightbox !== null;
+  useEffect(() => {
+    if (!modalOpen) return;
+    const scroller = embedded ? scrollContainer.current : null;
+    const el: HTMLElement | null = scroller ?? (typeof document === "undefined" ? null : document.body);
+    if (!el) return;
+    const previous = el.style.overflow;
+    el.style.overflow = "hidden";
+    return () => { el.style.overflow = previous; };
+  }, [modalOpen, embedded]);
+  useEffect(() => { const el = chatScrollRef.current; if (el) el.scrollTop = el.scrollHeight; }, [chat, chatBusy, chatOpen]);
   const photos = data?.ph?.length ? data.ph : null;
 
   if (!data) return <p className="p-10 text-center text-muted-foreground">Anteprima non valida.</p>;
@@ -656,8 +910,14 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
   const proof = socialProof(data);
   const cal = calUrl(data.custom?.calLink ?? ENGINE.calLink);
   const bot = typebotUrl(data.custom?.typebotId ?? ENGINE.typebotId);
-  const book = () => { if (cal || !(wa || tel)) setBookOpen(true); else window.open(wa ?? `tel:${tel}`, wa ? "_blank" : "_self", "noopener"); };
-  const send = () => { const q = ask.trim(); if (!q) return; setChat((c) => [...c, { me: true, t: q }, { me: false, t: assistantReply(data, q) }]); setAsk(""); };
+  const send = (raw?: string) => {
+    const q = (raw ?? ask).trim();
+    if (!q || chatBusy) return;
+    setChat((c) => [...c, { me: true, t: q }]);
+    setAsk("");
+    setChatBusy(true);
+    window.setTimeout(() => { setChat((c) => [...c, { me: false, t: assistantReply(data, q) }]); setChatBusy(false); }, 700);
+  };
   const tabs = Object.keys(extra.menu);
   const loss = estimateLocalDemand(data.c, data.t);
   const town = (data.t.split(",")[0] ?? data.t).trim() || "zona";
@@ -672,10 +932,32 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
   const tel = data.p?.replace(/\s/g, "");
   const waPhone = data.custom?.whatsapp !== undefined ? data.custom.whatsapp.replace(/\s/g, "") : tel;
   const wa = waPhone ? `https://wa.me/${waPhone.replace(/^\+/, "").replace(/^(?!39)/, "39")}` : undefined;
+  const openWizard = (items: string[] = [], day = 0) => { setMenuOpen(false); setChatOpen(false); if (cal) { setBookOpen(true); return; } setWizard({ items, day }); };
+  const book = () => openWizard();
+  const togglePick = (item: string) => setPicked((cur) => (cur.includes(item) ? cur.filter((x) => x !== item) : [...cur, item]));
+  const openLightbox = (photosList: string[], index: number, label: string) => setLightbox({ photos: photosList, index, label });
   const directions = `https://www.openstreetmap.org/?mlat=${data.lat}&mlon=${data.lng}#map=16/${data.lat}/${data.lng}`;
   const mapSrc = `https://www.openstreetmap.org/export/embed.html?bbox=${data.lng-0.01},${data.lat-0.006},${data.lng+0.01},${data.lat+0.006}&layer=mapnik&marker=${data.lat},${data.lng}`;
   const todayLine = today ? data.h?.find((l) => l.toLowerCase().startsWith(today)) : undefined;
   const live = now ? openStatus(data.h, now) : null;
+  const week = now ? Array.from({ length: 7 }, (_, i) => {
+    const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+    const wd = dt.getDay();
+    const line = data.h?.find((l) => l.toLowerCase().startsWith(DAYS[wd]!)) ?? null;
+    const closed = !line || /chiuso/i.test(line);
+    return { offset: i, wd, num: dt.getDate(), month: SHORT_MONTHS[dt.getMonth()]!, short: SHORT_DAYS[wd]!, hours: line ? line.slice(line.indexOf(":") + 1).trim() || line : "Chiuso", closed };
+  }) : [];
+  const selectedDay = week[Math.min(hoursSel, Math.max(0, week.length - 1))];
+  const weekKnown = week.some((d) => !d.closed);
+  const hoursBookDay = (() => {
+    if (!week.length) return 0;
+    const start = selectedDay && !selectedDay.closed ? hoursSel : (hoursSel + 1) % week.length;
+    for (let k = 0; k < week.length; k++) {
+      const d = week[(start + k) % week.length]!;
+      if (!d.closed) return d.offset;
+    }
+    return 0;
+  })();
   const perks = strengths(data);
   const reqText = `Ciao ${data.n}, sono ${req.name || "…"}.${req.when ? ` Vorrei ${theme === "food" ? "prenotare per" : "un appuntamento il"} ${req.when}.` : ""} ${req.msg}`.trim();
   const jump = (hash?: string) => {
@@ -824,8 +1106,8 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
     carousel: (<>
       {gallery.length > 1 && (
         <section id="studio" className="pv-band scroll-mt-28 overflow-hidden py-16 text-foreground pv-md:py-28">
-          <Reveal className="px-5"><SectionHead center eyebrow={ttl("carousel", 0, sector.place)} title={ttl("carousel", 1, "Guarda dove ti aspettiamo")} text="Scorri le foto: trascina o usa le frecce." /></Reveal>
-          <StudioCarousel slides={slides} />
+          <Reveal className="px-5"><SectionHead center eyebrow={ttl("carousel", 0, sector.place)} title={ttl("carousel", 1, "Guarda dove ti aspettiamo")} text="Trascina o usa le frecce: tocca la foto centrale per ingrandirla." /></Reveal>
+          <StudioCarousel slides={slides} onOpen={(i) => openLightbox(gallery, i % gallery.length, data.n)} />
           {plan && data.ig && <p className="mt-8 text-center"><Button asChild variant="secondary" className="pv-cta"><a href={data.ig} target="_blank" rel="noreferrer"><Instagram />Altre foto su Instagram</a></Button></p>}
           {photos && <p className="mt-6 text-center text-xs text-muted-foreground">Foto salvate dell’attività</p>}
         </section>
@@ -970,25 +1252,38 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
             ))}
           </div>
         </div>
-        <div key={tab} className="mt-10 border-t border-foreground/10">
-          {(extra.menu[tabs[tab] ?? ""] ?? []).map((it, i) => (
-            design.id === "editorial" ? (
+        <p className="mt-4 flex items-center justify-center gap-1.5 text-center text-xs text-muted-foreground">
+          <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><Plus className="h-3 w-3" /></span>
+          Tocca per aggiungere alla richiesta di prenotazione
+        </p>
+        <div key={tab} className="mt-7 border-t border-foreground/10">
+          {(extra.menu[tabs[tab] ?? ""] ?? []).map((it, i) => {
+            const on = picked.includes(it.name);
+            return design.id === "editorial" ? (
               <article key={it.name} className="pv-editorial-row pv-flip grid grid-cols-[5.5rem_1fr_auto] items-center gap-4 border-b border-foreground/10 py-5 pv-sm:grid-cols-[8rem_1fr_auto] pv-sm:gap-6" style={{ animationDelay: `${i * 90}ms` }}>
                 <img src={gallery[i % gallery.length]} alt="" loading="lazy" referrerPolicy="no-referrer" className="pv-editorial-row-img aspect-square h-[5.5rem] w-[5.5rem] rounded-[calc(var(--radius)*2)] object-cover pv-sm:h-32 pv-sm:w-32" />
                 <div className="min-w-0"><p className="font-display text-lg font-semibold tracking-tight pv-sm:text-xl">{it.name}</p><p className="mt-1 text-sm leading-relaxed text-muted-foreground">{it.desc}</p></div>
-                <span className="pv-price font-display text-base font-semibold text-primary pv-sm:text-lg">{it.price}</span>
+                <div className="flex shrink-0 flex-col items-end gap-2">
+                  <span className="pv-price font-display text-base font-semibold text-primary pv-sm:text-lg">{it.price}</span>
+                  <button type="button" aria-pressed={on} aria-label={on ? `Rimuovi ${it.name} dalla prenotazione` : `Aggiungi ${it.name} alla prenotazione`} onClick={() => togglePick(it.name)} className={`pv-pick-btn ${on ? "pv-pick-btn-on" : ""}`}>{on ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}</button>
+                </div>
               </article>
             ) : (
               <article key={it.name} className="pv-flip border-b border-foreground/10 py-5" style={{ animationDelay: `${i * 90}ms` }}>
-                <div className="flex items-baseline gap-3">
-                  <p className="font-display text-lg font-semibold tracking-tight pv-md:text-xl">{it.name}</p>
-                  <span aria-hidden="true" className="pv-dots" />
-                  <span className="pv-price shrink-0 font-display text-base font-bold text-primary pv-md:text-lg">{it.price}</span>
+                <div className="flex items-start gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-baseline gap-3">
+                      <p className="font-display text-lg font-semibold tracking-tight pv-md:text-xl">{it.name}</p>
+                      <span aria-hidden="true" className="pv-dots" />
+                      <span className="pv-price shrink-0 font-display text-base font-bold text-primary pv-md:text-lg">{it.price}</span>
+                    </div>
+                    <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted-foreground">{it.desc}</p>
+                  </div>
+                  <button type="button" aria-pressed={on} aria-label={on ? `Rimuovi ${it.name} dalla prenotazione` : `Aggiungi ${it.name} alla prenotazione`} onClick={() => togglePick(it.name)} className={`pv-pick-btn mt-0.5 ${on ? "pv-pick-btn-on" : ""}`}>{on ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}</button>
                 </div>
-                <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-muted-foreground">{it.desc}</p>
               </article>
-            )
-          ))}
+            );
+          })}
         </div>
       </section>
     </>),
@@ -1020,27 +1315,66 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
     mosaic: (<>
       <section aria-label="Galleria" id={galleryId === "mosaic" ? "studio" : undefined} className="scroll-mt-28 mx-auto max-w-6xl px-5 py-16 pv-md:py-28">
         <Reveal className="mb-10"><SectionHead center eyebrow={ttl("mosaic", 0, "Galleria")} title={ttl("mosaic", 1, "Uno sguardo da vicino")} text="Tocca una foto per ingrandirla." /></Reveal>
-        <Mosaic photos={gallery} name={data.n} />
+        <Mosaic photos={gallery} onOpen={(i) => openLightbox(gallery, i, data.n)} />
       </section>
     </>),
     hours: (<>
       {data.h?.length ? (
-        <section className="mx-auto max-w-3xl px-5 py-16 pv-md:py-28">
+        <section id="orari" className="scroll-mt-28 mx-auto max-w-3xl px-5 py-16 pv-md:py-28">
           <Reveal><SectionHead center eyebrow="Orari" title="Quando trovarci" /></Reveal>
-          <div className="pv-card mt-10 overflow-hidden">
-            {data.h.map((line, i) => {
-              const isToday = !!today && line.toLowerCase().startsWith(today);
-              const [day, ...rest] = line.split(": ");
-              return (
-                <Reveal key={line} from={i % 2 ? "right" : "left"} delay={i * 60}>
-                  <div className={`flex items-center justify-between gap-4 px-5 py-4 pv-md:px-7 ${i < data.h!.length - 1 ? "border-b border-foreground/10" : ""} ${isToday ? "bg-primary/[0.06]" : ""}`}>
-                    <span className={`flex items-center gap-2 text-sm capitalize pv-md:text-base ${isToday ? "font-semibold text-primary" : ""}`}>{day}{isToday && <span className="rounded-full bg-primary px-2 py-0.5 text-[0.6rem] font-bold uppercase tracking-wider text-primary-foreground">Oggi</span>}</span>
-                    <span className="pv-price text-sm font-medium tabular-nums pv-md:text-base">{rest.join(": ")}</span>
+          {week.length > 0 && selectedDay && weekKnown ? (
+            <Reveal from="up" delay={80}>
+              <div className="pv-card mt-10 overflow-hidden">
+                <div className="flex items-center justify-between gap-3 border-b border-foreground/10 bg-primary/[0.035] px-4 py-3.5 pv-sm:px-6">
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <span className={`pv-live-dot ${live?.open ? "pv-live-open" : "pv-live-closed"}`} />
+                    <span className="min-w-0 text-sm font-semibold leading-snug" aria-live="polite">{live ? live.label : "Orari della settimana"}</span>
+                  </span>
+                  <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-foreground/10 bg-background px-2.5 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground pv-sm:inline-flex"><CalendarDays className="h-3 w-3" />Settimana</span>
+                </div>
+                <div className="grid grid-cols-7 gap-1.5 px-3 pb-1 pt-3.5 pv-sm:gap-2 pv-sm:px-6" role="tablist" aria-label="Giorni della settimana">
+                  {week.map((d, i) => (
+                    <button key={d.offset} type="button" role="tab" aria-selected={i === hoursSel} aria-label={`${i === 0 ? "Oggi" : d.short} ${d.num} ${d.month}: ${d.hours}`} onClick={() => setHoursSel(i)}
+                      className={`pv-day-chip flex flex-col items-center gap-1 rounded-2xl border px-1 pb-2.5 pt-2 ${i === hoursSel ? "pv-day-chip-on" : ""}`}>
+                      <span className="text-[0.6rem] font-semibold uppercase tracking-[0.1em]">{i === 0 ? "Oggi" : d.short}</span>
+                      <span className="font-display text-lg font-bold leading-none">{d.num}</span>
+                      <span className={`h-1.5 w-1.5 rounded-full ${d.closed ? "bg-muted-foreground/35" : i === hoursSel ? "bg-primary-foreground" : "bg-success"}`} />
+                    </button>
+                  ))}
+                </div>
+                <div className="px-4 pb-5 pt-4 pv-sm:px-6">
+                  <div className="flex flex-wrap items-end justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{selectedDay.short} {selectedDay.num} {selectedDay.month}</p>
+                      <p className={`mt-1 font-display text-xl font-semibold tracking-tight pv-sm:text-2xl ${selectedDay.closed ? "text-muted-foreground" : ""}`}>{selectedDay.hours}</p>
+                    </div>
+                    {selectedDay.offset === 0 && live && !selectedDay.closed && (
+                      <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${live.open ? "bg-success/15 text-success" : "bg-warning/20 text-foreground"}`}>{live.open ? "Aperto ora" : "Chiuso ora"}</span>
+                    )}
                   </div>
-                </Reveal>
-              );
-            })}
-          </div>
+                  <div className="mt-4 flex flex-col gap-2 pv-sm:flex-row">
+                    <Button className="pv-cta min-w-0 flex-1 shadow-glow" onClick={() => openWizard(picked, hoursBookDay)}><CalendarDays />{selectedDay.closed ? "Prenota un altro giorno" : "Prenota per questo giorno"}</Button>
+                    {tel ? <Button asChild variant="outline" className="pv-cta shrink-0"><a href={`tel:${tel}`}><Phone />Chiama</a></Button> : wa ? <Button asChild variant="secondary" className="pv-cta shrink-0"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle />WhatsApp</a></Button> : null}
+                  </div>
+                </div>
+              </div>
+            </Reveal>
+          ) : (
+            <div className="pv-card mt-10 overflow-hidden">
+              {data.h.map((line, i) => {
+                const isToday = !!today && line.toLowerCase().startsWith(today);
+                const [day, ...rest] = line.split(": ");
+                return (
+                  <Reveal key={line} from={i % 2 ? "right" : "left"} delay={i * 60}>
+                    <div className={`flex items-center justify-between gap-4 px-5 py-4 pv-md:px-7 ${i < data.h!.length - 1 ? "border-b border-foreground/10" : ""} ${isToday ? "bg-primary/[0.06]" : ""}`}>
+                      <span className={`flex items-center gap-2 text-sm capitalize pv-md:text-base ${isToday ? "font-semibold text-primary" : ""}`}>{day}{isToday && <span className="rounded-full bg-primary px-2 py-0.5 text-[0.6rem] font-bold uppercase tracking-wider text-primary-foreground">Oggi</span>}</span>
+                      <span className="pv-price text-sm font-medium tabular-nums pv-md:text-base">{rest.join(": ")}</span>
+                    </div>
+                  </Reveal>
+                );
+              })}
+            </div>
+          )}
         </section>
       ) : null}
     </>),
@@ -1235,14 +1569,23 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
               <section key={t} id={`m-${t}`} className="mb-16 scroll-mt-28">
                 <Reveal from="left"><h2 className="flex items-center gap-4 font-display text-2xl font-bold tracking-tight pv-md:text-4xl">{t}<span className="h-px flex-1 bg-gradient-to-r from-primary to-transparent" /></h2></Reveal>
                 <div className="mt-6 grid gap-4 pv-md:grid-cols-2">
-                  {(extra.menu[t] ?? []).map((it, i) => (
-                    <Reveal key={it.name} from="zoom" delay={i * 110} className="h-full">
-                      <Tilt max={10} className="h-full"><div className="pv-card pv-lift group flex h-full gap-4 p-3.5">
-                        <div className="h-24 w-24 shrink-0 overflow-hidden rounded-[1.1rem]"><img src={gallery[(ti + i) % gallery.length]} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover transition duration-700 group-hover:scale-110" /></div>
-                        <div className="flex min-w-0 flex-1 flex-col py-0.5"><div className="flex items-start justify-between gap-2"><p className="min-w-0 font-display font-semibold leading-snug">{it.name}</p><span className="pv-price shrink-0 rounded-full bg-primary/10 px-2.5 py-1 font-display text-xs font-bold text-primary">{it.price}</span></div><p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{it.desc}</p></div>
-                      </div></Tilt>
-                    </Reveal>
-                  ))}
+                  {(extra.menu[t] ?? []).map((it, i) => {
+                    const on = picked.includes(it.name);
+                    return (
+                      <Reveal key={it.name} from="zoom" delay={i * 110} className="h-full">
+                        <Tilt max={10} className="h-full"><div className="pv-card pv-lift group flex h-full gap-4 p-3.5">
+                          <div className="h-24 w-24 shrink-0 overflow-hidden rounded-[1.1rem]"><img src={gallery[(ti + i) % gallery.length]} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover transition duration-700 group-hover:scale-110" /></div>
+                          <div className="flex min-w-0 flex-1 flex-col py-0.5">
+                            <div className="flex items-start justify-between gap-2"><p className="min-w-0 font-display font-semibold leading-snug">{it.name}</p><span className="pv-price shrink-0 rounded-full bg-primary/10 px-2.5 py-1 font-display text-xs font-bold text-primary">{it.price}</span></div>
+                            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{it.desc}</p>
+                            <div className="mt-auto pt-3">
+                              <button type="button" aria-pressed={on} aria-label={on ? `Rimuovi ${it.name} dalla prenotazione` : `Aggiungi ${it.name} alla prenotazione`} onClick={() => togglePick(it.name)} className={`pv-add-pill ${on ? "pv-add-pill-on" : ""}`}>{on ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}{on ? "Aggiunto" : "Aggiungi"}</button>
+                            </div>
+                          </div>
+                        </div></Tilt>
+                      </Reveal>
+                    );
+                  })}
                 </div>
               </section>
             ))}
@@ -1286,7 +1629,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
           <button onClick={() => { const el = document.getElementById("menu"); if (el) el.scrollIntoView(); else go("menu"); }} className="pv-quick-action inline-flex shrink-0 items-center gap-2 rounded-full border border-foreground/10 bg-background/70 px-4 py-2 font-semibold tracking-tight shadow-sm transition hover:border-primary hover:bg-primary hover:text-primary-foreground">{extra.menuTitle}</button>
           {tel && <a href={`tel:${tel}`} className="pv-quick-action flex shrink-0 items-center gap-2 rounded-full border border-foreground/10 bg-background/70 px-4 py-2 font-semibold tracking-tight shadow-sm transition hover:border-primary hover:bg-primary hover:text-primary-foreground"><Phone className="h-4 w-4" />Chiama</a>}
           <a href={directions} target="_blank" rel="noreferrer" className="pv-quick-action flex shrink-0 items-center gap-2 rounded-full border border-foreground/10 bg-background/70 px-4 py-2 font-semibold tracking-tight shadow-sm transition hover:border-primary hover:bg-primary hover:text-primary-foreground"><Navigation className="h-4 w-4" />Indicazioni</a>
-          <button onClick={() => document.getElementById("contatti")?.scrollIntoView()} className="pv-quick-action flex shrink-0 items-center gap-2 rounded-full border border-foreground/10 bg-background/70 px-4 py-2 font-semibold tracking-tight shadow-sm transition hover:border-primary hover:bg-primary hover:text-primary-foreground"><Clock className="h-4 w-4" />Orari e contatti</button>
+          <button onClick={() => (document.getElementById("orari") ?? document.getElementById("contatti"))?.scrollIntoView({ behavior: "smooth" })} className="pv-quick-action flex shrink-0 items-center gap-2 rounded-full border border-foreground/10 bg-background/70 px-4 py-2 font-semibold tracking-tight shadow-sm transition hover:border-primary hover:bg-primary hover:text-primary-foreground"><Clock className="h-4 w-4" />Orari e contatti</button>
         </div>
       </nav>
 
@@ -1364,9 +1707,9 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
 
       {/* PRENOTAZIONE (Cal.com) */}
       {bookOpen && (
-        <div role="dialog" aria-label="Prenota" className="fixed inset-0 z-[60] grid place-items-center bg-foreground/50 p-4 backdrop-blur-sm" onClick={() => setBookOpen(false)}>
-          <div className="pv-glass relative w-full max-w-3xl overflow-hidden rounded-3xl" onClick={(e) => e.stopPropagation()}>
-            <button aria-label="Chiudi" onClick={() => setBookOpen(false)} className="absolute right-3 top-3 z-10 rounded-full bg-background/80 p-2"><X className="h-4 w-4" /></button>
+        <div role="dialog" aria-modal="true" aria-label="Prenota" className="pv-fade-in fixed inset-0 z-[60] grid place-items-center bg-preview-shade/60 p-4 backdrop-blur-sm" onClick={() => setBookOpen(false)}>
+          <div className="pv-sheet-up pv-glass relative w-full max-w-3xl overflow-hidden rounded-3xl" onClick={(e) => e.stopPropagation()}>
+            <button type="button" aria-label="Chiudi" onClick={() => setBookOpen(false)} className="absolute right-3 top-3 z-10 grid h-10 w-10 place-items-center rounded-full bg-background/85 shadow-sm"><X className="h-4 w-4" /></button>
             {cal ? <iframe title="Prenotazione" src={cal} className="h-[75vh] w-full border-0 bg-background" /> : (
               <div className="p-8 text-center">
                 <CalendarDays className="mx-auto h-10 w-10 text-primary" />
@@ -1383,26 +1726,84 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       )}
 
       {/* CHAT IA (Typebot) */}
-      <div className="pv-chat-launcher fixed bottom-[5.5rem] right-3 z-40 flex flex-col items-end gap-3 pv-md:bottom-6 pv-md:right-6">
+      <div className={`pv-chat-launcher fixed bottom-[5.5rem] right-3 z-40 flex flex-col items-end gap-3 pv-md:bottom-6 pv-md:right-6 ${picked.length > 0 ? "pv-chat-raised" : ""}`}>
         {chatOpen && (
           <div role="dialog" aria-label="Assistente" className="pv-glass pv-chat-panel flex h-[28rem] w-[min(22rem,calc(100cqw_-_1.5rem))] flex-col overflow-hidden rounded-3xl">
-            <div className="flex items-center justify-between bg-primary px-4 py-3 text-primary-foreground"><span className="flex items-center gap-2 text-sm font-semibold"><Bot className="h-4 w-4" />Assistente di {data.n}</span><button aria-label="Chiudi chat" onClick={() => setChatOpen(false)}><X className="h-4 w-4" /></button></div>
+            <div className="flex items-center justify-between gap-2 bg-primary px-3.5 py-3 text-primary-foreground">
+              <span className="flex min-w-0 items-center gap-2.5">
+                <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/15"><Bot className="h-4 w-4" /><span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-primary bg-success" /></span>
+                <span className="min-w-0"><span className="block truncate text-sm font-semibold leading-tight">Assistente di {data.n}</span><span className="block text-[0.62rem] font-semibold uppercase tracking-[0.12em] opacity-80">Risponde subito</span></span>
+              </span>
+              <button type="button" aria-label="Chiudi chat" onClick={() => setChatOpen(false)} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/10 transition hover:bg-white/20"><X className="h-4 w-4" /></button>
+            </div>
             {bot ? <iframe title="Chat" src={bot} className="flex-1 border-0 bg-background" /> : (<>
-              <div className="flex-1 space-y-2 overflow-y-auto p-3 text-sm">
-                <p className="w-fit max-w-[85%] rounded-2xl bg-muted px-3 py-2">Ciao! Chiedimi orari, indirizzo o come prenotare.</p>
-                {chat.map((m, i) => <p key={i} className={`w-fit max-w-[85%] whitespace-pre-line rounded-2xl px-3 py-2 ${m.me ? "ml-auto bg-primary text-primary-foreground" : "bg-muted"}`}>{m.t}</p>)}
+              <div ref={chatScrollRef} className="flex-1 space-y-2.5 overflow-y-auto overscroll-contain bg-background/50 p-3 text-sm">
+                <div className="flex items-end gap-2">
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><Bot className="h-3.5 w-3.5" /></span>
+                  <p className="max-w-[82%] rounded-2xl rounded-bl-md border border-foreground/5 bg-card px-3.5 py-2.5 leading-relaxed shadow-sm">Ciao! Chiedimi orari, indirizzo o come prenotare.</p>
+                </div>
+                {chat.map((m, i) => m.me ? (
+                  <p key={i} className="ml-auto w-fit max-w-[82%] whitespace-pre-line rounded-2xl rounded-br-md bg-primary px-3.5 py-2.5 leading-relaxed text-primary-foreground shadow-sm">{m.t}</p>
+                ) : (
+                  <div key={i} className="flex items-end gap-2">
+                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><Bot className="h-3.5 w-3.5" /></span>
+                    <p className="max-w-[82%] whitespace-pre-line rounded-2xl rounded-bl-md border border-foreground/5 bg-card px-3.5 py-2.5 leading-relaxed shadow-sm">{m.t}</p>
+                  </div>
+                ))}
+                {chatBusy && (
+                  <div className="flex items-end gap-2" aria-label="L’assistente sta scrivendo">
+                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><Bot className="h-3.5 w-3.5" /></span>
+                    <span className="inline-flex items-center gap-1.5 rounded-2xl rounded-bl-md border border-foreground/5 bg-card px-4 py-3.5 shadow-sm"><span className="pv-typing-dot" /><span className="pv-typing-dot" /><span className="pv-typing-dot" /></span>
+                  </div>
+                )}
               </div>
-              <form className="flex gap-2 border-t p-2" onSubmit={(e) => { e.preventDefault(); send(); }}>
-                <input aria-label="Messaggio" value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="Scrivi una domanda…" className="min-w-0 flex-1 rounded-full border bg-background px-3 text-sm" />
-                <Button type="submit" size="icon" aria-label="Invia"><Send /></Button>
+              <div className="flex gap-1.5 overflow-x-auto border-t border-foreground/10 bg-background/80 px-2.5 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <button type="button" onClick={() => openWizard(picked)} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-primary px-3.5 text-xs font-semibold text-primary-foreground shadow-sm transition hover:opacity-90"><CalendarDays className="h-3.5 w-3.5" />Prenota</button>
+                {QUICK_CHAT.map((q) => <button key={q} type="button" disabled={chatBusy} onClick={() => send(q)} className="inline-flex h-9 shrink-0 items-center rounded-full border border-foreground/10 bg-card px-3.5 text-xs font-medium transition hover:border-primary hover:text-primary disabled:opacity-50">{q}</button>)}
+              </div>
+              <form className="flex items-center gap-2 border-t border-foreground/10 bg-background p-2" onSubmit={(e) => { e.preventDefault(); send(); }}>
+                <input aria-label="Messaggio" value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="Scrivi una domanda…" className="h-11 min-w-0 flex-1 rounded-full border border-foreground/10 bg-background px-4 text-sm outline-hidden transition placeholder:text-muted-foreground/75 focus:border-primary focus:ring-2 focus:ring-primary/25" />
+                <Button type="submit" size="icon" aria-label="Invia" disabled={chatBusy || !ask.trim()} className="h-11 w-11 shrink-0 rounded-full"><Send /></Button>
               </form>
             </>)}
           </div>
         )}
-        <button aria-label="Apri chat" onClick={() => setChatOpen((o) => !o)} className="pv-pulse grid h-12 w-12 place-items-center pv-md:h-14 pv-md:w-14 rounded-full bg-primary text-primary-foreground shadow-glow transition hover:scale-110">
+        {!chatOpen && !chatSeen && picked.length === 0 && (
+          <button type="button" onClick={() => { setChatSeen(true); setChatOpen(true); }} className="pv-greet absolute right-full top-1/2 mr-2.5 inline-flex -translate-y-1/2 items-center whitespace-nowrap rounded-full border border-foreground/10 bg-background/95 px-3.5 py-2.5 text-xs font-semibold text-foreground shadow-card backdrop-blur-md transition hover:border-primary hover:text-primary">Serve aiuto? Scrivici</button>
+        )}
+        <button type="button" aria-label="Apri chat" aria-expanded={chatOpen} onClick={() => { setChatOpen((o) => !o); setChatSeen(true); }} className="pv-pulse relative grid h-12 w-12 place-items-center rounded-full bg-primary text-primary-foreground shadow-glow transition hover:scale-110 pv-md:h-14 pv-md:w-14">
           {chatOpen ? <X className="h-6 w-6" /> : <Bot className="h-6 w-6" />}
+          {!chatOpen && !chatSeen && <span aria-hidden="true" className="absolute -right-0.5 -top-0.5 h-3.5 w-3.5 rounded-full border-2 border-background bg-accent" />}
         </button>
       </div>
+
+      {/* SELEZIONE MENU */}
+      {picked.length > 0 && (
+        <div className="pv-tray-wrap fixed inset-x-0 bottom-6 z-30 flex justify-center px-3">
+          <div className="pv-tray pv-tray-in flex w-full max-w-md items-center gap-2.5 rounded-2xl border border-foreground/10 bg-background/95 py-2 pl-2.5 pr-2 shadow-[var(--pv-elev-lg)] backdrop-blur-xl">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary font-display text-sm font-bold text-primary-foreground shadow-glow" aria-hidden="true">{picked.length}</span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold leading-tight">{picked.length === 1 ? picked[0] : `${picked.length} voci selezionate`}</p>
+              <p className="truncate text-xs text-muted-foreground">{picked.length === 1 ? "Pronta per la richiesta" : picked.join(" · ")}</p>
+            </div>
+            <button type="button" aria-label="Svuota selezione" onClick={() => setPicked([])} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"><Trash2 className="h-4 w-4" /></button>
+            <Button size="sm" className="pv-cta shrink-0 px-4 shadow-glow" onClick={() => openWizard(picked)}>Prenota<ArrowRight /></Button>
+          </div>
+        </div>
+      )}
+
+      {/* PRENOTAZIONE INTERATTIVA */}
+      {wizard && (
+        <BookingWizard key="wizard" name={data.n} theme={theme} menu={extra.menu} services={copy.services} wa={wa} tel={tel}
+          initialItems={wizard.items} initialDay={wizard.day} closedDays={weekKnown ? week.filter((d) => d.closed).map((d) => d.offset) : []}
+          onClose={() => setWizard(null)} />
+      )}
+
+      {/* LIGHTBOX FOTO */}
+      {lightbox && (
+        <Lightbox photos={lightbox.photos} index={Math.max(0, Math.min(lightbox.index, lightbox.photos.length - 1))} label={lightbox.label}
+          onIndex={(index) => setLightbox((cur) => (cur ? { ...cur, index } : cur))} onClose={() => setLightbox(null)} />
+      )}
 
       {/* STICKY MOBILE */}
       <div className={`pv-sticky-actions fixed inset-x-0 bottom-0 z-20 grid grid-cols-2 gap-2 border-t bg-background/95 p-3 backdrop-blur pv-md:hidden ${design.id === "editorial" ? "pv-editorial-actions" : ""}`}>
