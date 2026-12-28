@@ -385,7 +385,7 @@ function Stars({ r }: { r: number }) {
 }
 
 function Eyebrow({ children }: { children: ReactNode }) {
-  return <p className="text-sm font-semibold uppercase tracking-[0.2em] text-primary">{children}</p>;
+  return <p className="pv-eyebrow text-sm font-semibold uppercase tracking-[0.2em] text-primary">{children}</p>;
 }
 
 const DAYS = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"];
@@ -400,7 +400,7 @@ function ScrollStatement({ text }: { text: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = usePreviewScroll({ target: ref, offset: ["start 0.85", "end 0.4"] });
   const words = text.split(" ");
-  return <div ref={ref}><p className="font-display text-3xl font-bold leading-tight tracking-tight pv-md:text-6xl">{words.map((w, i) => <ScrollWord key={i} w={w} i={i} n={words.length} p={scrollYProgress} />)}</p></div>;
+  return <div ref={ref} className="pv-scroll-statement"><p className="font-display text-3xl font-bold leading-tight tracking-tight pv-md:text-6xl">{words.map((w, i) => <ScrollWord key={i} w={w} i={i} n={words.length} p={scrollYProgress} />)}</p></div>;
 }
 
 type ServiceItem = { title: string; text: string; src: string };
@@ -540,6 +540,17 @@ function PrivatePreview() {
   return <PreviewPage encoded={d} pg={pg} />;
 }
 
+/** Keeps long third-party descriptions from turning into a wall of text on a phone. */
+function shortSummary(text: string | undefined, max = 140): string | undefined {
+  const clean = text?.replace(/\s+/g, " ").trim();
+  if (!clean) return undefined;
+  if (clean.length <= max) return clean;
+  const head = clean.slice(0, max);
+  const sentence = Math.max(head.lastIndexOf(". "), head.lastIndexOf("! "), head.lastIndexOf("? "));
+  if (sentence >= max * 0.55) return head.slice(0, sentence + 1);
+  return `${head.replace(/\s+\S*$/, "").replace(/[,;:\s]+$/, "")}…`;
+}
+
 export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { encoded: string; pg?: "storia" | "menu" | undefined; publicId?: string | undefined; embedded?: boolean | undefined }) {
   const navigate = useNavigate();
   const scrollContainer = useRef<HTMLElement | null>(null);
@@ -631,7 +642,8 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
     health: `Professionalità e cura per te, a ${town}.`,
     craft: `Interventi rapidi a ${town}, lavoro garantito.`,
   };
-  const heroText = ai?.headline ? <><span className="block font-display text-2xl font-semibold tracking-tight pv-md:text-3xl">{ai.headline}</span><span className="mt-2 block">{ai.subheadline ?? data.s ?? ai.tagline}</span></> : data.s ?? (ai ? ai.tagline : localTaglines[theme]);
+  const summary = shortSummary(data.s);
+  const heroText = ai?.headline ? <><span className="block text-balance font-display text-2xl font-semibold tracking-tight pv-md:text-3xl">{ai.headline}</span><span className="mt-2 block">{ai.subheadline ?? summary ?? ai.tagline}</span></> : summary ?? (ai ? ai.tagline : localTaglines[theme]);
   const tel = data.p?.replace(/\s/g, "");
   const waPhone = data.custom?.whatsapp !== undefined ? data.custom.whatsapp.replace(/\s/g, "") : tel;
   const wa = waPhone ? `https://wa.me/${waPhone.replace(/^\+/, "").replace(/^(?!39)/, "39")}` : undefined;
@@ -729,7 +741,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
         <Reveal from="up">
           <Eyebrow>{ttl("story", 0, "Chi siamo")}</Eyebrow>
           <h2 className="mt-3 text-balance font-display text-3xl font-semibold tracking-tight pv-md:text-5xl">{data.n}, {data.c.toLowerCase()} a {town}.</h2>
-          <p className="mt-5 max-w-prose text-base leading-relaxed text-muted-foreground pv-md:text-lg">{data.s ? `${data.s} ${extra.story}` : extra.story}</p>
+          <p className="mt-5 max-w-prose text-base leading-relaxed text-muted-foreground pv-md:text-lg">{summary ? `${summary} ${extra.story}` : extra.story}</p>
           <dl className="mt-8 grid gap-px overflow-hidden rounded-[var(--radius)] border bg-border text-sm pv-sm:grid-cols-2">
             <div className="bg-card p-4"><dt className="text-xs uppercase tracking-[0.14em] text-muted-foreground">Dove</dt><dd className="mt-1 font-medium">{data.a}</dd></div>
             <div className="bg-card p-4"><dt className="text-xs uppercase tracking-[0.14em] text-muted-foreground">Oggi</dt><dd className="mt-1 font-medium">{todayLine ?? "Orari su richiesta"}</dd></div>
@@ -848,8 +860,8 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
         <div key={tab} className="mt-8 border-t">
           {(extra.menu[tabs[tab] ?? ""] ?? []).map((it, i) => (
             design.id === "editorial" ? (
-              <article key={it.name} className="pv-flip grid grid-cols-[5.5rem_1fr_auto] items-center gap-4 border-b py-5 pv-sm:grid-cols-[8rem_1fr_auto] pv-sm:gap-6" style={{ animationDelay: `${i * 90}ms` }}>
-                <img src={gallery[i % gallery.length]} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-square h-[5.5rem] w-[5.5rem] rounded-sm object-cover pv-sm:h-32 pv-sm:w-32" />
+              <article key={it.name} className="pv-editorial-row pv-flip grid grid-cols-[5.5rem_1fr_auto] items-center gap-4 border-b py-5 pv-sm:grid-cols-[8rem_1fr_auto] pv-sm:gap-6" style={{ animationDelay: `${i * 90}ms` }}>
+                <img src={gallery[i % gallery.length]} alt="" loading="lazy" referrerPolicy="no-referrer" className="pv-editorial-row-img aspect-square h-[5.5rem] w-[5.5rem] rounded-sm object-cover pv-sm:h-32 pv-sm:w-32" />
                 <div><p className="font-display text-lg font-semibold pv-sm:text-xl">{it.name}</p><p className="mt-1 text-sm leading-relaxed text-muted-foreground">{it.desc}</p></div>
                 <span className="pv-price font-display text-base font-medium text-primary pv-sm:text-lg">{it.price}</span>
               </article>
@@ -872,7 +884,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
               <Reveal key={i} delay={i * 90} from="up" className={i === 0 ? "pv-md:col-span-2" : ""}>
                 <figure className="h-full rounded-[var(--radius)] border bg-card p-6 pv-md:p-8">
                   {r.r ? <Stars r={r.r} /> : <Quote className="h-5 w-5 text-primary" />}
-                  <blockquote className={`mt-4 whitespace-pre-line text-muted-foreground ${i === 0 ? "text-base pv-md:text-lg" : "text-sm"} line-clamp-6`}>{r.text}</blockquote>
+                  <blockquote className={`pv-review-quote mt-4 whitespace-pre-line text-muted-foreground ${i === 0 ? "text-base pv-md:text-lg" : "text-sm"} line-clamp-6`}>{r.text}</blockquote>
                   <figcaption className="mt-4 font-display font-semibold">{r.title}</figcaption>
                 </figure>
               </Reveal>
@@ -1017,7 +1029,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
           <section className="relative isolate flex min-h-[70vh] items-end overflow-hidden px-5 pb-16 pt-32 text-preview-hero">
             <img src={gallery[1 % gallery.length]} alt="" referrerPolicy="no-referrer" className="pv-kenburns absolute inset-0 -z-10 h-full w-full object-cover" />
             <div className="pv-media-overlay absolute inset-0 -z-10" />
-            <div className="pv-media-copy mx-auto w-full max-w-5xl"><Eyebrow>La nostra storia</Eyebrow><h1 className="pv-hero-split-title mt-3 font-display text-5xl font-bold pv-md:text-7xl"><SplitTitle text={data.n} /></h1><p className="mt-4 max-w-xl text-lg opacity-90">{data.s ?? extra.story}</p></div>
+            <div className="pv-media-copy mx-auto w-full max-w-5xl"><Eyebrow>La nostra storia</Eyebrow><h1 className="pv-hero-split-title mt-3 font-display text-5xl font-bold pv-md:text-7xl"><SplitTitle text={data.n} /></h1><p className="mt-4 max-w-xl text-lg opacity-90">{summary ?? extra.story}</p></div>
           </section>
           <section className="mx-auto max-w-4xl px-5 py-14 pv-md:py-24">
             <div className="relative border-l-2 border-primary/30 pl-8">
@@ -1114,7 +1126,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
             [todayLine ? "Orari pubblicati" : "Su appuntamento", todayLine ?? "Chiama per conferma"],
             [tel ? "Risposta diretta" : "Scrivici", data.p ?? "Dal modulo contatti"],
           ].map(([k, v]) => (
-            <div key={k} className="bg-card px-5 py-6 pv-md:px-8 pv-md:py-8"><dt className="font-display text-lg font-semibold tracking-tight pv-md:text-xl">{k}</dt><dd className="pv-price mt-1 truncate text-sm text-muted-foreground">{v}</dd></div>
+            <div key={k} className="bg-card px-5 py-6 pv-md:px-8 pv-md:py-8"><dt className="font-display text-lg font-semibold tracking-tight pv-md:text-xl">{k}</dt><dd className="pv-trust-dd pv-price mt-1 truncate text-sm text-muted-foreground">{v}</dd></div>
           ))}
         </dl>
       </section>

@@ -23,16 +23,69 @@ export const reviewedAiContentSchema = z.object({
 });
 export type ReviewedAiContent = z.infer<typeof reviewedAiContentSchema>;
 
-const str = { type: 'string' } as const;
+/** Copy budget for a 390px phone screen. Enforced on every newly generated/edited text; Zod stays
+ *  more permissive so previews saved before these limits still decode. */
+export const MOBILE_COPY_LIMITS = {
+  headline: 48, subheadline: 90, tagline: 60, story: 220, service: 32,
+  menuTitle: 24, menuSection: 28, menuName: 36, menuDesc: 70, price: 18,
+  timelineTitle: 28, timelineText: 130, faqQ: 70, faqA: 160,
+  stepTitle: 28, stepText: 130,
+} as const;
+
+const bounded = (maxLength: number) => ({ type: 'string', maxLength }) as const;
 const obj = (properties: Record<string, unknown>) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
 export const AI_CONTENT_JSON_SCHEMA = obj({
-  tagline: str, story: str, services: { type: 'array', items: str }, menuTitle: str,
-  menu: { type: 'array', items: obj({ title: str, items: { type: 'array', items: obj({ name: str, desc: str, price: str }) } }) },
-  timeline: { type: 'array', items: obj({ title: str, text: str }) },
-  faq: { type: 'array', items: obj({ q: str, a: str }) },
-  headline: str, subheadline: str,
-  steps: { type: 'array', items: obj({ title: str, text: str }) },
+  tagline: bounded(MOBILE_COPY_LIMITS.tagline), story: bounded(MOBILE_COPY_LIMITS.story),
+  services: { type: 'array', items: bounded(MOBILE_COPY_LIMITS.service) },
+  menuTitle: bounded(MOBILE_COPY_LIMITS.menuTitle),
+  menu: { type: 'array', items: obj({
+    title: bounded(MOBILE_COPY_LIMITS.menuSection),
+    items: { type: 'array', items: obj({
+      name: bounded(MOBILE_COPY_LIMITS.menuName),
+      desc: bounded(MOBILE_COPY_LIMITS.menuDesc),
+      price: bounded(MOBILE_COPY_LIMITS.price),
+    }) },
+  }) },
+  timeline: { type: 'array', items: obj({ title: bounded(MOBILE_COPY_LIMITS.timelineTitle), text: bounded(MOBILE_COPY_LIMITS.timelineText) }) },
+  faq: { type: 'array', items: obj({ q: bounded(MOBILE_COPY_LIMITS.faqQ), a: bounded(MOBILE_COPY_LIMITS.faqA) }) },
+  headline: bounded(MOBILE_COPY_LIMITS.headline), subheadline: bounded(MOBILE_COPY_LIMITS.subheadline),
+  steps: { type: 'array', items: obj({ title: bounded(MOBILE_COPY_LIMITS.stepTitle), text: bounded(MOBILE_COPY_LIMITS.stepText) }) },
 });
+
+/** Names the first field that would be too long for a phone screen, or null when the copy fits. */
+export function mobileCopyIssue(c: AiContent): string | null {
+  const check = (value: string, max: number, label: string) =>
+    value.length > max ? `${label} (${value.length}/${max} caratteri)` : null;
+  const issues: (string | null)[] = [
+    check(c.tagline, MOBILE_COPY_LIMITS.tagline, "tagline"),
+    check(c.story, MOBILE_COPY_LIMITS.story, "storia"),
+    ...c.services.map((s, i) => check(s, MOBILE_COPY_LIMITS.service, `servizio ${i + 1}`)),
+    check(c.menuTitle, MOBILE_COPY_LIMITS.menuTitle, "titolo menu"),
+    ...c.menu.flatMap((s, si) => [
+      check(s.title, MOBILE_COPY_LIMITS.menuSection, `sezione menu ${si + 1}`),
+      ...s.items.flatMap((it, ii) => [
+        check(it.name, MOBILE_COPY_LIMITS.menuName, `voce ${si + 1}.${ii + 1}`),
+        check(it.desc, MOBILE_COPY_LIMITS.menuDesc, `descrizione ${si + 1}.${ii + 1}`),
+        check(it.price, MOBILE_COPY_LIMITS.price, `prezzo ${si + 1}.${ii + 1}`),
+      ]),
+    ]),
+    ...c.timeline.flatMap((s, i) => [
+      check(s.title, MOBILE_COPY_LIMITS.timelineTitle, `tappa ${i + 1}`),
+      check(s.text, MOBILE_COPY_LIMITS.timelineText, `testo tappa ${i + 1}`),
+    ]),
+    ...c.faq.flatMap((f, i) => [
+      check(f.q, MOBILE_COPY_LIMITS.faqQ, `domanda ${i + 1}`),
+      check(f.a, MOBILE_COPY_LIMITS.faqA, `risposta ${i + 1}`),
+    ]),
+  ];
+  if (c.headline) issues.push(check(c.headline, MOBILE_COPY_LIMITS.headline, "titolo"));
+  if (c.subheadline) issues.push(check(c.subheadline, MOBILE_COPY_LIMITS.subheadline, "sottotitolo"));
+  if (c.steps) issues.push(...c.steps.flatMap((s, i) => [
+    check(s.title, MOBILE_COPY_LIMITS.stepTitle, `passo ${i + 1}`),
+    check(s.text, MOBILE_COPY_LIMITS.stepText, `testo passo ${i + 1}`),
+  ]));
+  return issues.find(Boolean) ?? null;
+}
 export const REVIEWED_AI_CONTENT_JSON_SCHEMA = obj({
   content: AI_CONTENT_JSON_SCHEMA,
   summary: { type: 'string', maxLength: 300 },

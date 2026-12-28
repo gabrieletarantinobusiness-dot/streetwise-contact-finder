@@ -33,6 +33,23 @@ describe("Preview mobile optimization", () => {
     expect(css).not.toMatch(/clamp\([^)]*\d+(?:\.\d+)?vw/);
   });
 
+  it("optimizes text length, wrapping and type scale for phone screens", () => {
+    expect(css).toContain(".pv-mobile .pv-glass-bg :is(h1, h2, h3, p, li, dd, dt, blockquote, figcaption) { overflow-wrap: break-word; hyphens: auto; }");
+    expect(css).toContain(".pv-mobile .pv-glass-bg .pv-hero-split-title { font-size: clamp(1.75rem, 8cqw, 2.5rem)");
+    expect(css).toContain(".pv-mobile .pv-glass-bg h2 { font-size: clamp(1.45rem, 6.5cqw, 1.9rem)");
+    expect(css).toContain(".pv-mobile .pv-eyebrow { font-size: 0.7rem; letter-spacing: 0.14em; line-height: 1.4; }");
+    expect(css).toContain(".pv-mobile .pv-scroll-statement p");
+    expect(css).toContain(".pv-mobile .pv-trust-dd");
+    expect(css).toContain(".pv-mobile .pv-editorial-row");
+    expect(page).toContain("function shortSummary(");
+    expect(page).toContain("const summary = shortSummary(data.s);");
+    expect(page).toContain("pv-eyebrow");
+    expect(page).toContain("pv-scroll-statement");
+    expect(page).toContain("pv-trust-dd");
+    expect(page).toContain("pv-review-quote");
+    expect(page).toContain("pv-editorial-row");
+  });
+
   it("keeps mobile layout hooks in standalone exports and sets safe-area viewport", async () => {
     const out = standalonePage(page);
     expect(out).toContain("pv-mobile");

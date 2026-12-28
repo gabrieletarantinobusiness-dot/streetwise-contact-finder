@@ -29,6 +29,7 @@ const VIDEO_URLS = { food: foodVideo.url, beauty: beautyVideo.url, health: healt
 /** Turns the in-app preview route into a standalone page component (no TanStack Router). */
 export function standalonePage(src: string): string {
   return src
+    .replace(/\r\n/g, "\n")
     .replace(/import \{ ExportZipButton \} from "@\/components\/ExportZipButton";\n/, "")
     .replace(/import \{ MockupButton \} from "@\/components\/MockupButton";\n/, "")
     .replace(/import \{ PreviewActivation \} from "@\/components\/PreviewActivation";\n/, "")

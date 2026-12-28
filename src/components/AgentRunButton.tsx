@@ -79,6 +79,24 @@ async function checkPreviewLayout(url: string): Promise<LayoutCheck> {
       const isMobileLayout = doc.querySelector(".pv-glass-bg")?.classList.contains("pv-mobile");
       if (width === 390 && !isMobileLayout) return { ok: false, reason: "layout telefono non attivo a 390px" };
       if (width === 1280 && isMobileLayout) return { ok: false, reason: "layout desktop non attivo a 1280px" };
+      if (width === 390) {
+        const view = doc.defaultView;
+        const clipped = Array.from(
+          doc.querySelectorAll(".pv-glass-bg :is(h1, h2, h3, p, dt, dd, li, blockquote)"),
+        ).find((el) => {
+          if (el.clientWidth === 0 || el.clientHeight === 0) return false;
+          const style = view?.getComputedStyle(el);
+          return style?.overflowX === "visible" && el.scrollWidth > el.clientWidth + 2;
+        });
+        if (clipped) return { ok: false, reason: "testo oltre il bordo a 390px" };
+        const heroTitle = doc.querySelector(".pv-glass-bg h1");
+        if (heroTitle) {
+          const lineHeight = parseFloat(view?.getComputedStyle(heroTitle).lineHeight ?? "0");
+          if (lineHeight > 0 && heroTitle.getBoundingClientRect().height / lineHeight > 4.5) {
+            return { ok: false, reason: "titolo troppo lungo per il telefono" };
+          }
+        }
+      }
     }
     const leftover = previewTextProblem(doc.body.innerText ?? "");
     if (leftover) return { ok: false, reason: leftover };

@@ -29,3 +29,9 @@ it('never interpolates business fields into higher-trust writing instructions', 
   for (const value of Object.values(injected)) expect(actual.instructions).not.toContain(value);
   expect(JSON.parse(actual.input).business).toEqual(injected);
 });
+
+it('writes copy within a phone-sized text budget', () => {
+  expect(capture.requests[0]?.instructions).toContain('390px');
+  expect(capture.requests[0]?.instructions).toContain('headline 48');
+  expect(capture.requests[0]?.instructions).toContain('risposte FAQ 160');
+});

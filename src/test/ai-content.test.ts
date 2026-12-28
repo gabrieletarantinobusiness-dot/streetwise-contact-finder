@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aiContentSchema, reviewedAiContentSchema } from '@/lib/ai-content';
+import { AI_CONTENT_JSON_SCHEMA, aiContentSchema, MOBILE_COPY_LIMITS, mobileCopyIssue, reviewedAiContentSchema } from '@/lib/ai-content';
 import { decodePreview, encodePreview, previewFromLead } from '@/lib/site-preview';
 import type { Lead } from '@/lib/leads-data';
 
@@ -28,5 +28,27 @@ describe('Broken AI texts', () => {
   it('are dropped from the preview link instead of crashing the page', () => {
     const bad = encodePreview({ n: 'X', c: 'Bar', a: '', t: 'Roma', r: 0, v: 0, lat: 0, lng: 0, ai: { tagline: 'x' } as never });
     expect(decodePreview(bad)?.ai).toBeUndefined();
+  });
+});
+
+describe('Phone-first copy limits', () => {
+  it('bounds every generated field in the JSON schema', () => {
+    type JsonField = { maxLength?: number; items?: JsonField; properties?: Record<string, JsonField> };
+    const s = AI_CONTENT_JSON_SCHEMA.properties as unknown as Record<string, JsonField>;
+    expect(s.headline?.maxLength).toBe(MOBILE_COPY_LIMITS.headline);
+    expect(s.subheadline?.maxLength).toBe(MOBILE_COPY_LIMITS.subheadline);
+    expect(s.tagline?.maxLength).toBe(MOBILE_COPY_LIMITS.tagline);
+    expect(s.story?.maxLength).toBe(MOBILE_COPY_LIMITS.story);
+    expect(s.services?.items?.maxLength).toBe(MOBILE_COPY_LIMITS.service);
+    expect(s.menu?.items?.properties?.items?.items?.properties?.desc?.maxLength).toBe(MOBILE_COPY_LIMITS.menuDesc);
+    expect(s.faq?.items?.properties?.a?.maxLength).toBe(MOBILE_COPY_LIMITS.faqA);
+    expect(s.steps?.items?.properties?.text?.maxLength).toBe(MOBILE_COPY_LIMITS.stepText);
+  });
+
+  it('flags copy that is too long for a 390px screen', () => {
+    expect(mobileCopyIssue(ai)).toBeNull();
+    expect(mobileCopyIssue({ ...ai, story: 'x'.repeat(MOBILE_COPY_LIMITS.story + 1) })).toContain('storia');
+    expect(mobileCopyIssue({ ...ai, headline: 'x'.repeat(MOBILE_COPY_LIMITS.headline + 1) })).toContain('titolo');
+    expect(mobileCopyIssue({ ...ai, faq: [{ q: 'q', a: 'x'.repeat(MOBILE_COPY_LIMITS.faqA + 1) }, ...ai.faq.slice(1)] })).toContain('risposta 1');
   });
 });
