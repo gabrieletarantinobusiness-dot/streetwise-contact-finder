@@ -39,7 +39,7 @@ const DAYS = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "vene
 const SHORT_DAYS = ["Dom", "Lun", "Mar", "Mer", "Gio", "Ven", "Sab"];
 const SHORT_MONTHS = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
 const TIME_SLOTS: Record<PreviewTheme, string[]> = {
-  food: ["12:30", "13:30", "19:30", "20:30", "21:30"],
+  food: ["12:30", "13:30", "19:30", "20:00", "20:30", "21:30"],
   beauty: ["09:00", "10:30", "12:00", "15:00", "17:00", "18:30"],
   health: ["09:00", "10:00", "11:30", "15:00", "16:30", "18:00"],
   craft: ["08:30", "10:00", "12:00", "14:30", "16:30", "18:00"],
@@ -94,13 +94,17 @@ function AlwaysOnVideo({ src, poster, lazy = false }: { src: string; poster: str
 function PillHero({ name, video, poster, embedded = false, children }: { name: string; video: string; poster: string; embedded?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = usePreviewScroll({ target: ref, offset: ["start start", "end start"] });
-  const grow = useTransform(scrollYProgress, [0, 0.7], [1, 1.18]);
-  const left = useTransform(scrollYProgress, [0, 0.7], ["0%", "-12%"]);
-  const right = useTransform(scrollYProgress, [0, 0.7], ["0%", "12%"]);
+  const grow = useTransform(scrollYProgress, [0, 0.7], [1, 1.12]);
+  const left = useTransform(scrollYProgress, [0, 0.7], ["0%", "-6%"]);
+  const right = useTransform(scrollYProgress, [0, 0.7], ["0%", "6%"]);
   const words = name.trim().split(/\s+/);
   const [a, b] = words.length > 1
     ? [words.slice(0, Math.ceil(words.length / 2)).join(" "), words.slice(Math.ceil(words.length / 2)).join(" ")]
     : [name.slice(0, Math.ceil(name.length / 2)), name.slice(Math.ceil(name.length / 2))];
+  const isLong = name.trim().length > 26;
+  const wordSize = isLong
+    ? "text-[clamp(1.85rem,7.8cqw,3.4rem)] pv-md:text-[clamp(1.75rem,3.6cqw,3.3rem)]"
+    : "text-[clamp(2.2rem,9.2cqw,4.5rem)] pv-md:text-[clamp(2rem,4.4cqw,4.4rem)]";
   return (
     <section ref={ref} className={`pv-pill-hero relative isolate overflow-hidden text-preview-hero ${embedded ? "min-h-full" : "min-h-[100svh]"}`}>
       <div className="absolute inset-0 -z-10">
@@ -110,13 +114,13 @@ function PillHero({ name, video, poster, embedded = false, children }: { name: s
       <svg aria-hidden="true" className="pv-pill-lines pointer-events-none absolute inset-0 -z-10 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
         {Array.from({ length: 9 }, (_, i) => <path key={i} d={`M-10 ${95 - i * 9} C 30 ${80 - i * 9}, 60 ${105 - i * 11}, 110 ${60 - i * 8}`} fill="none" stroke="currentColor" strokeWidth={0.15 + (i % 3) * 0.08} />)}
       </svg>
-      <div className={`mx-auto flex max-w-6xl flex-col items-center justify-center px-5 text-center ${embedded ? "min-h-full pb-12 pt-20" : "min-h-[100svh] pb-16 pt-28 pv-md:pt-24"}`}>
-        <h1 className="flex w-full flex-col items-center gap-3 font-display font-extrabold leading-[0.85] tracking-[-0.045em] text-white pv-md:flex-row pv-md:justify-center pv-md:gap-5">
-          <motion.span style={{ x: left }} className="block text-balance text-[clamp(2.6rem,11cqw,7.5rem)] pv-md:whitespace-nowrap pv-md:text-[clamp(2.6rem,6.2cqw,6rem)]"><span className="pv-pill-word block">{a}</span></motion.span>
-          <motion.span aria-hidden="true" style={{ scale: grow }} className="pv-pill-window relative block aspect-[1.85/1] w-full max-w-[34rem] shrink-0 overflow-hidden rounded-full border border-white/60 bg-white/10 backdrop-blur-sm pv-md:w-[clamp(11rem,22cqw,20rem)]" />
-          {b && <motion.span style={{ x: right }} className="block text-balance text-[clamp(2.6rem,11cqw,7.5rem)] pv-md:whitespace-nowrap pv-md:text-[clamp(2.6rem,6.2cqw,6rem)]"><span className="pv-pill-word block">{b}</span></motion.span>}
+      <div className={`mx-auto flex max-w-6xl flex-col items-center justify-center px-5 text-center ${embedded ? "min-h-full pb-20 pt-24" : "min-h-[100svh] pb-28 pt-24 pv-md:pb-24 pv-md:pt-28"}`}>
+        <h1 className={`flex w-full max-w-full flex-col items-center gap-3 font-display font-extrabold leading-[0.95] tracking-[-0.04em] text-white ${isLong ? "pv-lg:flex-row pv-lg:justify-center pv-lg:gap-5" : "pv-md:flex-row pv-md:justify-center pv-md:gap-5"}`}>
+          <motion.span style={{ x: left }} className={`min-w-0 max-w-full text-balance ${wordSize} ${isLong ? "pv-lg:text-right" : "pv-md:text-right"}`}><span className="pv-pill-word block">{a}</span></motion.span>
+          <motion.span aria-hidden="true" style={{ scale: grow }} className="pv-pill-window relative block aspect-[2.3/1] w-[12rem] shrink-0 overflow-hidden rounded-full border border-white/55 bg-white/[0.06] pv-md:aspect-[1.9/1] pv-md:w-[clamp(8.5rem,14cqw,13.5rem)]" />
+          {b && <motion.span style={{ x: right }} className={`min-w-0 max-w-full text-balance ${wordSize} ${isLong ? "pv-lg:text-left" : "pv-md:text-left"}`}><span className="pv-pill-word block">{b}</span></motion.span>}
         </h1>
-        <div className="pv-pill-copy pv-media-copy mt-8 flex w-full flex-col items-center [&>*]:mx-auto">{children}</div>
+        <div className="pv-pill-copy pv-media-copy mt-7 flex w-full flex-col items-center [&>*]:mx-auto">{children}</div>
       </div>
     </section>
   );
@@ -129,17 +133,18 @@ function EditorialHero({ name, label, video, poster, embedded = false, children 
   const ref = useRef<HTMLElement>(null);
   const { scrollYProgress } = usePreviewScroll({ target: ref, offset: ["start start", "end start"] });
   const scale = useTransform(scrollYProgress, [0, 1], [1, 1.12]);
+  const scrollToContent = () => (document.getElementById("menu") ?? document.getElementById("servizi") ?? document.querySelector(".pv-sheet section"))?.scrollIntoView({ behavior: "smooth" });
   return (
     <section ref={ref} className={`pv-editorial-hero relative isolate flex overflow-hidden text-preview-hero ${embedded ? "min-h-full" : "min-h-[100svh]"}`}>
       <motion.div style={{ scale }} className="absolute inset-0 -z-10 will-change-transform">
         <AlwaysOnVideo src={video} poster={poster} />
       </motion.div>
       <div className="pv-editorial-overlay absolute inset-0 -z-10" />
-      <div className={`pv-media-copy mx-auto flex w-full max-w-7xl flex-col justify-end px-5 ${embedded ? "pb-12 pt-28" : "pb-28 pt-36 pv-md:px-10 pv-md:pb-24"}`}>
+      <div className={`pv-media-copy mx-auto flex w-full max-w-7xl flex-col justify-end px-5 ${embedded ? "pb-20 pt-24" : "pb-36 pt-28 pv-md:px-10 pv-md:pb-24 pv-md:pt-36"}`}>
         <p className="pv-hero-chip pv-drop mb-5">{label}</p>
-        <h1 className="pv-drop max-w-5xl text-balance font-display text-[clamp(3.2rem,12cqw,8rem)] font-medium leading-[0.9] tracking-[-0.055em] text-white">{name}</h1>
+        <h1 className="pv-drop max-w-5xl text-balance font-display text-[clamp(2.8rem,11cqw,8rem)] font-medium leading-[0.92] tracking-[-0.05em] text-white">{name}</h1>
         <div className="pv-editorial-copy mt-6 max-w-2xl">{children}</div>
-        {!embedded && <button onClick={() => document.getElementById("menu")?.scrollIntoView({ behavior: "smooth" })} className="mt-10 inline-flex w-fit items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-white backdrop-blur-md transition hover:bg-white/20" aria-label="Scorri ai contenuti">Scopri di più <ChevronDown className="h-4 w-4" /></button>}
+        {!embedded && <button type="button" onClick={scrollToContent} className="mt-8 inline-flex w-fit items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-white backdrop-blur-md transition hover:bg-white/20" aria-label="Scorri ai contenuti">Scopri di più <ChevronDown className="h-4 w-4" /></button>}
       </div>
     </section>
   );
@@ -157,17 +162,17 @@ function SplitHero({ name, label, video, poster, embedded = false, children }: {
         <AlwaysOnVideo src={video} poster={poster} />
       </div>
       <div className="pv-editorial-overlay absolute inset-0 -z-10" />
-      <div className={`pv-media-copy mx-auto grid max-w-6xl items-center gap-10 px-5 pv-md:grid-cols-[1.05fr_1fr] pv-md:gap-14 ${embedded ? "min-h-full pb-12 pt-20" : "min-h-[100svh] pb-16 pt-28 pv-md:pt-24"}`}>
+      <div className={`pv-media-copy mx-auto grid max-w-6xl items-center gap-10 px-5 pv-md:grid-cols-[1.05fr_1fr] pv-md:gap-14 ${embedded ? "min-h-full pb-20 pt-24" : "min-h-[100svh] pb-28 pt-24 pv-md:pb-28 pv-md:pt-28"}`}>
         <div className="min-w-0">
           <p className="pv-hero-chip pv-drop mb-5">{label}</p>
-          <h1 className="pv-drop text-balance font-display text-[clamp(2.6rem,9cqw,6.2rem)] font-extrabold leading-[0.9] tracking-[-0.04em] text-white">{name}</h1>
+          <h1 className="pv-drop text-balance font-display text-[clamp(2.4rem,8.8cqw,6rem)] font-extrabold leading-[0.92] tracking-[-0.04em] text-white">{name}</h1>
           <div className="mt-6">{children}</div>
         </div>
         <motion.div style={{ y: lift }} className="relative mx-auto hidden w-full max-w-md pv-sm:block">
           <motion.div style={{ scale }} className="relative flex aspect-[4/5] items-end overflow-hidden rounded-[2.25rem] border border-white/25 bg-preview-shade/30 p-5 shadow-card">
             <img src={poster} alt="" className="absolute inset-0 h-full w-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-preview-shade/85 via-preview-shade/10 to-transparent" />
-            <span className="pv-hero-badge relative flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium"><MapPin className="h-4 w-4" />{label}</span>
+            <span className="pv-hero-badge relative flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-medium"><MapPin className="h-4 w-4 shrink-0" />{label}</span>
           </motion.div>
         </motion.div>
       </div>
@@ -186,12 +191,12 @@ function VideoHero({ video, poster, embedded = false, children }: { video: strin
   const y = useTransform(scrollYProgress, [0, 1], ["0%", staticMotion ? "0%" : "22%"]);
   const textY = useTransform(scrollYProgress, [0, 1], ["0%", staticMotion ? "0%" : "-35%"]);
   return (
-    <section ref={ref} className={`relative isolate overflow-hidden text-preview-hero ${embedded ? "h-full min-h-full" : "h-[100svh] min-h-[100svh]"}`}>
+    <section ref={ref} className={`relative isolate overflow-hidden text-preview-hero ${embedded ? "min-h-full" : "min-h-[100svh]"}`}>
       <motion.div style={{ scale, opacity, y }} className="absolute inset-0 -z-10 will-change-transform">
         <AlwaysOnVideo src={video} poster={poster} />
       </motion.div>
       <div className="pv-media-overlay absolute inset-0 -z-10" />
-      <motion.div style={{ y: textY, opacity }} className={`pv-media-copy mx-auto flex h-full max-w-6xl flex-col justify-end px-5 will-change-transform ${embedded ? "pb-10 pt-20" : "pb-32 pt-28 pv-md:pb-28 pv-md:pt-32"}`}>{children}</motion.div>
+      <motion.div style={{ y: textY, opacity }} className={`pv-media-copy mx-auto flex min-h-full max-w-6xl flex-col justify-end px-5 will-change-transform ${embedded ? "pb-24 pt-24" : "min-h-[100svh] pb-36 pt-28 pv-md:pb-28 pv-md:pt-32"}`}>{children}</motion.div>
     </section>
   );
 }
@@ -330,14 +335,35 @@ export const Route = createFileRoute("/anteprima")({
 
 function Reveal({ children, className = "", delay = 0, from = "up" }: { children: ReactNode; className?: string; delay?: number; from?: "up" | "left" | "right" | "zoom" }) {
   const ref = useRef<HTMLDivElement>(null);
+  const container = useContext(PreviewScrollContainer);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (el.getBoundingClientRect().top < window.innerHeight) { el.classList.add("pv-in"); return; }
-    const io = new IntersectionObserver(([e]) => { if (e?.isIntersecting || (e && e.boundingClientRect.top < 0)) { el.classList.add("pv-in"); io.disconnect(); } }, { threshold: 0, rootMargin: "0px 0px 15% 0px" });
+    const rootEl = container?.current ?? null;
+    const limit = () => (rootEl ? rootEl.getBoundingClientRect().bottom : window.innerHeight);
+    const check = () => {
+      if (el.getBoundingClientRect().top < limit() * 1.15) {
+        el.classList.add("pv-in");
+        return true;
+      }
+      return false;
+    };
+    if (check()) return;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e?.isIntersecting || (e && e.boundingClientRect.top < limit())) {
+          el.classList.add("pv-in");
+          io.disconnect();
+        }
+      },
+      { root: rootEl, threshold: 0, rootMargin: "0px 0px 15% 0px" },
+    );
     io.observe(el);
-    return () => io.disconnect();
-  }, []);
+    const scroller: HTMLElement | Window = rootEl ?? window;
+    const onScroll = () => { if (check()) { io.disconnect(); scroller.removeEventListener("scroll", onScroll); } };
+    scroller.addEventListener("scroll", onScroll, { passive: true });
+    return () => { io.disconnect(); scroller.removeEventListener("scroll", onScroll); };
+  }, [container]);
   return <div ref={ref} className={`pv-reveal pv-from-${from} ${className}`} style={{ transitionDelay: `${delay}ms` }}>{children}</div>;
 }
 
@@ -392,15 +418,18 @@ function Counter({ to, decimals = 0 }: { to: number; decimals?: number }) {
 }
 
 function SplitTitle({ text }: { text: string }) {
+  const words = text.split(/\s+/).filter(Boolean);
   return (
     <span aria-label={text}>
-      {text.split(" ").map((w, wi) => (
-        <span key={wi} className="pv-letter-word inline-block whitespace-nowrap">
-          {Array.from(w).map((ch, ci) => (
-            <span key={ci} aria-hidden className="pv-letter" style={{ animationDelay: `${300 + (wi * 6 + ci) * 45}ms` }}>{ch}</span>
-          ))}
-          <span>&nbsp;</span>
-        </span>
+      {words.map((w, wi) => (
+        <Fragment key={`${wi}-${w}`}>
+          <span className="pv-letter-word inline-block whitespace-nowrap">
+            {Array.from(w).map((ch, ci) => (
+              <span key={ci} aria-hidden className="pv-letter" style={{ animationDelay: `${200 + (wi * 6 + ci) * 35}ms` }}>{ch}</span>
+            ))}
+          </span>
+          {wi < words.length - 1 && " "}
+        </Fragment>
       ))}
     </span>
   );
@@ -683,10 +712,10 @@ function BookingWizard({ name, theme, menu, services, wa, tel, initialItems = []
               <h3 className="font-semibold tracking-tight">Cosa vuoi prenotare?</h3>
               <p className="mt-1 text-sm text-muted-foreground">Scegli una o più voci: puoi anche decidere dopo.</p>
               <div className="mt-4 grid gap-2">
-                {choices.map((o) => {
+                {choices.map((o, i) => {
                   const on = items.includes(o.name);
                   return (
-                    <button key={o.name} type="button" aria-pressed={on} onClick={() => toggle(o.name)} className={`pv-pick flex w-full items-center gap-3 rounded-2xl border px-3.5 py-3 text-left transition ${on ? "pv-pick-on" : ""}`}>
+                    <button key={`${i}-${o.name}`} type="button" aria-pressed={on} onClick={() => toggle(o.name)} className={`pv-pick flex w-full items-center gap-3 rounded-2xl border px-3.5 py-3 text-left transition ${on ? "pv-pick-on" : ""}`}>
                       <span className="pv-pick-mark grid h-8 w-8 shrink-0 place-items-center rounded-full border">{on ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}</span>
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm font-semibold leading-snug">{o.name}</span>
@@ -704,7 +733,7 @@ function BookingWizard({ name, theme, menu, services, wa, tel, initialItems = []
             <div>
               <h3 className="font-semibold tracking-tight">Quando ti va?</h3>
               <p className="mt-1 text-sm text-muted-foreground">Scegli giorno e orario: ti confermiamo subito.</p>
-              <div className="mt-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <div className="-mx-1 mt-4 flex gap-2 overflow-x-auto px-1 pb-2 pt-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {days.map((d, i) => (
                   <button key={d.offset} type="button" disabled={d.closed} onClick={() => setDayIdx(i)} aria-pressed={i === dayIdx} aria-label={`${i === 0 ? "Oggi" : d.short} ${d.num} ${d.month}${d.closed ? ", chiuso" : ""}`} className={`pv-day-chip flex w-[3.4rem] shrink-0 flex-col items-center gap-0.5 rounded-2xl border px-2 py-2.5 ${i === dayIdx ? "pv-day-chip-on" : ""} ${d.closed ? "pv-day-chip-off" : ""}`}>
                     <span className="text-[0.62rem] font-semibold uppercase tracking-[0.12em]">{i === 0 ? "Oggi" : d.short}</span>
@@ -814,22 +843,23 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
     if (to === page && !hash) return;
     setCurtain(true);
     setTimeout(() => {
+      const scrollAfter = () => {
+        if (hash) window.setTimeout(() => document.getElementById(hash)?.scrollIntoView({ behavior: "smooth" }), 90);
+        else if (embedded) scrollContainer.current?.scrollTo({ top: 0 });
+        else window.scrollTo(0, 0);
+        setTimeout(() => setCurtain(false), 80);
+      };
       if (embedded) {
         setEmbeddedPage(to);
-        if (hash) document.getElementById(hash)?.scrollIntoView();
-        else document.querySelector(".studio-preview")?.parentElement?.scrollTo({ top: 0 });
-        setTimeout(() => setCurtain(false), 80);
+        scrollAfter();
         return;
       }
       const nextPage = to === "home" ? undefined : to;
       const navigation = publicId
         ? navigate({ to: "/p/$id", params: { id: publicId }, search: { pg: nextPage } })
         : navigate({ to: "/anteprima", search: { d, pg: nextPage } });
-      navigation.then(() => {
-        if (hash) document.getElementById(hash)?.scrollIntoView(); else window.scrollTo(0, 0);
-        setTimeout(() => setCurtain(false), 80);
-      });
-    }, 550);
+      navigation.then(scrollAfter);
+    }, 450);
   };
   const data = decodePreview(d);
   const [tab, setTab] = useState(0);
@@ -919,6 +949,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
     window.setTimeout(() => { setChat((c) => [...c, { me: false, t: assistantReply(data, q) }]); setChatBusy(false); }, 700);
   };
   const tabs = Object.keys(extra.menu);
+  const activeTab = Math.min(tab, Math.max(0, tabs.length - 1));
   const loss = estimateLocalDemand(data.c, data.t);
   const town = (data.t.split(",")[0] ?? data.t).trim() || "zona";
   const localTaglines: Record<PreviewTheme, string> = {
@@ -929,9 +960,10 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
   };
   const summary = shortSummary(data.s);
   const heroText = ai?.headline ? <><span className="block text-balance font-display text-2xl font-semibold tracking-tight pv-md:text-3xl">{ai.headline}</span><span className="mt-2 block">{ai.subheadline ?? summary ?? ai.tagline}</span></> : summary ?? (ai ? ai.tagline : localTaglines[theme]);
-  const tel = data.p?.replace(/\s/g, "");
-  const waPhone = data.custom?.whatsapp !== undefined ? data.custom.whatsapp.replace(/\s/g, "") : tel;
-  const wa = waPhone ? `https://wa.me/${waPhone.replace(/^\+/, "").replace(/^(?!39)/, "39")}` : undefined;
+  const tel = data.p?.replace(/[^\d+]/g, "") || undefined;
+  const waSource = data.custom?.whatsapp !== undefined ? data.custom.whatsapp : data.p;
+  const waDigits = waSource?.replace(/\D/g, "") ?? "";
+  const wa = waDigits ? `https://wa.me/${waDigits.replace(/^(?!39)/, "39")}` : undefined;
   const openWizard = (items: string[] = [], day = 0) => { setMenuOpen(false); setChatOpen(false); if (cal) { setBookOpen(true); return; } setWizard({ items, day }); };
   const book = () => openWizard();
   const togglePick = (item: string) => setPicked((cur) => (cur.includes(item) ? cur.filter((x) => x !== item) : [...cur, item]));
@@ -939,6 +971,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
   const directions = `https://www.openstreetmap.org/?mlat=${data.lat}&mlon=${data.lng}#map=16/${data.lat}/${data.lng}`;
   const mapSrc = `https://www.openstreetmap.org/export/embed.html?bbox=${data.lng-0.01},${data.lat-0.006},${data.lng+0.01},${data.lat+0.006}&layer=mapnik&marker=${data.lat},${data.lng}`;
   const todayLine = today ? data.h?.find((l) => l.toLowerCase().startsWith(today)) : undefined;
+  const todayHours = todayLine ? (todayLine.split(": ").slice(1).join(": ") || todayLine) : undefined;
   const live = now ? openStatus(data.h, now) : null;
   const week = now ? Array.from({ length: 7 }, (_, i) => {
     const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
@@ -979,18 +1012,25 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
     if (hit) sectionLinks.push([hit[0], () => jump(hit[1])]);
   }
   const faqs = !ai && plan?.faq ? plan.faq : extra.faq;
-  const links: [string, () => void][] = [["Home", () => jump()], ...sectionLinks, [extra.menuTitle, () => { setMenuOpen(false); go("menu"); }], ["La nostra storia", () => { setMenuOpen(false); go("storia"); }], ["Contattaci", () => jump("contatti")]];
+  const menuNavLabel = sectionLinks.some(([label]) => label.toLowerCase() === extra.menuTitle.toLowerCase())
+    ? "Listino e prezzi"
+    : extra.menuTitle;
+  const links: [string, () => void][] = [["Home", () => jump()], ...sectionLinks, [menuNavLabel, () => { setMenuOpen(false); go("menu"); }], ["La nostra storia", () => { setMenuOpen(false); go("storia"); }], ["Contattaci", () => jump("contatti")]];
   const slides = Array.from({ length: Math.max(4, gallery.length) }, (_, i) => ({ src: gallery[i % gallery.length]!, title: copy.services[i % copy.services.length] ?? data.n }));
   const heroBadges = (
     <div className={`mt-6 flex flex-wrap gap-2.5 ${design.hero === "poster" ? "justify-center" : ""}`}>
       {data.v > 0 && <div className="pv-hero-badge pv-float flex w-fit items-center gap-2.5 rounded-full px-4 py-2.5 text-[0.8rem]"><Stars r={data.r} /><span className="font-semibold">{data.r.toFixed(1)}</span><span className="opacity-80">· {data.v} recensioni</span></div>}
       {live ? <div className="pv-hero-badge flex w-fit items-center gap-2.5 rounded-full px-4 py-2.5 text-[0.8rem]"><span className="relative flex h-2.5 w-2.5"><span className={`absolute inset-0 rounded-full ${live.open ? "animate-ping bg-success" : ""}`} /><span className={`relative h-2.5 w-2.5 rounded-full ${live.open ? "bg-success" : "bg-warning"}`} /></span>{live.label}</div>
-        : todayLine && <div className="pv-hero-badge flex w-fit items-center gap-2.5 rounded-full px-4 py-2.5 text-[0.8rem]"><span className="h-2.5 w-2.5 rounded-full bg-success" />Oggi: {todayLine.split(": ").slice(1).join(": ") || todayLine}</div>}
+        : todayHours && <div className="pv-hero-badge flex w-fit items-center gap-2.5 rounded-full px-4 py-2.5 text-[0.8rem]"><span className="h-2.5 w-2.5 rounded-full bg-success" />Oggi: {todayHours}</div>}
     </div>
   );
   const heroActions = (
-    <div className={`pv-drop mt-8 flex w-full flex-col gap-3 pv-sm:flex-row pv-sm:flex-wrap ${design.hero === "poster" ? "pv-sm:justify-center" : ""}`} style={{ animationDelay: "1100ms" }}>
-      <Button size="lg" className="pv-cta pv-shine w-full shadow-glow pv-sm:w-auto" onClick={book}><CalendarDays />{copy.cta}</Button>
+    <div className={`pv-drop mt-8 flex w-full flex-col gap-3 pv-sm:flex-row pv-sm:flex-wrap ${design.hero === "poster" ? "pv-sm:justify-center" : ""}`} style={{ animationDelay: "350ms" }}>
+      {sector.callFirst && tel ? (
+        <Button asChild size="lg" className="pv-cta pv-shine w-full shadow-glow pv-sm:w-auto"><a href={`tel:${tel}`}><Phone />{copy.cta}</a></Button>
+      ) : (
+        <Button size="lg" className="pv-cta pv-shine w-full shadow-glow pv-sm:w-auto" onClick={book}><CalendarDays />{copy.cta}</Button>
+      )}
       {wa && <Button asChild size="lg" variant="whatsapp" className="pv-cta pv-shine w-full pv-sm:w-auto"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle />WhatsApp</a></Button>}
       <Button asChild size="lg" variant="outline" className="pv-cta pv-hero-ghost hidden w-full pv-md:inline-flex pv-md:w-auto"><a href={directions} target="_blank" rel="noreferrer"><Navigation />Indicazioni</a></Button>
     </div>
@@ -1077,7 +1117,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
     story: (<>
       <section id="storia" className="scroll-mt-28 mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 pv-md:grid-cols-[1.05fr_0.95fr] pv-md:gap-20 pv-md:py-32">
         <Reveal from="up">
-          <SectionHead eyebrow={ttl("story", 0, "Chi siamo")} title={<>{data.n}, {data.c.toLowerCase()} a {town}.</>} />
+          <SectionHead eyebrow={ttl("story", 0, "Chi siamo")} title={<>{data.n} a {town}</>} />
           <p className="mt-5 max-w-prose text-base leading-relaxed text-muted-foreground pv-md:text-lg">{ai ? extra.story : summary ?? extra.story}</p>
           <dl className="mt-8 grid gap-3 pv-sm:grid-cols-2">
             <div className="pv-card flex items-start gap-3 p-4">
@@ -1086,7 +1126,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
             </div>
             <div className="pv-card flex items-start gap-3 p-4">
               <span className="pv-icon-tile h-10 w-10"><Clock className="h-4 w-4" /></span>
-              <div className="min-w-0"><dt className="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Oggi</dt><dd className="mt-1 text-sm font-semibold leading-snug">{todayLine ?? "Orari su richiesta"}</dd></div>
+              <div className="min-w-0"><dt className="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Oggi</dt><dd className="mt-1 text-sm font-semibold leading-snug">{todayHours ?? "Orari su richiesta"}</dd></div>
             </div>
           </dl>
         </Reveal>
@@ -1419,10 +1459,10 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
                   <div className="min-w-0"><p className="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Telefono</p><p className="mt-0.5 text-sm font-semibold">{data.p}</p></div>
                 </a>
               )}
-              {todayLine && (
+              {todayHours && (
                 <div className="pv-card flex items-start gap-3 p-4">
                   <span className="pv-icon-tile h-10 w-10"><Clock className="h-4 w-4" /></span>
-                  <div className="min-w-0"><p className="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Oggi</p><p className="mt-0.5 text-sm font-semibold leading-snug">{todayLine}</p></div>
+                  <div className="min-w-0"><p className="text-[0.62rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Oggi</p><p className="mt-0.5 text-sm font-semibold leading-snug">{todayHours}</p></div>
                 </div>
               )}
               {(data.ig || data.fb) && (
@@ -1480,15 +1520,17 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
 >
       <div aria-hidden className="pointer-events-none fixed inset-0 z-0"><FloatingField theme={theme} p={pageProgress} tone="text-primary/10" glow={false} /></div>
       <div aria-hidden className="pv-grain pointer-events-none fixed inset-0 z-[1] opacity-[0.05] mix-blend-multiply" />
-      <motion.div className="fixed inset-x-0 top-0 z-40 h-1 origin-left bg-gradient-to-r from-primary to-accent" style={{ scaleX: pageProgress }} />
+      <div className="pointer-events-none fixed inset-x-0 top-0 z-40 h-1">
+        <motion.div className="h-full origin-left bg-gradient-to-r from-primary to-accent" style={{ scaleX: pageProgress }} />
+      </div>
       <header className={`pv-header fixed inset-x-0 top-0 z-30 px-3 pt-3 text-foreground pv-md:px-6 pv-md:pt-4 ${design.id === "editorial" ? "pv-editorial-header" : ""}`}>
         <div className={`pv-header-bar mx-auto flex max-w-6xl items-center justify-between gap-2.5 rounded-2xl border px-3 py-2 transition-all duration-500 pv-md:gap-3 pv-md:px-4 pv-md:py-2.5 ${scrolled ? "border-foreground/10 bg-background/90 backdrop-blur-xl" : "border-foreground/10 bg-background/75 backdrop-blur-md"}`}>
           <button onClick={() => jump()} className="min-w-0 text-left font-display">
-            <span className="block truncate text-[1.02rem] font-semibold leading-tight tracking-tight pv-md:text-lg">{data.n}</span>
-            <span className="block truncate font-sans text-[0.58rem] font-semibold uppercase tracking-[0.17em] text-muted-foreground">{data.c} · {town}</span>
+            <span className="block truncate text-[0.98rem] font-semibold leading-tight tracking-tight pv-md:text-lg">{data.n}</span>
+            <span className="block truncate font-sans text-[0.58rem] font-semibold uppercase tracking-[0.15em] text-muted-foreground">{data.c} · {town}</span>
           </button>
           <div className="flex shrink-0 items-center gap-1.5 pv-md:gap-2">
-            {design.id !== "editorial" && <Button size="sm" className="pv-cta shadow-sm" onClick={book}><CalendarDays />Prenota</Button>}
+            {design.id !== "editorial" && <Button size="sm" className="pv-cta !px-3.5 text-xs shadow-sm pv-sm:!px-5 pv-sm:text-sm" onClick={book}><CalendarDays className="hidden pv-sm:block" />Prenota</Button>}
             {design.id !== "editorial" && tel && <Button asChild size="sm" variant="secondary" className="pv-cta hidden pv-sm:inline-flex"><a href={`tel:${tel}`}><Phone />Chiama</a></Button>}
             <button aria-label="Apri menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)} className="pv-nav-icon grid h-11 w-11 place-items-center rounded-full border border-foreground/10 bg-background/70 text-foreground transition hover:border-primary hover:text-primary"><Menu className="h-5 w-5" /></button>
           </div>
@@ -1507,7 +1549,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
           <p className="relative mt-7 px-3 text-[0.62rem] font-semibold uppercase tracking-[0.22em] text-muted-foreground">Esplora</p>
           <ul className="relative mt-2 grid min-h-0 flex-1 content-start gap-0.5 overflow-y-auto">
             {links.map(([l, fn], i) => (
-              <li key={l} className={`transition-all duration-500 ${menuOpen ? "translate-x-0 opacity-100" : "translate-x-8 opacity-0"}`} style={{ transitionDelay: menuOpen ? `${100 + i * 45}ms` : "0ms" }}>
+              <li key={`${i}-${l}`} className={`transition-all duration-500 ${menuOpen ? "translate-x-0 opacity-100" : "translate-x-8 opacity-0"}`} style={{ transitionDelay: menuOpen ? `${80 + i * 35}ms` : "0ms" }}>
                 <button onClick={fn} className="group flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left font-display text-xl font-semibold tracking-tight transition hover:bg-muted hover:text-primary pv-md:text-2xl">
                   <span className="flex min-w-0 items-baseline gap-3"><span className="shrink-0 font-sans text-[0.62rem] font-bold tabular-nums tracking-wider text-muted-foreground/70">{String(i + 1).padStart(2, "0")}</span><span className="truncate">{l}</span></span>
                   <ChevronRight className="h-5 w-5 shrink-0 opacity-0 transition group-hover:translate-x-1 group-hover:opacity-100" />
@@ -1542,7 +1584,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
           <section className="mx-auto max-w-4xl px-5 py-16 pv-md:py-28">
             <div className="relative border-l border-primary/25 pl-8">
               {story.map(([title, text], i) => (
-                <Reveal key={title} from={i % 2 ? "right" : "left"} delay={i * 100} className="relative mb-14 last:mb-0">
+                <Reveal key={`${i}-${title}`} from={i % 2 ? "right" : "left"} delay={i * 100} className="relative mb-14 last:mb-0">
                   <span className="absolute -left-[41px] top-0.5 grid h-5 w-5 place-items-center rounded-full bg-primary shadow-glow ring-4 ring-background"><span className="h-2 w-2 rounded-full bg-primary-foreground" /></span>
                   <p className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-primary">Capitolo {i + 1}</p>
                   <h3 className="mt-5 font-display text-2xl font-bold tracking-tight pv-md:text-3xl">{title}</h3>
@@ -1551,7 +1593,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
                 </Reveal>
               ))}
             </div>
-            <p className="mt-10 text-center text-xs text-muted-foreground">Testo di esempio: la storia vera la scriviamo insieme a te.</p>
+            <p className="mt-10 text-center text-xs text-muted-foreground">{ai ? "Testo in bozza: confermiamo insieme ogni dettaglio." : "Testo di esempio: la storia vera la scriviamo insieme a te."}</p>
             <div className="mt-8 text-center"><Button size="lg" className="pv-cta shadow-glow" onClick={() => go("menu")}>Scopri il nostro {extra.menuTitle.toLowerCase()} →</Button></div>
           </section>
         </div>
@@ -1562,17 +1604,17 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
             <div className="pv-media-overlay absolute inset-0 -z-10" />
             <Eyebrow light center>{extra.menuTitle}</Eyebrow>
             <h1 className="pv-hero-split-title mt-4 font-display text-5xl font-bold pv-md:text-7xl"><SplitTitle text={extra.menuTitle} /></h1>
-            <div className="mt-8 flex flex-wrap justify-center gap-2">{tabs.map((t) => <a key={t} href={`#m-${t}`} className="pv-menu-tab flex items-center rounded-full border border-white/25 bg-preview-shade/35 px-4 py-1.5 text-sm font-medium text-preview-hero backdrop-blur-md transition hover:border-white/50 hover:bg-preview-shade/55">{t}</a>)}</div>
+            <div className="mt-8 flex flex-wrap justify-center gap-2">{tabs.map((t, ti) => <button key={`${ti}-${t}`} type="button" onClick={() => document.getElementById(`m-${ti}`)?.scrollIntoView({ behavior: "smooth" })} className="pv-menu-tab flex items-center rounded-full border border-white/25 bg-preview-shade/35 px-4 py-1.5 text-sm font-medium text-preview-hero backdrop-blur-md transition hover:border-white/50 hover:bg-preview-shade/55">{t}</button>)}</div>
           </section>
           <div className="mx-auto max-w-4xl px-5 py-16 pv-md:py-24">
             {tabs.map((t, ti) => (
-              <section key={t} id={`m-${t}`} className="mb-16 scroll-mt-28">
+              <section key={`${ti}-${t}`} id={`m-${ti}`} className="mb-16 scroll-mt-28">
                 <Reveal from="left"><h2 className="flex items-center gap-4 font-display text-2xl font-bold tracking-tight pv-md:text-4xl">{t}<span className="h-px flex-1 bg-gradient-to-r from-primary to-transparent" /></h2></Reveal>
                 <div className="mt-6 grid gap-4 pv-md:grid-cols-2">
                   {(extra.menu[t] ?? []).map((it, i) => {
                     const on = picked.includes(it.name);
                     return (
-                      <Reveal key={it.name} from="zoom" delay={i * 110} className="h-full">
+                      <Reveal key={`${ti}-${i}-${it.name}`} from="zoom" delay={i * 110} className="h-full">
                         <Tilt max={10} className="h-full"><div className="pv-card pv-lift group flex h-full gap-4 p-3.5">
                           <div className="h-24 w-24 shrink-0 overflow-hidden rounded-[1.1rem]"><img src={gallery[(ti + i) % gallery.length]} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover transition duration-700 group-hover:scale-110" /></div>
                           <div className="flex min-w-0 flex-1 flex-col py-0.5">
@@ -1589,10 +1631,10 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
                 </div>
               </section>
             ))}
-            <p className="text-center text-xs text-muted-foreground">Voci e prezzi di esempio: il listino vero lo inseriamo insieme.</p>
+            <p className="text-center text-xs text-muted-foreground">{ai ? "Prezzi indicativi: li confermiamo insieme." : "Voci e prezzi di esempio: il listino vero lo inseriamo insieme."}</p>
           </div>
         </div>
-      ) : (<div key="home" className={`pv-page-in ${embedded ? "h-full" : ""}`}>
+      ) : (<div key="home" className="pv-page-in">
       {/* HERO: video a schermo intero con zoom e dissolvenza allo scroll */}
       {design.hero === "editorial" ? (
         <EditorialHero name={data.n} label={`${data.c} · ${data.t}`} video={heroVideo} poster={heroPoster} embedded={embedded}>
@@ -1616,7 +1658,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
         <h1 className="pv-hero-split-title pv-drop mt-5 max-w-4xl font-display text-[2.6rem] font-bold leading-[0.95] tracking-[-0.035em] text-white pv-sm:text-6xl pv-md:text-8xl"><SplitTitle text={data.n} /></h1>
         <p className="pv-drop mt-5 max-w-xl text-base leading-relaxed text-preview-hero/90 pv-md:text-xl">{heroText}</p>
         {heroBadges}{heroActions}
-        {!embedded && <button onClick={() => jump("storia")} className="mt-10 inline-flex w-fit items-center gap-2 rounded-full border border-white/20 bg-white/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-white/85 backdrop-blur-md transition hover:bg-white/15" aria-label="Scorri ai contenuti">Scopri <ChevronDown className="h-4 w-4" /></button>}
+        {!embedded && <button type="button" onClick={() => (document.getElementById("storia") ?? document.querySelector(".pv-sheet section"))?.scrollIntoView({ behavior: "smooth" })} className="mt-8 inline-flex w-fit items-center gap-2 rounded-full border border-white/20 bg-white/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-white/85 backdrop-blur-md transition hover:bg-white/15" aria-label="Scorri ai contenuti">Scopri <ChevronDown className="h-4 w-4" /></button>}
       </VideoHero>
       )}
 
@@ -1626,7 +1668,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       {/* BARRA RAPIDA */}
       <nav aria-label="Azioni rapide" className="border-b border-foreground/5 bg-card/60">
         <div className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 py-3.5 text-sm [scrollbar-width:none] pv-md:justify-center pv-md:px-5 [&::-webkit-scrollbar]:hidden">
-          <button onClick={() => { const el = document.getElementById("menu"); if (el) el.scrollIntoView(); else go("menu"); }} className="pv-quick-action inline-flex shrink-0 items-center gap-2 rounded-full border border-foreground/10 bg-background/70 px-4 py-2 font-semibold tracking-tight shadow-sm transition hover:border-primary hover:bg-primary hover:text-primary-foreground">{extra.menuTitle}</button>
+          <button onClick={() => { const el = document.getElementById("menu"); if (el) el.scrollIntoView({ behavior: "smooth" }); else go("menu"); }} className="pv-quick-action inline-flex shrink-0 items-center gap-2 rounded-full border border-foreground/10 bg-background/70 px-4 py-2 font-semibold tracking-tight shadow-sm transition hover:border-primary hover:bg-primary hover:text-primary-foreground">{extra.menuTitle}</button>
           {tel && <a href={`tel:${tel}`} className="pv-quick-action flex shrink-0 items-center gap-2 rounded-full border border-foreground/10 bg-background/70 px-4 py-2 font-semibold tracking-tight shadow-sm transition hover:border-primary hover:bg-primary hover:text-primary-foreground"><Phone className="h-4 w-4" />Chiama</a>}
           <a href={directions} target="_blank" rel="noreferrer" className="pv-quick-action flex shrink-0 items-center gap-2 rounded-full border border-foreground/10 bg-background/70 px-4 py-2 font-semibold tracking-tight shadow-sm transition hover:border-primary hover:bg-primary hover:text-primary-foreground"><Navigation className="h-4 w-4" />Indicazioni</a>
           <button onClick={() => (document.getElementById("orari") ?? document.getElementById("contatti"))?.scrollIntoView({ behavior: "smooth" })} className="pv-quick-action flex shrink-0 items-center gap-2 rounded-full border border-foreground/10 bg-background/70 px-4 py-2 font-semibold tracking-tight shadow-sm transition hover:border-primary hover:bg-primary hover:text-primary-foreground"><Clock className="h-4 w-4" />Orari e contatti</button>
@@ -1639,7 +1681,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
           {([
             [data.v > 0 ? Star : Sparkles, data.v > 0 ? `${data.r.toFixed(1)} / 5` : "Nuovo online", data.v > 0 ? `${data.v} recensioni pubbliche` : "Voto non ancora disponibile"],
             [MapPin, data.c, `a ${town}`],
-            [Clock, todayLine ? "Orari pubblicati" : "Su appuntamento", todayLine ?? "Chiama per conferma"],
+            [Clock, todayHours ? "Orari pubblicati" : "Su appuntamento", todayHours ?? "Chiama per conferma"],
             [Phone, tel ? "Risposta diretta" : "Scrivici", data.p ?? "Dal modulo contatti"],
           ] as [LucideIcon, string, string][]).map(([Icon, k, v]) => (
             <div key={k} className="flex items-start gap-3 bg-card px-4 py-6 pv-md:px-8 pv-md:py-8">
@@ -1779,12 +1821,12 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
 
       {/* SELEZIONE MENU */}
       {picked.length > 0 && (
-        <div className="pv-tray-wrap fixed inset-x-0 bottom-6 z-30 flex justify-center px-3">
+        <div className="pv-tray-wrap fixed inset-x-0 bottom-6 z-30 flex justify-center px-3 pv-md:pr-24">
           <div className="pv-tray pv-tray-in flex w-full max-w-md items-center gap-2.5 rounded-2xl border border-foreground/10 bg-background/95 py-2 pl-2.5 pr-2 shadow-[var(--pv-elev-lg)] backdrop-blur-xl">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary font-display text-sm font-bold text-primary-foreground shadow-glow" aria-hidden="true">{picked.length}</span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold leading-tight">{picked.length === 1 ? picked[0] : `${picked.length} voci selezionate`}</p>
-              <p className="truncate text-xs text-muted-foreground">{picked.length === 1 ? "Pronta per la richiesta" : picked.join(" · ")}</p>
+              <p className="truncate text-xs text-muted-foreground">{picked.length === 1 ? "Pronta da inviare" : picked.join(" · ")}</p>
             </div>
             <button type="button" aria-label="Svuota selezione" onClick={() => setPicked([])} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"><Trash2 className="h-4 w-4" /></button>
             <Button size="sm" className="pv-cta shrink-0 px-4 shadow-glow" onClick={() => openWizard(picked)}>Prenota<ArrowRight /></Button>
@@ -1809,7 +1851,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       <div className={`pv-sticky-actions fixed inset-x-0 bottom-0 z-20 grid grid-cols-2 gap-2 border-t bg-background/95 p-3 backdrop-blur pv-md:hidden ${design.id === "editorial" ? "pv-editorial-actions" : ""}`}>
         {design.id === "editorial" ? (
           <>
-            <Button variant="outline" onClick={() => page === "home" ? jump("menu") : go("menu")}><UtensilsCrossed />{extra.menuTitle}</Button>
+            <Button variant="outline" onClick={() => (page === "home" && document.getElementById("menu") ? jump("menu") : go("menu"))}><UtensilsCrossed />{extra.menuTitle}</Button>
             <Button onClick={book}><CalendarDays />Prenota</Button>
           </>
         ) : (

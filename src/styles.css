@@ -177,7 +177,7 @@
 @keyframes pv-float { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-12px) rotate(2deg); } }
 @keyframes pv-kenburns { from { transform: scale(1.25) translate(2%, 2%); } to { transform: scale(1.05) translate(-2%, -1%); } }
 @keyframes pv-letter { from { opacity: 0; transform: translateY(0.8em) rotateX(-90deg) scale(.6); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
-@keyframes pv-drop { from { opacity: 0; transform: translateY(30px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes pv-drop { from { opacity: 0; transform: translateY(20px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes pv-orb { 0%,100% { transform: translate(0,0) scale(1); } 33% { transform: translate(60px,-40px) scale(1.2); } 66% { transform: translate(-40px,30px) scale(.9); } }
 @keyframes pv-marquee { to { transform: translateX(-50%); } }
 @keyframes pv-ring { from { transform: rotateX(-8deg) rotateY(0); } to { transform: rotateX(-8deg) rotateY(-360deg); } }
@@ -187,8 +187,8 @@
 @keyframes pv-spin { to { transform: rotate(360deg); } }
 .pv-float { animation: pv-float 6s ease-in-out infinite; }
 .pv-kenburns { animation: pv-kenburns 9s ease-out both; }
-.pv-letter { display: inline-block; opacity: 0; transform-origin: bottom; animation: pv-letter .8s cubic-bezier(.2,.8,.2,1.2) forwards; }
-.pv-drop { opacity: 0; animation: pv-drop 1s cubic-bezier(.2,.7,.2,1) forwards; }
+.pv-letter { display: inline-block; opacity: 0; transform-origin: bottom; animation: pv-letter .55s cubic-bezier(.2,.8,.2,1.2) forwards; }
+.pv-drop { opacity: 0; animation: pv-drop .6s cubic-bezier(.2,.7,.2,1) forwards; }
 .pv-orb { animation: pv-orb 14s ease-in-out infinite; }
 .pv-marquee { animation: pv-marquee 22s linear infinite; }
 .pv-marquee-slow { animation: pv-marquee 45s linear infinite; }
@@ -260,7 +260,6 @@
     linear-gradient(90deg, color-mix(in oklab, black 68%, transparent), color-mix(in oklab, black 24%, transparent) 72%, color-mix(in oklab, black 8%, transparent)),
     linear-gradient(to top, color-mix(in oklab, black 42%, transparent), transparent 62%);
 }
-.pv-editorial-hero { min-height: 100svh; }
 .pv-design-editorial .pv-editorial-copy h2 { color: white; }
 .pv-design-editorial .pv-editorial-copy p { text-shadow: 0 1px 14px rgb(0 0 0 / 35%); }
 .pv-design-editorial .pv-editorial-menu { scroll-margin-top: 5rem; }
@@ -336,7 +335,10 @@ html:has(.pv-smooth) { scroll-behavior: smooth; }
 .pv-mobile.pv-glass-bg .pv-price { white-space: nowrap; overflow-wrap: normal; }
 .pv-mobile .pv-editorial-row { grid-template-columns: 4.25rem minmax(0, 1fr) auto; gap: 0.75rem; }
 .pv-mobile .pv-editorial-row-img { width: 4.25rem; height: 4.25rem; }
-.pv-mobile .pv-chat-panel { height: min(26rem, calc(100dvh - 11.5rem - env(safe-area-inset-bottom))); }
+.pv-mobile .pv-chat-panel { height: min(26rem, calc(100dvh - 11.5rem - env(safe-area-inset-bottom))); background: var(--background); box-shadow: 0 24px 60px -18px color-mix(in oklab, var(--preview-shade) 55%, transparent); }
+.pv-mobile .pv-greet { display: none; }
+.pv-mobile.pv-glass-bg :is(.pv-hero-chip, .pv-hero-badge, .pv-header-bar, .pv-cta, .pv-eyebrow) { hyphens: none; }
+.pv-mobile.pv-glass-bg .pv-hero-chip { padding: 0.42rem 0.78rem; font-size: 0.62rem; letter-spacing: 0.12em; }
 
 /* Preview design ruleset: display tracking, balanced headings, readable body, visible focus, aligned prices. */
 .pv-glass-bg { line-height: 1.6; text-rendering: optimizeLegibility; overflow-x: clip; }
@@ -349,9 +351,9 @@ html:has(.pv-smooth) { scroll-behavior: smooth; }
 /* Pill hero (MotionSites Wild Pill): the window opens from a hairline, the words slide in. */
 @keyframes pv-pill-open { 0% { clip-path: inset(49% 50% round 999px); } 25% { clip-path: inset(0 49% round 999px); } 100% { clip-path: inset(0 0 round 999px); } }
 @keyframes pv-pill-word { from { opacity: 0; transform: translateY(0.25em); } to { opacity: 1; transform: none; } }
-.pv-pill-window { animation: pv-pill-open 2.1s cubic-bezier(.4,0,.2,1) both; }
-.pv-pill-word { animation: pv-pill-word 1.2s cubic-bezier(.2,.8,.2,1) .5s both; }
-.pv-pill-lines { color: var(--muted-foreground); opacity: .18; }
+.pv-pill-window { animation: pv-pill-open 1.6s cubic-bezier(.4,0,.2,1) both; box-shadow: inset 0 1px 0 color-mix(in oklab, white 45%, transparent), 0 18px 42px -24px color-mix(in oklab, var(--preview-shade) 65%, transparent); }
+.pv-pill-word { animation: pv-pill-word .85s cubic-bezier(.2,.8,.2,1) .25s both; }
+.pv-pill-lines { color: var(--muted-foreground); opacity: .14; }
 
 /* ------------------------------- */
 /* Premium preview system: surfaces, typography and finish. */
@@ -504,8 +506,8 @@ html:has(.pv-smooth) { scroll-behavior: smooth; }
 }
 .pv-design-editorial.pv-mobile .pv-sticky-actions { border-radius: 0.4rem; }
 .pv-mobile .pv-chat-launcher { bottom: calc(5.6rem + env(safe-area-inset-bottom)); transition: bottom .35s cubic-bezier(.2,.7,.2,1); }
-.pv-mobile .pv-chat-launcher.pv-chat-raised { bottom: calc(10.4rem + env(safe-area-inset-bottom)); }
-.pv-mobile .pv-chat-raised .pv-chat-panel { height: min(25rem, calc(100dvh - 16rem - env(safe-area-inset-bottom))); }
+.pv-mobile .pv-chat-launcher.pv-chat-raised { bottom: calc(10.85rem + env(safe-area-inset-bottom)); }
+.pv-mobile .pv-chat-raised .pv-chat-panel { height: min(24rem, calc(100dvh - 16.5rem - env(safe-area-inset-bottom))); }
 
 /* Anteprime interattive: layer, prenotazione, selezione menu, orari e chat. */
 .pv-layer-fill { position: fixed; inset: 0; }
