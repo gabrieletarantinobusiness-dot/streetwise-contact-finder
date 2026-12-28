@@ -67,7 +67,7 @@ function AlwaysOnVideo({ src, poster, lazy = false }: { src: string; poster: str
     v.setAttribute("muted", "");
     v.setAttribute("playsinline", "");
     v.setAttribute("webkit-playsinline", "");
-    const play = () => { if (v.paused) void v.play().catch(() => undefined); };
+    const play = () => { if (!v.error && v.paused) void v.play().catch(() => undefined); };
     play();
     const onVisible = () => { if (!document.hidden) play(); };
     const events = ["pause", "suspend", "stalled", "loadeddata", "canplay"] as const;
@@ -90,23 +90,18 @@ function AlwaysOnVideo({ src, poster, lazy = false }: { src: string; poster: str
   );
 }
 
-/** Light "pill window" hero: the business name opens around a translucent frame over the full-screen sector video. */
-function PillHero({ name, video, poster, embedded = false, children }: { name: string; video: string; poster: string; embedded?: boolean; children: ReactNode }) {
-  const ref = useRef<HTMLElement>(null);
-  const { scrollYProgress } = usePreviewScroll({ target: ref, offset: ["start start", "end start"] });
-  const grow = useTransform(scrollYProgress, [0, 0.7], [1, 1.12]);
-  const left = useTransform(scrollYProgress, [0, 0.7], ["0%", "-6%"]);
-  const right = useTransform(scrollYProgress, [0, 0.7], ["0%", "6%"]);
-  const words = name.trim().split(/\s+/);
-  const [a, b] = words.length > 1
-    ? [words.slice(0, Math.ceil(words.length / 2)).join(" "), words.slice(Math.ceil(words.length / 2)).join(" ")]
-    : [name.slice(0, Math.ceil(name.length / 2)), name.slice(Math.ceil(name.length / 2))];
+/** Centered poster hero over the full-screen sector video with clean eyebrow above the unbroken business name. */
+function PillHero({ name, label, video, poster, embedded = false, children }: { name: string; label: string; video: string; poster: string; embedded?: boolean; children: ReactNode }) {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const hasLongWord = words.some((w) => w.length > 13);
   const isLong = name.trim().length > 26;
-  const wordSize = isLong
-    ? "text-[clamp(1.85rem,7.8cqw,3.4rem)] pv-md:text-[clamp(1.75rem,3.6cqw,3.3rem)]"
-    : "text-[clamp(2.2rem,9.2cqw,4.5rem)] pv-md:text-[clamp(2rem,4.4cqw,4.4rem)]";
+  const titleSize = hasLongWord
+    ? "text-[clamp(1.85rem,7.8cqw,4.6rem)] pv-md:text-[clamp(2.8rem,5.4cqw,5.2rem)]"
+    : isLong
+      ? "text-[clamp(2rem,8cqw,4.5rem)] pv-md:text-[clamp(2.8rem,5.2cqw,5rem)]"
+      : "text-[clamp(2.4rem,10cqw,5.5rem)] pv-md:text-[clamp(3.2rem,6.2cqw,6rem)]";
   return (
-    <section ref={ref} className={`pv-pill-hero relative isolate overflow-hidden text-preview-hero ${embedded ? "min-h-full" : "min-h-[100svh]"}`}>
+    <section className={`pv-pill-hero relative isolate flex overflow-hidden text-preview-hero ${embedded ? "min-h-[var(--pv-viewport-h,42rem)]" : "min-h-[100svh]"}`}>
       <div className="absolute inset-0 -z-10">
         <AlwaysOnVideo src={video} poster={poster} />
       </div>
@@ -114,14 +109,12 @@ function PillHero({ name, video, poster, embedded = false, children }: { name: s
       <svg aria-hidden="true" className="pv-pill-lines pointer-events-none absolute inset-0 -z-10 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
         {Array.from({ length: 9 }, (_, i) => <path key={i} d={`M-10 ${95 - i * 9} C 30 ${80 - i * 9}, 60 ${105 - i * 11}, 110 ${60 - i * 8}`} fill="none" stroke="currentColor" strokeWidth={0.15 + (i % 3) * 0.08} />)}
       </svg>
-      <div className={`mx-auto flex max-w-6xl flex-col items-center justify-center px-5 text-center ${embedded ? "min-h-full pb-28 pt-24" : "min-h-[100svh] pb-28 pt-24 pv-md:pb-24 pv-md:pt-28"}`}>
-        <h1 className={`flex w-full max-w-full flex-col items-center gap-3 font-display font-extrabold leading-[0.98] tracking-[-0.04em] text-white ${isLong ? "pv-lg:flex-row pv-lg:justify-center pv-lg:gap-5" : "pv-md:flex-row pv-md:justify-center pv-md:gap-5"}`}>
-          <motion.span style={{ x: left }} className={`min-w-0 max-w-full text-balance ${wordSize} ${isLong ? "pv-lg:text-right" : "pv-md:text-right"}`}><span className="pv-pill-word block">{a}</span></motion.span>
-          <motion.span aria-hidden="true" style={{ scale: grow }} className="pv-pill-window relative hidden aspect-[2/1] w-[clamp(6.5rem,12cqw,11rem)] shrink-0 overflow-hidden rounded-full border border-white/50 bg-white/[0.08] pv-md:block" />
-          <span aria-hidden="true" className="h-1 w-14 rounded-full bg-white/55 pv-md:hidden" />
-          {b && <motion.span style={{ x: right }} className={`min-w-0 max-w-full text-balance ${wordSize} ${isLong ? "pv-lg:text-left" : "pv-md:text-left"}`}><span className="pv-pill-word block">{b}</span></motion.span>}
+      <div className={`pv-media-copy mx-auto flex w-full max-w-5xl flex-col items-center justify-center px-5 text-center ${embedded ? "min-h-[var(--pv-viewport-h,42rem)] pb-32 pt-24" : "min-h-[100svh] pb-36 pt-24 pv-md:pb-28 pv-md:pt-28"}`}>
+        <span className="pv-hero-chip pv-drop mb-4">{label}</span>
+        <h1 className={`pv-drop max-w-4xl text-balance font-display font-extrabold leading-[0.98] tracking-[-0.04em] text-white ${titleSize}`}>
+          <span className="pv-pill-word block">{name.trim()}</span>
         </h1>
-        <div className="pv-pill-copy pv-media-copy mt-7 flex w-full flex-col items-center [&>*]:mx-auto">{children}</div>
+        <div className="pv-pill-copy mt-6 flex w-full flex-col items-center [&>*]:mx-auto">{children}</div>
       </div>
     </section>
   );
@@ -136,14 +129,14 @@ function EditorialHero({ name, label, video, poster, embedded = false, children 
   const scale = useTransform(scrollYProgress, [0, 1], [1, 1.12]);
   const scrollToContent = () => (document.getElementById("menu") ?? document.getElementById("servizi") ?? document.querySelector(".pv-sheet section"))?.scrollIntoView({ behavior: "smooth" });
   return (
-    <section ref={ref} className={`pv-editorial-hero relative isolate flex overflow-hidden text-preview-hero ${embedded ? "min-h-full" : "min-h-[100svh]"}`}>
+    <section ref={ref} className={`pv-editorial-hero relative isolate flex overflow-hidden text-preview-hero ${embedded ? "min-h-[var(--pv-viewport-h,42rem)]" : "min-h-[100svh]"}`}>
       <motion.div style={{ scale }} className="absolute inset-0 -z-10 will-change-transform">
         <AlwaysOnVideo src={video} poster={poster} />
       </motion.div>
       <div className="pv-editorial-overlay absolute inset-0 -z-10" />
-      <div className={`pv-media-copy mx-auto flex w-full max-w-7xl flex-col justify-end px-5 ${embedded ? "pb-28 pt-24" : "pb-36 pt-28 pv-md:px-10 pv-md:pb-24 pv-md:pt-36"}`}>
-        <p className="pv-hero-chip pv-drop mb-5">{label}</p>
-        <h1 className="pv-drop max-w-5xl text-balance font-display text-[clamp(2.8rem,11cqw,8rem)] font-medium leading-[0.92] tracking-[-0.05em] text-white">{name}</h1>
+      <div className={`pv-media-copy mx-auto flex w-full max-w-7xl flex-col justify-end px-5 ${embedded ? "min-h-[var(--pv-viewport-h,42rem)] pb-32 pt-24" : "pb-36 pt-28 pv-md:px-10 pv-md:pb-24 pv-md:pt-32"}`}>
+        <p className="pv-hero-chip pv-drop mb-4">{label}</p>
+        <h1 className="pv-drop max-w-5xl text-balance font-display text-[clamp(2.4rem,11cqw,7rem)] font-medium leading-[0.92] tracking-[-0.05em] text-white">{name}</h1>
         <div className="pv-editorial-copy mt-6 max-w-2xl">{children}</div>
         {!embedded && <button type="button" onClick={scrollToContent} className="mt-8 inline-flex w-fit items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-white backdrop-blur-md transition hover:bg-white/20" aria-label="Scorri ai contenuti">Scopri di più <ChevronDown className="h-4 w-4" /></button>}
       </div>
@@ -158,15 +151,15 @@ function SplitHero({ name, label, video, poster, embedded = false, children }: {
   const lift = useTransform(scrollYProgress, [0, 1], ["0%", "-10%"]);
   const scale = useTransform(scrollYProgress, [0, 1], [1, 1.08]);
   return (
-    <section ref={ref} className={`pv-split-hero relative isolate overflow-hidden text-preview-hero ${embedded ? "min-h-full" : "min-h-[100svh]"}`}>
+    <section ref={ref} className={`pv-split-hero relative isolate overflow-hidden text-preview-hero ${embedded ? "min-h-[var(--pv-viewport-h,42rem)]" : "min-h-[100svh]"}`}>
       <div className="absolute inset-0 -z-10">
         <AlwaysOnVideo src={video} poster={poster} />
       </div>
       <div className="pv-editorial-overlay absolute inset-0 -z-10" />
-      <div className={`pv-media-copy mx-auto grid max-w-6xl items-center gap-10 px-5 pv-md:grid-cols-[1.05fr_1fr] pv-md:gap-14 ${embedded ? "min-h-full pb-28 pt-24" : "min-h-[100svh] pb-28 pt-24 pv-md:pb-28 pv-md:pt-28"}`}>
+      <div className={`pv-media-copy mx-auto grid max-w-6xl items-center gap-10 px-5 pv-md:grid-cols-[1.05fr_1fr] pv-md:gap-14 ${embedded ? "min-h-[var(--pv-viewport-h,42rem)] pb-32 pt-24" : "min-h-[100svh] pb-36 pt-24 pv-md:pb-28 pv-md:pt-28"}`}>
         <div className="min-w-0">
-          <p className="pv-hero-chip pv-drop mb-5">{label}</p>
-          <h1 className="pv-drop text-balance font-display text-[clamp(2.4rem,8.8cqw,6rem)] font-extrabold leading-[0.92] tracking-[-0.04em] text-white">{name}</h1>
+          <p className="pv-hero-chip pv-drop mb-4">{label}</p>
+          <h1 className="pv-drop text-balance font-display text-[clamp(2.1rem,8.4cqw,5.5rem)] font-extrabold leading-[0.94] tracking-[-0.04em] text-white">{name}</h1>
           <div className="mt-6">{children}</div>
         </div>
         <motion.div style={{ y: lift }} className="relative mx-auto hidden w-full max-w-md pv-md:block">
@@ -191,12 +184,12 @@ function VideoHero({ video, poster, embedded = false, children }: { video: strin
   const y = useTransform(scrollYProgress, [0, 1], ["0%", staticMotion ? "0%" : "10%"]);
   const textY = useTransform(scrollYProgress, [0, 1], ["0%", staticMotion ? "0%" : "-12%"]);
   return (
-    <section ref={ref} className={`relative isolate overflow-hidden text-preview-hero ${embedded ? "min-h-full" : "min-h-[100svh]"}`}>
+    <section ref={ref} className={`relative isolate overflow-hidden text-preview-hero ${embedded ? "min-h-[var(--pv-viewport-h,42rem)]" : "min-h-[100svh]"}`}>
       <motion.div style={{ scale, opacity, y }} className="absolute inset-0 -z-10 will-change-transform">
         <AlwaysOnVideo src={video} poster={poster} />
       </motion.div>
       <div className="pv-media-overlay absolute inset-0 -z-10" />
-      <motion.div style={{ y: textY, opacity }} className={`pv-media-copy mx-auto flex min-h-full max-w-6xl flex-col justify-end px-5 will-change-transform ${embedded ? "pb-24 pt-24" : "min-h-[100svh] pb-36 pt-28 pv-md:pb-28 pv-md:pt-32"}`}>{children}</motion.div>
+      <motion.div style={{ y: textY, opacity }} className={`pv-media-copy mx-auto flex min-h-full max-w-6xl flex-col justify-end px-5 will-change-transform ${embedded ? "min-h-[var(--pv-viewport-h,42rem)] pb-32 pt-24" : "min-h-[100svh] pb-36 pt-28 pv-md:pb-28 pv-md:pt-32"}`}>{children}</motion.div>
     </section>
   );
 }
@@ -414,13 +407,14 @@ function ScrollStatement({ text }: { text: string }) {
 
 type ServiceItem = { title: string; text: string; src: string };
 
-/** Pinned section on capable devices, native horizontal scroll when reduced-motion is active. */
-function HorizontalServices({ items, extra, title, embedded = false }: { items: ServiceItem[]; extra: ServiceItem[]; title: string; theme: PreviewTheme; embedded?: boolean }) {
+/** Pinned horizontal scroll on desktop; native swipeable track on mobile, embedded preview, or reduced motion. */
+function HorizontalServices({ items, extra, title, embedded = false, mobile = false }: { items: ServiceItem[]; extra: ServiceItem[]; title: string; theme: PreviewTheme; embedded?: boolean; mobile?: boolean }) {
   const ref = useRef<HTMLElement>(null);
   const trackA = useRef<HTMLDivElement>(null);
   const trackB = useRef<HTMLDivElement>(null);
   const container = useContext(PreviewScrollContainer);
   const reduce = useReducedMotion() ?? false;
+  const useNative = reduce || mobile || embedded;
   const [dist, setDist] = useState({ a: 0, b: 0 });
   const [viewportHeight, setViewportHeight] = useState(0);
   useIsoLayoutEffect(() => {
@@ -439,19 +433,21 @@ function HorizontalServices({ items, extra, title, embedded = false }: { items: 
     return () => { ro.disconnect(); window.removeEventListener("resize", measure); };
   }, [items.length, extra.length, container]);
   const { scrollYProgress } = usePreviewScroll({ target: ref, offset: ["start start", "end end"] });
-  const xa = useTransform(scrollYProgress, [0, 1], [0, reduce ? 0 : -dist.a]);
-  const xb = useTransform(scrollYProgress, [0, 1], [reduce ? 0 : -dist.b, 0]);
+  const xa = useTransform(scrollYProgress, [0, 1], [0, useNative ? 0 : -dist.a]);
+  const xb = useTransform(scrollYProgress, [0, 1], [0, useNative ? 0 : -dist.b]);
   const pin = Math.max(dist.a, dist.b);
   return (
-    <section ref={ref} aria-label="Servizi in dettaglio" className={`pv-service-scroll relative bg-muted/45 text-foreground ${reduce ? "pv-service-native" : ""} ${embedded ? "pv-service-embedded" : ""}`} style={!reduce && viewportHeight > 0 ? ({ height: viewportHeight + pin, "--pv-scroll-height": `${viewportHeight}px` } as CSSProperties) : undefined}>
-      <div className="pv-service-pin sticky top-0 flex h-[100svh] flex-col justify-center gap-4 overflow-hidden" style={viewportHeight > 0 ? { height: "var(--pv-scroll-height, 100svh)" } : undefined}>
+    <section ref={ref} aria-label="Servizi in dettaglio" className={`pv-service-scroll relative bg-muted/45 text-foreground ${useNative ? "pv-service-native" : ""} ${embedded ? "pv-service-embedded" : ""}`} style={!useNative && viewportHeight > 0 ? ({ height: viewportHeight + pin, "--pv-scroll-height": `${viewportHeight}px` } as CSSProperties) : undefined}>
+      <div className="pv-service-pin sticky top-0 flex h-[100svh] flex-col justify-center gap-4 overflow-hidden" style={!useNative && viewportHeight > 0 ? { height: "var(--pv-scroll-height, 100svh)" } : undefined}>
         <p className="pv-eyebrow relative px-5 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground pv-md:px-12">{title}</p>
-        <motion.div ref={trackA} style={{ x: xa }} className="pv-service-track relative flex w-max gap-5 px-5 will-change-transform pv-md:px-12" tabIndex={0} role="region" aria-label="Foto dei servizi">
+        <motion.div ref={trackA} style={{ x: xa }} className="pv-service-track relative flex w-max gap-4 px-5 will-change-transform pv-md:gap-5 pv-md:px-12" tabIndex={0} role="region" aria-label="Foto dei servizi">
           {items.map((it) => <ServiceCard key={it.title} it={it} />)}
         </motion.div>
-        <motion.div ref={trackB} style={{ x: xb }} className="pv-service-track relative flex w-max gap-5 px-5 will-change-transform pv-md:px-12" tabIndex={0} role="region" aria-label="Punti di forza">
-          {extra.map((it, i) => <ServiceCard key={i} it={it} small />)}
-        </motion.div>
+        {extra.length > 0 && (
+          <motion.div ref={trackB} style={{ x: xb }} className="pv-service-track relative flex w-max gap-4 px-5 will-change-transform pv-md:gap-5 pv-md:px-12" tabIndex={0} role="region" aria-label="Punti di forza">
+            {extra.map((it, i) => <ServiceCard key={i} it={it} small />)}
+          </motion.div>
+        )}
       </div>
     </section>
   );
@@ -460,10 +456,10 @@ function ServiceCard({ it, small }: { it: ServiceItem; n?: number; small?: boole
   return (
     <article className={`pv-service-card group relative shrink-0 overflow-hidden rounded-[calc(var(--radius)*1.1)] ${small ? "h-[24svh] w-[60cqw] pv-md:w-[30cqw]" : "h-[38svh] w-[78cqw] pv-md:w-[42cqw]"}`}>
       <img src={it.src} alt="" loading="lazy" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" />
-      <div className="absolute inset-0 bg-gradient-to-t from-preview-shade/90 via-preview-shade/35 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-t from-preview-shade/90 via-preview-shade/40 to-transparent" />
       <div className="absolute inset-x-0 bottom-0 p-5 text-preview-hero pv-md:p-7">
-        <h3 className={`font-display font-medium tracking-[-0.02em] ${small ? "text-lg pv-md:text-2xl" : "text-2xl pv-md:text-3xl"}`}>{it.title}</h3>
-        {!small && <p className="mt-2 max-w-md text-sm leading-relaxed text-white/85">{it.text}</p>}
+        <h3 className={`line-clamp-2 font-display font-medium tracking-[-0.02em] ${small ? "text-lg pv-md:text-2xl" : "text-2xl pv-md:text-3xl"}`}>{it.title}</h3>
+        {!small && <p className="mt-2 line-clamp-2 max-w-md text-sm leading-relaxed text-white/85">{it.text}</p>}
       </div>
     </article>
   );
@@ -477,7 +473,7 @@ function Mosaic({ photos, onOpen }: { photos: string[]; onOpen: (index: number) 
     <div className="grid auto-rows-[9rem] grid-cols-2 gap-3 pv-md:auto-rows-[12rem] pv-md:gap-4 pv-md:grid-cols-4">
       {tiles.map((src, i) => (
         <Reveal key={i} from="zoom" delay={i * 80} className={spans[i] ?? ""}>
-          <button onClick={() => onOpen(i % photos.length)} aria-label={`Apri foto ${i + 1}`} className="group relative h-full w-full overflow-hidden rounded-[1.15rem] border border-foreground/5 shadow-card">
+          <button onClick={() => onOpen(i % photos.length)} aria-label={`Apri foto ${i + 1}`} className="group relative h-full w-full overflow-hidden rounded-[calc(var(--radius)*1.1)] border border-foreground/5 shadow-card">
             <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover transition duration-700 group-hover:scale-110" />
             <span className="absolute inset-0 bg-gradient-to-t from-preview-shade/40 via-transparent to-transparent opacity-70 transition group-hover:opacity-100" />
             <span className="pv-tile-hint absolute right-2.5 top-2.5 grid h-8 w-8 place-items-center rounded-full border border-white/25 bg-preview-shade/45 text-preview-hero opacity-0 transition group-hover:opacity-100"><Plus className="h-4 w-4" /></span>

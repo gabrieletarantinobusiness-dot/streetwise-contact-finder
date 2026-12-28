@@ -78,7 +78,7 @@ const DESIGN_BASE: Record<PreviewDesignId, Omit<PreviewDesign, "palette"> & { ba
   },
   poster: {
     id: "poster", hero: "poster", services: "cards", font: "technical", storyFirst: false,
-    base: { "--background": "var(--preview-silver)", "--foreground": "var(--preview-ink)", "--card": "var(--preview-paper)", "--muted": "var(--preview-silver)", "--radius": "1rem" },
+    base: { "--background": "var(--preview-paper)", "--foreground": "var(--preview-ink)", "--card": "var(--preview-surface)", "--muted": "var(--preview-silver)", "--radius": "1rem" },
   },
 };
 

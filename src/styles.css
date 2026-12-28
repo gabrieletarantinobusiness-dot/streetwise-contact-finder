@@ -69,8 +69,8 @@
   --preview-line: oklch(0.86 0 0);
   --preview-overlap-shadow: 0 -28px 70px -32px color-mix(in oklab, var(--preview-ink) 26%, transparent);
   --preview-media-overlay:
-    radial-gradient(120% 100% at 18% 100%, color-mix(in oklab, var(--preview-shade) 82%, transparent), transparent 62%),
-    linear-gradient(to top, color-mix(in oklab, var(--preview-shade) 84%, transparent), color-mix(in oklab, var(--preview-shade) 42%, transparent) 44%, color-mix(in oklab, var(--preview-shade) 6%, transparent) 78%);
+    radial-gradient(120% 100% at 18% 100%, color-mix(in oklab, var(--preview-shade) 88%, transparent), transparent 68%),
+    linear-gradient(to top, color-mix(in oklab, var(--preview-shade) 88%, transparent), color-mix(in oklab, var(--preview-shade) 62%, transparent) 48%, color-mix(in oklab, var(--preview-shade) 42%, transparent) 100%);
   --preview-media-text-shadow: 0 2px 18px color-mix(in oklab, var(--preview-shade) 70%, transparent);
   --preview-hero: oklch(0.98 0.008 85);
   --preview-shade: oklch(0.12 0.02 50);
@@ -246,13 +246,13 @@
 .pv-design-editorial .pv-header-bar { border-radius: 0.2rem; }
 .pv-editorial-overlay {
   background:
-    linear-gradient(90deg, color-mix(in oklab, black 78%, transparent), color-mix(in oklab, black 50%, transparent) 55%, color-mix(in oklab, black 28%, transparent)),
-    linear-gradient(to top, color-mix(in oklab, black 74%, transparent), color-mix(in oklab, black 34%, transparent) 46%, color-mix(in oklab, black 16%, transparent) 82%);
+    linear-gradient(90deg, color-mix(in oklab, black 82%, transparent), color-mix(in oklab, black 58%, transparent) 58%, color-mix(in oklab, black 42%, transparent)),
+    linear-gradient(to top, color-mix(in oklab, black 80%, transparent), color-mix(in oklab, black 48%, transparent) 52%, color-mix(in oklab, black 34%, transparent) 100%);
 }
 .pv-pill-overlay {
   background:
-    radial-gradient(90% 80% at 50% 48%, color-mix(in oklab, black 64%, transparent), color-mix(in oklab, black 40%, transparent) 68%, color-mix(in oklab, black 52%, transparent)),
-    linear-gradient(to top, color-mix(in oklab, black 68%, transparent), transparent 55%);
+    radial-gradient(95% 85% at 50% 46%, color-mix(in oklab, black 68%, transparent), color-mix(in oklab, black 48%, transparent) 68%, color-mix(in oklab, black 56%, transparent)),
+    linear-gradient(to top, color-mix(in oklab, black 78%, transparent), color-mix(in oklab, black 36%, transparent) 60%, color-mix(in oklab, black 32%, transparent) 100%);
 }
 .pv-design-editorial .pv-editorial-copy h2 { color: white; }
 .pv-design-editorial .pv-editorial-copy p { text-shadow: 0 1px 14px rgb(0 0 0 / 45%); }
@@ -268,8 +268,9 @@
 .pv-service-embedded .pv-service-track article { width: min(82cqw, 28rem); height: calc(var(--pv-scroll-height) * .4); }
 .pv-service-embedded .pv-service-track:last-of-type article { width: min(66cqw, 22rem); height: calc(var(--pv-scroll-height) * .24); }
 .pv-service-native { height: auto !important; container-type: inline-size; }
-.pv-service-native .pv-service-pin { position: relative; height: auto; padding-block: 2.5rem; }
-.pv-service-native .pv-service-track { width: 100%; transform: none !important; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; scroll-padding-inline: 1.25rem; touch-action: pan-x pan-y; will-change: auto; }
+.pv-service-native .pv-service-pin { position: relative; height: auto; padding-block: 3rem; }
+.pv-service-native .pv-service-track { width: 100%; transform: none !important; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; scroll-padding-inline: 1.25rem; touch-action: pan-x pan-y; will-change: auto; scrollbar-width: none; }
+.pv-service-native .pv-service-track::-webkit-scrollbar { display: none; }
 .pv-service-native .pv-service-track article { width: min(82cqw, 28rem); scroll-snap-align: start; }
 .pv-service-native .pv-service-track:first-of-type article { height: 21rem; }
 .pv-service-native .pv-service-track:last-of-type article { width: min(66cqw, 22rem); height: 12rem; }
@@ -279,7 +280,7 @@
 
 /* Studio: l’anteprima resta contenuta nel pannello live invece di coprire l’editor.
    inline-size containers limitano cqw alla larghezza del riquadro (390px in Mobile) senza alterare i fixed sulle pagine pubbliche. */
-.studio-preview .fixed { position: absolute; transform: translateY(var(--pv-scroll-y, 0px)); }
+.studio-preview .fixed { position: absolute; top: var(--pv-scroll-y, 0px); }
 .studio-preview { isolation: isolate; container-type: inline-size; }
 
 /* Anteprima: fluidità */
@@ -300,7 +301,7 @@ html:has(.pv-smooth) { scroll-behavior: smooth; }
 .pv-mobile .pv-letter { animation: none; filter: none; }
 .pv-mobile .pv-editorial-overlay {
   background:
-    linear-gradient(to top, color-mix(in oklab, black 82%, transparent), color-mix(in oklab, black 52%, transparent) 50%, color-mix(in oklab, black 28%, transparent));
+    linear-gradient(to top, color-mix(in oklab, black 84%, transparent), color-mix(in oklab, black 60%, transparent) 52%, color-mix(in oklab, black 44%, transparent) 100%);
 }
 .pv-mobile.pv-glass-bg { background-attachment: scroll; }
 .pv-mobile .pv-tilt { transform: none !important; will-change: auto; }
@@ -317,9 +318,9 @@ html:has(.pv-smooth) { scroll-behavior: smooth; }
 .pv-mobile.pv-glass-bg { font-size: 1rem; line-height: 1.55; }
 .pv-mobile.pv-glass-bg :is(h1, h2, h3, p, li, dd, dt, blockquote, figcaption) { overflow-wrap: break-word; hyphens: auto; }
 .pv-mobile.pv-glass-bg :is(a, button) { overflow-wrap: break-word; }
-.pv-mobile.pv-glass-bg :is(h1, h2, h3) { text-wrap: balance; letter-spacing: -0.02em; }
-.pv-mobile.pv-glass-bg .pv-hero-split-title { font-size: clamp(2.2rem, 9.5cqw, 2.9rem); line-height: 1.08; letter-spacing: -0.03em; overflow-wrap: anywhere; }
-.pv-mobile .pv-editorial-hero h1 { font-size: clamp(2.5rem, 11cqw, 3.2rem); line-height: 1.0; letter-spacing: -0.035em; }
+.pv-mobile.pv-glass-bg :is(h1, h2, h3) { text-wrap: balance; letter-spacing: -0.02em; hyphens: none; }
+.pv-mobile.pv-glass-bg .pv-hero-split-title { font-size: clamp(2.2rem, 9.5cqw, 2.9rem); line-height: 1.08; letter-spacing: -0.03em; overflow-wrap: break-word; }
+.pv-mobile .pv-editorial-hero h1 { font-size: clamp(2.2rem, 9.5cqw, 3rem); line-height: 1.02; letter-spacing: -0.035em; }
 .pv-mobile .pv-hero-split-title .pv-letter-word { white-space: normal; }
 .pv-mobile.pv-glass-bg h2 { font-size: clamp(1.45rem, 6.5cqw, 1.9rem); line-height: 1.15; }
 .pv-mobile.pv-glass-bg h3 { font-size: clamp(1.05rem, 4.8cqw, 1.25rem); line-height: 1.2; }
@@ -330,10 +331,11 @@ html:has(.pv-smooth) { scroll-behavior: smooth; }
 .pv-mobile.pv-glass-bg .pv-price { white-space: nowrap; overflow-wrap: normal; }
 .pv-mobile .pv-editorial-row { grid-template-columns: 4.25rem minmax(0, 1fr) auto; gap: 0.75rem; }
 .pv-mobile .pv-editorial-row-img { width: 4.25rem; height: 4.25rem; }
-.pv-mobile .pv-chat-panel { height: min(26rem, calc(100dvh - 11.5rem - env(safe-area-inset-bottom))); background: var(--background); box-shadow: 0 12px 32px -12px color-mix(in oklab, var(--preview-shade) 35%, transparent); }
+.pv-mobile .pv-chat-panel { height: min(27rem, calc(100dvh - 11.5rem - env(safe-area-inset-bottom))); background: var(--background); box-shadow: 0 12px 32px -12px color-mix(in oklab, var(--preview-shade) 35%, transparent); }
+.studio-preview.pv-mobile .pv-chat-panel { max-height: calc(var(--pv-viewport-h, 720px) - 10.5rem); }
 .pv-mobile .pv-greet { display: none; }
-.pv-mobile.pv-glass-bg :is(.pv-hero-chip, .pv-hero-badge, .pv-header-bar, .pv-cta, .pv-eyebrow) { hyphens: none; }
-.pv-mobile.pv-glass-bg .pv-hero-chip { padding: 0.35rem 0; font-size: 0.66rem; letter-spacing: 0.12em; }
+.pv-mobile.pv-glass-bg :is(.pv-hero-chip, .pv-hero-badge, .pv-header-bar, .pv-cta, .pv-header-cta, .pv-eyebrow) { hyphens: none; }
+.pv-mobile.pv-glass-bg .pv-hero-chip { padding: 0.25rem 0; font-size: 0.68rem; letter-spacing: 0.12em; }
 
 /* Preview design ruleset: display tracking, balanced headings, readable body (55–75ch), visible focus, aligned prices. */
 .pv-glass-bg { line-height: 1.6; text-rendering: optimizeLegibility; overflow-x: clip; }
@@ -416,22 +418,35 @@ html:has(.pv-smooth) { scroll-behavior: smooth; }
   transition: background-color .2s ease, color .2s ease, border-color .2s ease, opacity .2s ease;
 }
 .pv-glass-bg .pv-cta:hover { transform: none; }
+.pv-glass-bg .pv-header-cta {
+  height: 2.375rem;
+  padding-inline: 1rem;
+  border-radius: 9999px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  box-shadow: none;
+}
+.pv-mobile.pv-glass-bg .pv-header-cta {
+  height: 2.75rem;
+  min-height: 2.75rem;
+  padding-inline: 0.95rem;
+}
 .pv-hero-badge {
-  border: 1px solid color-mix(in oklab, white 22%, transparent);
-  background: color-mix(in oklab, var(--preview-shade) 52%, transparent);
-  color: var(--preview-hero);
+  border: 1px solid color-mix(in oklab, white 28%, transparent);
+  background: color-mix(in oklab, var(--preview-shade) 72%, transparent);
+  color: white;
   backdrop-filter: none;
 }
 .pv-glass-bg .pv-hero-ghost {
   border-color: color-mix(in oklab, white 34%, transparent);
-  background: color-mix(in oklab, var(--preview-shade) 28%, transparent);
+  background: color-mix(in oklab, var(--preview-shade) 36%, transparent);
   color: var(--preview-hero);
   box-shadow: none;
   backdrop-filter: none;
 }
 .pv-glass-bg .pv-hero-ghost:hover {
   border-color: color-mix(in oklab, white 58%, transparent);
-  background: color-mix(in oklab, var(--preview-shade) 48%, transparent);
+  background: color-mix(in oklab, var(--preview-shade) 54%, transparent);
   color: var(--preview-hero);
 }
 .pv-header-bar { box-shadow: none; }
@@ -444,7 +459,7 @@ html:has(.pv-smooth) { scroll-behavior: smooth; }
   border-radius: 0;
   background: transparent;
   padding: 0.25rem 0;
-  color: color-mix(in oklab, var(--preview-hero) 88%, transparent);
+  color: color-mix(in oklab, var(--preview-hero) 92%, transparent);
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.14em;
@@ -453,7 +468,7 @@ html:has(.pv-smooth) { scroll-behavior: smooth; }
 }
 .pv-hero-chip::before { display: none; }
 .pv-chat-fab {
-  box-shadow: 0 4px 14px -4px color-mix(in oklab, var(--preview-shade) 28%, transparent);
+  box-shadow: 0 8px 20px -6px color-mix(in oklab, var(--preview-shade) 40%, transparent);
 }
 .pv-tabs {
   background: var(--muted);
@@ -466,14 +481,14 @@ html:has(.pv-smooth) { scroll-behavior: smooth; }
 .pv-font-editorial h2,
 .pv-font-editorial h3 { font-weight: 500; letter-spacing: -0.035em; }
 .pv-glass-bg .pv-section-head h2 { letter-spacing: -0.03em; }
-.pv-glass-bg .pv-media-copy .pv-hero-chip { text-shadow: none; }
+.pv-glass-bg .pv-media-copy .pv-hero-chip { text-shadow: 0 1px 12px color-mix(in oklab, black 60%, transparent); }
 
 /* Phone refinements for the premium surfaces. */
 .pv-mobile .pv-grain { display: none; }
 .pv-mobile .pv-card { box-shadow: 0 1px 2px color-mix(in oklab, var(--preview-shade) 5%, transparent), 0 12px 26px -20px color-mix(in oklab, var(--preview-shade) 30%, transparent); }
 .pv-mobile .pv-lift:hover { transform: none; box-shadow: 0 1px 2px color-mix(in oklab, var(--preview-shade) 5%, transparent), 0 12px 26px -20px color-mix(in oklab, var(--preview-shade) 30%, transparent); }
-.pv-mobile .pv-hero-badge, .pv-mobile .pv-hero-chip, .pv-mobile.pv-glass-bg .pv-hero-ghost { backdrop-filter: none; }
-.pv-mobile .pv-hero-badge, .pv-mobile .pv-hero-chip { background: color-mix(in oklab, var(--preview-shade) 56%, transparent); }
+.pv-mobile .pv-hero-badge, .pv-mobile.pv-glass-bg .pv-hero-ghost { backdrop-filter: none; }
+.pv-mobile .pv-hero-badge { background: color-mix(in oklab, var(--preview-shade) 74%, transparent); }
 .pv-mobile.pv-glass-bg .pv-cta:hover { transform: none; }
 .pv-mobile .pv-sticky-actions {
   left: 0.75rem;
@@ -481,19 +496,23 @@ html:has(.pv-smooth) { scroll-behavior: smooth; }
   bottom: calc(0.75rem + env(safe-area-inset-bottom));
   border: 1px solid color-mix(in oklab, var(--foreground) 10%, transparent);
   border-radius: 1.3rem;
-  background: color-mix(in oklab, var(--background) 92%, transparent);
+  background: color-mix(in oklab, var(--card) 96%, transparent);
+  backdrop-filter: blur(12px);
   padding: 0.5rem;
   padding-bottom: 0.5rem;
   box-shadow: 0 20px 46px -18px color-mix(in oklab, var(--preview-shade) 42%, transparent);
 }
+.pv-mobile .pv-sticky-actions :is(a, button) { border-radius: 0.9rem; }
 .pv-design-editorial.pv-mobile .pv-sticky-actions { border-radius: 0.4rem; }
-.pv-mobile .pv-chat-launcher { bottom: calc(5.6rem + env(safe-area-inset-bottom)); transition: bottom .35s cubic-bezier(.2,.7,.2,1); }
+.pv-design-editorial.pv-mobile .pv-sticky-actions :is(a, button) { border-radius: 0.25rem; }
+.pv-mobile .pv-chat-launcher { bottom: calc(5.5rem + env(safe-area-inset-bottom)); transition: bottom .35s cubic-bezier(.2,.7,.2,1); }
 .pv-mobile .pv-chat-launcher.pv-chat-raised { bottom: calc(10.85rem + env(safe-area-inset-bottom)); }
 .pv-mobile .pv-chat-raised .pv-chat-panel { height: min(24rem, calc(100dvh - 16.5rem - env(safe-area-inset-bottom))); }
+.studio-preview.pv-mobile .pv-chat-raised .pv-chat-panel { max-height: calc(var(--pv-viewport-h, 720px) - 15.5rem); }
 
 /* Anteprime interattive: layer, prenotazione, selezione menu, orari e chat. */
 .pv-layer-fill { position: fixed; inset: 0; }
-.studio-preview .pv-layer-fill { position: absolute; transform: translateY(var(--pv-scroll-y, 0px)); }
+.studio-preview .pv-layer-fill { position: absolute; top: var(--pv-scroll-y, 0px); bottom: auto; left: 0; right: 0; height: var(--pv-viewport-h, 720px); }
 @keyframes pv-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes pv-sheet-up { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
 @keyframes pv-lightbox-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
