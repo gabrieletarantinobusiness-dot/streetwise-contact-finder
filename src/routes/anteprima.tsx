@@ -1119,7 +1119,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       </section>
     </>),
     horizontal: (<>
-      <HorizontalServices embedded={embedded} theme={theme} title={`I servizi di ${data.n}`} items={copy.services.slice(0, 4).map((t, i) => ({ title: t, text: serviceText(i), src: gallery[(i + 1) % gallery.length]! }))} extra={[...perks, ...perks].slice(0, 6).map((t, i) => ({ title: t.title, text: t.text, src: gallery[(i + 3) % gallery.length]! }))} />
+      <HorizontalServices embedded={embedded} mobile={(rootWidth || 390) < 768} theme={theme} title={`I servizi di ${data.n}`} items={copy.services.slice(0, 4).map((t, i) => ({ title: t, text: serviceText(i), src: gallery[(i + 1) % gallery.length]! }))} extra={[...perks, ...perks].slice(0, 6).map((t, i) => ({ title: t.title, text: t.text, src: gallery[(i + 3) % gallery.length]! }))} />
     </>),
     steps: (<>
       {ai?.steps && (
@@ -1537,9 +1537,8 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
           {heroBadges}{heroActions}
         </EditorialHero>
       ) : design.hero === "poster" ? (
-        <PillHero name={data.n} video={heroVideo} poster={heroPoster} embedded={embedded}>
-          <span className="pv-hero-chip pv-drop">{data.c} · {data.t}</span>
-          <p className="pv-drop mt-5 max-w-xl text-base leading-relaxed text-white/90 pv-md:text-xl">{heroText}</p>
+        <PillHero name={data.n} label={`${data.c} · ${data.t}`} video={heroVideo} poster={heroPoster} embedded={embedded}>
+          <p className="pv-drop max-w-xl text-base leading-relaxed text-white/90 pv-md:text-xl">{heroText}</p>
           {heroBadges}{heroActions}
         </PillHero>
       ) : design.hero === "split" ? (
