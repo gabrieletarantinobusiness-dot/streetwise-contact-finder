@@ -1,5 +1,6 @@
 import { extractPublishedEmails, type FoundEmail } from './free-emails';
 import { readPgDetails } from './pg-details.server';
+import { PG_LISTING_URL } from './pg-data';
 import {
   emailsInResults, parseExaResults, parseSerpApiResults, parseFirecrawlResults, parseHunterEmails, parseSerperResults,
   parseTavilyResults, publicHttpsUrl, websiteDomain,
@@ -334,7 +335,7 @@ export async function findFreeEmails(
       for (const e of await getOsmEmails(d.osmId)) found.push({ email: e, source: `https://www.openstreetmap.org/${d.osmId.split(':').slice(1).join('/')}` });
     } catch { /* Overpass busy */ }
   }
-  if (d.listingUrl && /^https:\/\/www\.paginegialle\.it\/[a-z0-9-]+$/i.test(d.listingUrl)) {
+  if (d.listingUrl && PG_LISTING_URL.test(d.listingUrl)) {
     const detail = await readPgDetails(d.listingUrl);
     if (detail.status !== 'unknown') directory = { pgWebsiteChecked: true, websiteCheck: detail.status,
       ...(detail.website ? { website: detail.website } : {}) };

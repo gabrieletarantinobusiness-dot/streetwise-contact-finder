@@ -1,1 +1,1 @@
-- [ ] Verificare il filtro sito nella scheda PagineGialle e il blocco finale delle proposte dell’agente.
+- [x] Verificare il filtro sito nella scheda PagineGialle e il blocco finale delle proposte dell’agente.

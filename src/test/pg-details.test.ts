@@ -23,9 +23,18 @@ describe('individual PagineGialle website check', () => {
       expect((await readPgDetails(url, vi.fn<typeof fetch>().mockResolvedValue(response))).status).toBe('unknown');
     }
   });
+  it('ignores recaptcha_sitekey in inline scripts and checks nested detail URLs', async () => {
+    const nested = 'https://www.paginegialle.it/palermo-pa/ristoranti/pizzeria-villa-costanza';
+    const html = `<script>recaptcha_sitekey:"6Lc...", captcha:true</script>${readable}<a data-tr="scheda_azienda__cta_sitoweb" href="https://villacostanza.com">Sito web</a>info@villacostanza.com`;
+    expect(await readPgDetails(nested, vi.fn<typeof fetch>().mockResolvedValue(new Response(html))))
+      .toEqual({ status: 'found', website: 'https://villacostanza.com', emails: ['info@villacostanza.com'] });
+  });
   it('never follows an arbitrary URL', async () => {
     const fetcher = vi.fn<typeof fetch>();
-    expect((await readPgDetails('https://localhost/private', fetcher)).status).toBe('unknown');
+    for (const bad of ['https://localhost/private', 'https://www.paginegialle.it/ricerca/pizzerie/palermo',
+      'https://www.paginegialle.it/pizza-lab/contattaci']) {
+      expect((await readPgDetails(bad, fetcher)).status).toBe('unknown');
+    }
     expect(fetcher).not.toHaveBeenCalled();
   });
   it('returns website evidence through the normal email-discovery path', async () => {
@@ -40,10 +49,14 @@ describe('individual PagineGialle website check', () => {
 describe('final server-side draft gate', () => {
   it('blocks known websites, newly discovered websites and unreadable PG pages; allows checked no-site prospects', async () => {
     vi.stubEnv('DISCORD_API_KEY', '');
+    const nestedSite = 'https://www.paginegialle.it/palermo-pa/ristoranti/pizzeria-villa-costanza';
+    const nestedSocial = 'https://www.paginegialle.it/palermo-pa/bar/pasticceria-alba_3';
     const leads = [
       { id: 'known', website: 'https://known.it' },
       { id: 'hidden', source: 'pg', listingUrl: url },
       { id: 'blocked', source: 'pg', listingUrl: 'https://www.paginegialle.it/blocked' },
+      { id: 'nested', source: 'pg', listingUrl: nestedSite },
+      { id: 'socialOnly', source: 'pg', listingUrl: nestedSocial },
       { id: 'ready', source: 'pg', pgWebsiteChecked: true, websiteCheck: 'none' },
     ].map(l => ({ name: 'Pizza Lab', category: 'Ristoranti & Pizzerie', emails: ['info@pizza.it'], ...l }));
     const inserts: unknown[] = [], updates: unknown[] = [];
@@ -65,12 +78,21 @@ describe('final server-side draft gate', () => {
       }});
       return chain;
     }} as unknown as SupabaseClient<Database>;
-    const fetcher = vi.fn<typeof fetch>().mockImplementation(async input => String(input).endsWith('/blocked')
-      ? new Response('blocked', { status: 429 }) : new Response(`${readable}<a href="https://pizza.it">Sito web</a>`));
+    const fetcher = vi.fn<typeof fetch>().mockImplementation(async input => {
+      const target = String(input);
+      if (target.endsWith('/blocked')) return new Response('blocked', { status: 429 });
+      if (target.endsWith('/pasticceria-alba_3'))
+        return new Response(`${readable}<a title="Sito web - Alba" href="https://www.facebook.com/alba">Sito web</a>`);
+      return new Response(`${readable}<a href="https://pizza.it">Sito web</a>`);
+    });
     vi.stubGlobal('fetch', fetcher);
-    expect((await prepareDrafts(admin, 'u')).created).toBe(1);
-    expect(inserts).toEqual([expect.objectContaining({ lead_id: 'ready' })]);
-    expect(updates).toEqual([expect.objectContaining({ data: expect.objectContaining({ id: 'hidden', website: 'https://pizza.it', websiteCheck: 'found' }) })]);
-    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect((await prepareDrafts(admin, 'u')).created).toBe(2);
+    expect(inserts).toEqual([expect.objectContaining({ lead_id: 'socialOnly' }), expect.objectContaining({ lead_id: 'ready' })]);
+    expect(updates).toEqual([
+      expect.objectContaining({ data: expect.objectContaining({ id: 'hidden', website: 'https://pizza.it', websiteCheck: 'found' }) }),
+      expect.objectContaining({ data: expect.objectContaining({ id: 'nested', website: 'https://pizza.it', websiteCheck: 'found' }) }),
+      expect.objectContaining({ data: expect.objectContaining({ id: 'socialOnly', websiteCheck: 'none', pgWebsiteChecked: true }) }),
+    ]);
+    expect(fetcher).toHaveBeenCalledTimes(4);
   });
 });

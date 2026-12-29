@@ -2,10 +2,11 @@ import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { z } from 'zod';
 import { CATEGORIES, type Category } from './leads-data';
+import { PG_LISTING_URL } from './pg-data';
 
 export const checkDirectoryWebsite = createServerFn({ method: 'POST' })
   .middleware([requireSupabaseAuth])
-  .inputValidator(input => z.object({ listingUrl: z.string().regex(/^https:\/\/www\.paginegialle\.it\/[a-z0-9-]+$/i) }).parse(input))
+  .inputValidator(input => z.object({ listingUrl: z.string().regex(PG_LISTING_URL) }).parse(input))
   .handler(async ({ data }) => {
     const { readPgDetails } = await import('./pg-details.server');
     return readPgDetails(data.listingUrl);

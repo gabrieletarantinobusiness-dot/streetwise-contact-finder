@@ -2,6 +2,16 @@
 // plausibly the business's own website (not a directory, social or map page).
 const NOT_OWN_SITE = /(^|\.)(google\.|goo\.gl|youtube\.com|facebook\.com|fb\.com|instagram\.com|tiktok\.com|linkedin\.com|twitter\.com|x\.com|tripadvisor\.|thefork\.|booking\.|trustpilot\.|paginegialle\.|paginebianche\.|yelp\.|justeat\.|deliveroo\.|glovoapp\.|ubereats\.|virgilio\.|tuttocitta\.|cylex|hotfrog|infobel|misterimprese|prontopro|restaurantguru|wikipedia\.org|amazon\.|subito\.it|kijiji|2spaghi|quandoo|opentable|dovemangiare|zomato|groupon|treatwell|uala\.|miodottore|idealista|immobiliare)/i;
 
+/** True for an http(s) URL outside directories, social networks and map/aggregator sites. */
+export function isOwnWebsite(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return /^https?:$/.test(parsed.protocol) && !NOT_OWN_SITE.test(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
 const STOP = new Set(["di", "da", "del", "della", "la", "il", "lo", "le", "i", "gli", "e", "srl", "snc", "sas", "spa", "ristorante", "pizzeria", "bar", "the", "and", "&"]);
 
 const tokens = (s: string) =>

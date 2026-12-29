@@ -19,6 +19,20 @@ describe('PagineGialle directory listings', () => {
   });
   it('does not treat social links or generic footer prose as a business website', () => {
     expect(parsePgWebsite('<a href="https://facebook.com/bar">Facebook</a><p>Vuoi un sito web?</p>')).toEqual({ hasWebsite: false });
+    // PagineGialle puts a Facebook page under "Sito web" when the business has no own site.
+    expect(parsePgWebsite('<a title="Sito web - Bar" data-tr="scheda_azienda__cta_sitoweb" href="https://www.facebook.com/bar">Sito web</a>'))
+      .toEqual({ hasWebsite: false });
+    expect(parsePgWebsite('<a title="Sito web - Bar" href="https://www.facebook.com/bar">Sito web</a><a title="Sito web - Bar" href="https://bar.it">Sito web</a>'))
+      .toEqual({ hasWebsite: true, website: 'https://bar.it' });
+  });
+  it('parses nested PagineGialle detail URLs and ignores search or sub-pages', () => {
+    const nested = (url: string) => `<div class="search-itm search-itm--new"><a href="${url}"><h2 class="link-text search-itm__rag">Pizzeria Villa</h2></a></div>`;
+    expect(parsePgListings(nested('https://www.paginegialle.it/palermo-pa/ristoranti/pizzeria-villa-costanza'))[0]?.slug)
+      .toBe('palermo-pa/ristoranti/pizzeria-villa-costanza');
+    expect(parsePgListings(nested('https://www.paginegialle.it/palermo-pa/bar/pasticceria-alba_3'))[0]?.slug)
+      .toBe('palermo-pa/bar/pasticceria-alba_3');
+    expect(parsePgListings(nested('https://www.paginegialle.it/ricerca/pizzerie/palermo'))).toEqual([]);
+    expect(parsePgListings(nested('https://www.paginegialle.it/panificiopucciogiuseppe/contattaci'))).toEqual([]);
   });
   it('extracts name, full address and phones', () => {
     const [l] = parsePgListings(item(''));
