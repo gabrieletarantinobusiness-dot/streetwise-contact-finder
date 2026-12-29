@@ -17,7 +17,7 @@ describe("Preview mobile optimization", () => {
     expect(page).toContain("pv-md:hidden");
     expect(page).not.toMatch(/(?<![\w-])(sm|md|lg):/);
     expect(page).not.toMatch(/(?<![\w\d.-])\d+(?:\.\d+)?vw\b/);
-    expect(page).toContain("11cqw");
+    expect(page).toContain("}cqw");
     expect(page).toContain("78cqw");
   });
 

@@ -20,10 +20,8 @@ export const PALETTES: Record<PreviewTheme, Record<string, string>> = {
   craft: { "--primary": "oklch(0.55 0.16 255)", "--accent": "oklch(0.83 0.16 75)", "--ring": "oklch(0.55 0.16 255)" },
 };
 
-export type PreviewHero = "immersive" | "split" | "editorial" | "poster";
 export type PreviewDesign = {
   id: PreviewDesignId;
-  hero: PreviewHero;
   services: "bento" | "cards" | "rows";
   font: "modern" | "editorial" | "soft" | "technical" | "product";
   storyFirst: boolean;
@@ -56,28 +54,28 @@ const CLIENT_ACCENTS: Record<PreviewTheme, { primary: string; accent: string }[]
 /** Base semantic tokens for genuinely different art directions; sector colors are merged in below. */
 const DESIGN_BASE: Record<PreviewDesignId, Omit<PreviewDesign, "palette"> & { base: Record<string, string> }> = {
   immersive: {
-    id: "immersive", hero: "immersive", services: "bento", font: "modern", storyFirst: false,
+    id: "immersive", services: "bento", font: "modern", storyFirst: false,
     base: { "--background": "var(--preview-paper)", "--foreground": "var(--preview-ink)", "--card": "var(--preview-surface)", "--muted": "var(--preview-silver)", "--radius": "0.75rem" },
   },
   split: {
-    id: "split", hero: "split", services: "cards", font: "soft", storyFirst: true,
+    id: "split", services: "cards", font: "soft", storyFirst: true,
     base: { "--background": "var(--preview-mist)", "--foreground": "var(--preview-ink)", "--card": "var(--preview-paper)", "--muted": "var(--preview-silver)", "--radius": "1.5rem" },
   },
   editorial: {
-    id: "editorial", hero: "editorial", services: "rows", font: "editorial", storyFirst: true,
+    id: "editorial", services: "rows", font: "editorial", storyFirst: true,
     base: { "--background": "var(--preview-paper)", "--foreground": "var(--preview-ink)", "--card": "var(--preview-mist)", "--muted": "var(--preview-silver)", "--radius": "0.2rem" },
   },
   // Keep legacy design IDs compatible with saved previews; all surfaces use light neutral tokens.
   product: {
-    id: "product", hero: "split", services: "bento", font: "product", storyFirst: false,
+    id: "product", services: "bento", font: "product", storyFirst: false,
     base: { "--background": "var(--preview-paper)", "--foreground": "var(--preview-ink)", "--card": "var(--preview-surface)", "--muted": "var(--preview-silver)", "--radius": "0.75rem" },
   },
   productDark: {
-    id: "productDark", hero: "immersive", services: "cards", font: "product", storyFirst: true,
+    id: "productDark", services: "cards", font: "product", storyFirst: true,
     base: { "--background": "var(--preview-mist)", "--foreground": "var(--preview-ink)", "--card": "var(--preview-surface)", "--muted": "var(--preview-silver)", "--radius": "0.75rem" },
   },
   poster: {
-    id: "poster", hero: "poster", services: "cards", font: "technical", storyFirst: false,
+    id: "poster", services: "cards", font: "technical", storyFirst: false,
     base: { "--background": "var(--preview-paper)", "--foreground": "var(--preview-ink)", "--card": "var(--preview-surface)", "--muted": "var(--preview-silver)", "--radius": "1rem" },
   },
 };

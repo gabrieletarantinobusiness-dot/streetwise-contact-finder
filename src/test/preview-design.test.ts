@@ -11,7 +11,7 @@ describe("preview art direction", () => {
   });
 
   it("assigns different layouts to different businesses instead of one shared template", () => {
-    const layouts = ["Nonna Marì", "Da Salvo", "Antica Focacceria", "Pizzeria Bellini"].map((n) => previewDesign(business(n)).hero);
+    const layouts = ["Nonna Marì", "Da Salvo", "Antica Focacceria", "Pizzeria Bellini"].map((n) => previewDesign(business(n)).id);
     expect(new Set(layouts).size).toBeGreaterThan(1);
   });
 
