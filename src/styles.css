@@ -61,19 +61,21 @@
 
 :root {
   --preview-surface: oklch(1 0 0);
-  --preview-paper: oklch(0.985 0 0);
-  --preview-mist: oklch(0.965 0 0);
-  --preview-silver: oklch(0.93 0 0);
-  --preview-ink: oklch(0.28 0 0);
-  --preview-quiet: oklch(0.48 0 0);
-  --preview-line: oklch(0.86 0 0);
-  --preview-overlap-shadow: 0 -28px 70px -32px color-mix(in oklab, var(--preview-ink) 26%, transparent);
+  --preview-paper: oklch(0.985 0.009 82);
+  --preview-mist: oklch(0.96 0.014 80);
+  --preview-silver: oklch(0.925 0.016 78);
+  --preview-ink: oklch(0.25 0.02 55);
+  --preview-quiet: oklch(0.46 0.024 60);
+  --preview-line: oklch(0.875 0.016 75);
+  --preview-overlap-shadow: 0 -30px 80px -30px color-mix(in oklab, var(--preview-shade) 32%, transparent);
   --preview-media-overlay:
     radial-gradient(120% 100% at 18% 100%, color-mix(in oklab, var(--preview-shade) 88%, transparent), transparent 68%),
     linear-gradient(to top, color-mix(in oklab, var(--preview-shade) 88%, transparent), color-mix(in oklab, var(--preview-shade) 62%, transparent) 48%, color-mix(in oklab, var(--preview-shade) 42%, transparent) 100%);
   --preview-media-text-shadow: 0 2px 18px color-mix(in oklab, var(--preview-shade) 70%, transparent);
   --preview-hero: oklch(0.98 0.008 85);
   --preview-shade: oklch(0.12 0.02 50);
+  --preview-card-shadow: 0 1px 2px color-mix(in oklab, var(--preview-ink) 6%, transparent), 0 18px 40px -30px color-mix(in oklab, var(--preview-shade) 45%, transparent);
+  --preview-card-shadow-hover: 0 2px 4px color-mix(in oklab, var(--preview-ink) 6%, transparent), 0 26px 48px -28px color-mix(in oklab, var(--preview-shade) 42%, transparent);
   --radius: 0.75rem;
   --background: oklch(0.975 0.006 85);
   --foreground: oklch(0.2 0.02 60);
@@ -173,20 +175,28 @@
 .lead-pin.no-site { background: var(--primary); }
 .lead-pin.has-site { background: var(--muted-foreground); opacity: 0.7; }
 
-/* Anteprima sito: transizioni sobrie e reversibili */
-@keyframes pv-letter { from { opacity: 0; transform: translateY(0.28em); } to { opacity: 1; transform: none; } }
+/* Anteprima sito: movimento editoriale, sempre reversibile */
+@keyframes pv-letter { from { opacity: 0; transform: translateY(0.55em) rotateX(-58deg); filter: blur(5px); } to { opacity: 1; transform: none; filter: blur(0); } }
 @keyframes pv-drop { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes pv-marquee { to { transform: translateX(-50%); } }
 @keyframes pv-flip { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes pv-spin { to { transform: rotate(360deg); } }
+@keyframes pv-scroll-dot { 0% { transform: translateY(-0.7rem); opacity: 0; } 35% { opacity: 1; } 100% { transform: translateY(1.7rem); opacity: 0; } }
+@keyframes pv-carousel-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .pv-float { animation: none; }
 .pv-kenburns { animation: none; }
-.pv-letter { display: inline-block; opacity: 1; }
+.pv-split-title { display: inline; }
+.pv-letter-word { display: inline-block; white-space: nowrap; }
+.pv-letter { display: inline-block; opacity: 1; transform-origin: 50% 100%; animation: pv-letter .8s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 34ms + 90ms); }
 .pv-drop { opacity: 0; animation: pv-drop .35s cubic-bezier(.2,.7,.2,1) forwards; }
 .pv-orb { display: none; }
 .pv-marquee { animation: pv-marquee 26s linear infinite; }
 .pv-marquee-slow { animation: pv-marquee 50s linear infinite; }
 .pv-marquee-slow:hover { animation-play-state: paused; }
+.pv-ticker { position: relative; }
+.pv-marquee-track { animation: pv-marquee 34s linear infinite; will-change: transform; }
+.pv-ticker:hover .pv-marquee-track { animation-play-state: paused; }
+.pv-carousel-progress { animation: pv-carousel-progress 5.2s linear forwards; }
 .pv-ring { animation: none; }
 .pv-flip { opacity: 0; animation: pv-flip .3s cubic-bezier(.2,.7,.2,1) forwards; }
 .pv-shine { position: relative; }
@@ -198,29 +208,39 @@
 .pv-reveal { opacity: 1; transform: none; transition: opacity .25s ease; }
 .pv-from-up, .pv-from-left, .pv-from-right, .pv-from-zoom { transform: none; }
 .pv-reveal.pv-in { opacity: 1; transform: none; }
-.pv-tilt { transform: none; transition: none; }
+.pv-tilt { position: relative; transform-style: preserve-3d; will-change: transform; }
+.pv-tilt-sheen { position: absolute; inset: 0; z-index: 3; border-radius: inherit; opacity: 0; pointer-events: none; mix-blend-mode: soft-light; transition: opacity .35s ease; }
+.pv-tilt:hover .pv-tilt-sheen { opacity: .9; }
 .pv-glare { position: relative; }
+.pv-cine-glow { background: radial-gradient(58% 52% at 78% 70%, color-mix(in oklab, var(--primary) 62%, transparent), transparent 72%); mix-blend-mode: screen; }
+.pv-embla { cursor: grab; }
+.pv-embla:active { cursor: grabbing; }
+.pv-carousel-slide { transition: opacity .5s ease, transform .6s cubic-bezier(.2,.7,.2,1), filter .45s ease, box-shadow .5s ease; will-change: transform; }
+.pv-service-img { transition: transform 1s cubic-bezier(.2,.7,.2,1); }
+.pv-service-card:hover .pv-service-img { transform: scale(1.09); }
 @media (prefers-reduced-motion: reduce) {
-  .pv-float, .pv-kenburns, .pv-orb, .pv-marquee, .pv-marquee-slow, .pv-ring, .pv-pulse, .pv-spin-slow, .pv-page-in, .pv-letter, .pv-drop, .pv-flip { animation: none !important; opacity: 1 !important; transform: none !important; filter: none !important; clip-path: none !important; }
+  .pv-float, .pv-kenburns, .pv-orb, .pv-marquee, .pv-marquee-slow, .pv-marquee-track, .pv-ring, .pv-pulse, .pv-spin-slow, .pv-page-in, .pv-letter, .pv-drop, .pv-flip, .pv-carousel-progress, .pv-scroll-dot::after { animation: none !important; opacity: 1 !important; transform: none !important; filter: none !important; clip-path: none !important; }
   .pv-reveal { opacity: 1; transform: none; filter: none; transition: none; }
+  .pv-tilt-sheen, .pv-spot::after { display: none !important; }
+  .pv-carousel-slide, .pv-service-img { transition: none; }
 }
 
 @keyframes pv-page-in { from { opacity: 0; } to { opacity: 1; } }
 .pv-page-in { animation: pv-page-in .28s ease both; }
-.pv-glass { border: 1px solid var(--pv-line, color-mix(in oklab, var(--foreground) 12%, transparent)); background: var(--card); box-shadow: none; }
+.pv-glass { border: 1px solid var(--pv-line, color-mix(in oklab, var(--foreground) 12%, transparent)); background: var(--card); box-shadow: var(--pv-elev, 0 12px 32px -22px color-mix(in oklab, var(--preview-shade) 40%, transparent)); }
 .pv-glass-bg {
   background-color: var(--background);
   background-image: none;
   font-family: var(--font-sans);
   scrollbar-color: color-mix(in oklab, var(--foreground) 24%, transparent) var(--background);
   scrollbar-width: thin;
-  --shadow-card: 0 1px 2px color-mix(in oklab, var(--preview-ink) 6%, transparent);
-  --shadow-glow: 0 1px 2px color-mix(in oklab, var(--preview-ink) 8%, transparent);
+  --shadow-card: 0 1px 2px color-mix(in oklab, var(--preview-ink) 6%, transparent), 0 14px 30px -24px color-mix(in oklab, var(--preview-shade) 40%, transparent);
+  --shadow-glow: 0 10px 24px -12px color-mix(in oklab, var(--primary) 45%, transparent);
   --pv-ease: cubic-bezier(.2,.7,.2,1);
-  --pv-line: color-mix(in oklab, var(--foreground) 12%, transparent);
-  --pv-line-soft: color-mix(in oklab, var(--foreground) 7%, transparent);
-  --pv-elev: 0 1px 2px color-mix(in oklab, var(--preview-shade) 6%, transparent);
-  --pv-elev-lg: 0 12px 32px -18px color-mix(in oklab, var(--preview-shade) 24%, transparent);
+  --pv-line: color-mix(in oklab, var(--foreground) 11%, transparent);
+  --pv-line-soft: color-mix(in oklab, var(--foreground) 6%, transparent);
+  --pv-elev: 0 1px 2px color-mix(in oklab, var(--preview-ink) 6%, transparent), 0 18px 40px -30px color-mix(in oklab, var(--preview-shade) 45%, transparent);
+  --pv-elev-lg: 0 2px 4px color-mix(in oklab, var(--preview-ink) 8%, transparent), 0 32px 64px -28px color-mix(in oklab, var(--preview-shade) 50%, transparent);
 }
 .pv-media-overlay { background-image: var(--preview-media-overlay); }
 .pv-media-copy h1, .pv-media-copy :is(p, span.block):not(.pv-hero-chip) { text-shadow: var(--preview-media-text-shadow); }
@@ -235,21 +255,23 @@
 .pv-design-poster .pv-glass { background: var(--card); }
 .pv-design-editorial .pv-glass { backdrop-filter: none; box-shadow: none; }
 .pv-design-editorial {
-  --preview-paper: oklch(0.985 0.008 80);
-  --preview-mist: oklch(0.945 0.015 80);
-  --preview-silver: oklch(0.915 0.012 80);
-  --preview-line: oklch(0.84 0.015 80);
+  --preview-paper: oklch(0.985 0.009 82);
+  --preview-mist: oklch(0.958 0.014 80);
+  --preview-silver: oklch(0.922 0.016 78);
+  --preview-line: oklch(0.868 0.017 75);
   background: var(--preview-paper);
 }
 .pv-editorial-overlay {
   background:
-    linear-gradient(90deg, color-mix(in oklab, black 82%, transparent), color-mix(in oklab, black 58%, transparent) 58%, color-mix(in oklab, black 42%, transparent)),
-    linear-gradient(to top, color-mix(in oklab, black 80%, transparent), color-mix(in oklab, black 48%, transparent) 52%, color-mix(in oklab, black 34%, transparent) 100%);
+    radial-gradient(85% 95% at 4% 100%, color-mix(in oklab, var(--primary) 42%, transparent), transparent 68%),
+    linear-gradient(90deg, color-mix(in oklab, black 80%, transparent), color-mix(in oklab, black 55%, transparent) 58%, color-mix(in oklab, black 36%, transparent)),
+    linear-gradient(to top, color-mix(in oklab, black 78%, transparent), color-mix(in oklab, black 46%, transparent) 52%, color-mix(in oklab, black 30%, transparent) 100%);
 }
 .pv-cine-overlay {
   background:
+    radial-gradient(78% 72% at 8% 96%, color-mix(in oklab, var(--primary) 34%, transparent), transparent 72%),
     linear-gradient(to bottom, color-mix(in oklab, var(--preview-shade) 58%, transparent), transparent 24%),
-    linear-gradient(to top, color-mix(in oklab, var(--preview-shade) 88%, transparent), color-mix(in oklab, var(--preview-shade) 52%, transparent) 42%, transparent 78%);
+    linear-gradient(to top, color-mix(in oklab, var(--preview-shade) 90%, transparent), color-mix(in oklab, var(--preview-shade) 52%, transparent) 42%, transparent 78%);
 }
 .pv-design-editorial .pv-editorial-menu { scroll-margin-top: 5rem; }
 .pv-design-editorial .pv-editorial-menu > div:nth-of-type(2) { border-color: var(--preview-line); }
@@ -259,7 +281,7 @@
 
 /* Native tracks are the accessible reduced-motion fallback. */
 .pv-service-scroll { container-type: inline-size; }
-.pv-service-pin { height: var(--pv-scroll-height, 100svh); }
+.pv-service-pin { height: var(--pv-scroll-height, 100svh); padding-top: clamp(0rem, 8svh, 4.5rem); }
 .pv-service-embedded .pv-service-track article { width: min(82cqw, 28rem); height: calc(var(--pv-scroll-height) * .4); }
 .pv-service-embedded .pv-service-track:last-of-type article { width: min(66cqw, 22rem); height: calc(var(--pv-scroll-height) * .24); }
 .pv-service-native { height: auto !important; container-type: inline-size; }
@@ -282,7 +304,18 @@
 .pv-smooth { scroll-behavior: smooth; }
 html:has(.pv-smooth) { scroll-behavior: smooth; }
 .pv-spot { position: relative; isolation: isolate; }
-.pv-spot::after { display: none; }
+.pv-spot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(15rem circle at var(--pv-mx, 50%) var(--pv-my, 0%), color-mix(in oklab, var(--primary) 18%, transparent), transparent 62%);
+  opacity: 0;
+  transition: opacity .35s ease;
+}
+.pv-spot:hover::after { opacity: 1; }
 .pv-reveal { will-change: auto; }
 @media (prefers-reduced-motion: reduce) {
   html:has(.pv-smooth), .pv-smooth { scroll-behavior: auto; }
@@ -296,10 +329,12 @@ html:has(.pv-smooth) { scroll-behavior: smooth; }
 .pv-mobile .pv-letter { animation: none; filter: none; }
 .pv-mobile .pv-editorial-overlay {
   background:
+    radial-gradient(95% 85% at 0% 100%, color-mix(in oklab, var(--primary) 40%, transparent), transparent 70%),
     linear-gradient(to top, color-mix(in oklab, black 84%, transparent), color-mix(in oklab, black 60%, transparent) 52%, color-mix(in oklab, black 44%, transparent) 100%);
 }
 .pv-mobile.pv-glass-bg { background-attachment: scroll; }
 .pv-mobile .pv-tilt { transform: none !important; will-change: auto; }
+.pv-mobile .pv-tilt-sheen { display: none; }
 .pv-mobile .pv-glare::before, .pv-mobile .pv-spot::after { display: none; }
 .pv-mobile .pv-spot:hover { transform: none; }
 .pv-mobile .pv-reveal { will-change: auto; }
@@ -307,6 +342,9 @@ html:has(.pv-smooth) { scroll-behavior: smooth; }
 .pv-mobile .pv-kenburns { animation: none; }
 .pv-mobile .pv-carousel-stage { perspective: none; }
 .pv-mobile .pv-carousel-slide { transform: none !important; }
+.pv-mobile .pv-carousel-slide { filter: none !important; transition: opacity .35s ease; }
+.pv-mobile .pv-embla { cursor: default; }
+.pv-mobile .pv-marquee-track { animation-duration: 46s; }
 .pv-mobile .pv-quick-action, .pv-mobile .pv-menu-tab, .pv-mobile .pv-nav-icon,
 .pv-mobile .pv-sticky-actions :is(a, button), .pv-mobile .pv-chat-panel :is(a, button) { min-height: 2.75rem; min-width: 2.75rem; }
 /* Anteprima: testi ottimizzati per la lettura su telefono (anche nel riquadro 390px dello Studio). */
@@ -343,95 +381,148 @@ html:has(.pv-smooth) { scroll-behavior: smooth; }
 .pv-glass-bg .pv-prose { max-width: 65ch; }
 
 /* ------------------------------- */
-/* Editorial preview system: restrained surfaces, typography and spacing. */
+/* Preview design system: warm editorial surfaces, crafted cards, soft depth. */
 /* ------------------------------- */
 .pv-grain { display: none; }
 .pv-sheet {
-  background: var(--background);
-  border-top: 1px solid color-mix(in oklab, var(--foreground) 8%, transparent);
+  background:
+    radial-gradient(70% 34% at 100% 0%, color-mix(in oklab, var(--primary) 5%, transparent), transparent 72%),
+    var(--background);
+  border-top: 1px solid color-mix(in oklab, var(--foreground) 7%, transparent);
+  box-shadow: var(--preview-overlap-shadow);
 }
 .pv-band {
-  background-color: color-mix(in oklab, var(--muted) 42%, var(--background));
-  background-image: none;
+  background-color: color-mix(in oklab, var(--muted) 46%, var(--background));
+  background-image:
+    radial-gradient(70% 60% at 100% 0%, color-mix(in oklab, var(--primary) 7%, transparent), transparent 70%),
+    radial-gradient(60% 55% at 0% 100%, color-mix(in oklab, var(--accent) 16%, transparent), transparent 72%);
 }
 .pv-card {
   position: relative;
   border: 1px solid var(--pv-line, color-mix(in oklab, var(--foreground) 10%, transparent));
-  border-radius: calc(var(--radius) * 0.9);
+  border-radius: calc(var(--radius) * 1.05);
   background: var(--card);
-  box-shadow: none;
+  box-shadow: var(--preview-card-shadow);
   color: var(--card-foreground);
 }
 .pv-card::before { display: none; }
-.pv-lift { transition: border-color .22s ease, background-color .22s ease; }
+.pv-lift { transition: border-color .22s ease, background-color .22s ease, transform .22s ease, box-shadow .22s ease; }
 .pv-lift:hover {
-  transform: none;
-  border-color: color-mix(in oklab, var(--primary) 38%, var(--foreground) 10%);
-  box-shadow: none;
+  transform: translateY(-2px);
+  border-color: color-mix(in oklab, var(--primary) 34%, var(--foreground) 8%);
+  box-shadow: var(--preview-card-shadow-hover);
 }
 .pv-quote-feature {
   border-color: color-mix(in oklab, var(--primary) 24%, transparent);
-  background: var(--card);
+  background:
+    radial-gradient(90% 120% at 100% 0%, color-mix(in oklab, var(--primary) 9%, transparent), transparent 62%),
+    var(--card);
 }
 .pv-icon-tile {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 2.25rem;
+  height: 2.25rem;
   flex: none;
-  border-radius: 0;
-  background: transparent;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--primary) 10%, transparent);
   color: var(--primary);
-  box-shadow: none;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary) 14%, transparent);
+}
+.pv-step-num {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--primary) 10%, transparent);
+  color: var(--primary);
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 .pv-dots {
   flex: 1 1 1.5rem;
   min-width: 1.5rem;
   align-self: center;
-  border-bottom: 1px dotted color-mix(in oklab, var(--foreground) 24%, transparent);
+  border-bottom: 1px dotted color-mix(in oklab, var(--foreground) 26%, transparent);
 }
 .pv-list-row { transition: background-color .2s ease; }
 @media (hover: hover) {
-  .pv-list-row:hover { background: color-mix(in oklab, var(--foreground) 2.5%, transparent); }
+  .pv-list-row:hover { background: color-mix(in oklab, var(--primary) 3%, transparent); }
 }
 .pv-glass-bg .pv-cta {
   min-height: 2.875rem;
-  padding-inline: 1.35rem;
-  border-radius: 2px;
+  padding-inline: 1.45rem;
+  border-radius: 999px;
   font-weight: 600;
   letter-spacing: -0.01em;
-  box-shadow: none;
-  transition: background-color .2s ease, color .2s ease, border-color .2s ease, opacity .2s ease;
+  box-shadow: 0 10px 22px -14px color-mix(in oklab, var(--preview-shade) 55%, transparent);
+  transition: background-color .2s ease, color .2s ease, border-color .2s ease, opacity .2s ease, transform .2s ease, box-shadow .2s ease;
 }
-.pv-glass-bg .pv-cta:hover { transform: none; }
+.pv-glass-bg .pv-cta:hover { transform: translateY(-1px); box-shadow: 0 16px 28px -16px color-mix(in oklab, var(--preview-shade) 55%, transparent); }
+.pv-glass-bg .pv-cta:active { transform: translateY(0); }
 .pv-glass-bg .pv-header-cta {
   height: 2.375rem;
-  padding-inline: 1rem;
-  border-radius: 2px;
+  padding-inline: 1.1rem;
+  border-radius: 999px;
   font-weight: 600;
   letter-spacing: -0.01em;
+  background: color-mix(in oklab, currentColor 10%, transparent);
+  backdrop-filter: blur(10px);
   box-shadow: none;
+  transition: background-color .2s ease, border-color .2s ease, color .2s ease;
 }
+.pv-header-solid .pv-header-cta { border-color: transparent; background: var(--primary); color: var(--primary-foreground); }
+.pv-header-solid .pv-header-cta:hover { background: color-mix(in oklab, var(--primary) 88%, black); }
 .pv-mobile.pv-glass-bg .pv-header-cta {
   height: 2.75rem;
   min-height: 2.75rem;
-  padding-inline: 0.95rem;
+  padding-inline: 1rem;
+  backdrop-filter: none;
+}
+.pv-header-solid { box-shadow: 0 16px 36px -30px color-mix(in oklab, var(--preview-shade) 60%, transparent); }
+.pv-monogram {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  border: 1px solid color-mix(in oklab, currentColor 26%, transparent);
+  border-radius: 0.7rem;
+  background: color-mix(in oklab, currentColor 12%, transparent);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  transition: background-color .3s ease, color .3s ease, border-color .3s ease;
+}
+.pv-header-solid .pv-monogram,
+.pv-monogram-primary {
+  border-color: transparent;
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 .pv-hero-badge {
-  border: 1px solid color-mix(in oklab, white 28%, transparent);
-  background: color-mix(in oklab, var(--preview-shade) 72%, transparent);
+  border: 1px solid color-mix(in oklab, white 26%, transparent);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--preview-shade) 56%, transparent);
   color: white;
-  backdrop-filter: none;
+  backdrop-filter: blur(12px);
 }
 .pv-glass-bg .pv-hero-solid { background: var(--preview-hero); color: var(--preview-shade); }
-.pv-glass-bg .pv-hero-solid:hover { background: color-mix(in oklab, var(--preview-hero) 86%, transparent); }
+.pv-glass-bg .pv-hero-solid:hover { background: color-mix(in oklab, var(--preview-hero) 88%, transparent); }
 .pv-glass-bg .pv-hero-ghost {
-  border-color: color-mix(in oklab, white 34%, transparent);
-  background: color-mix(in oklab, var(--preview-shade) 36%, transparent);
+  border-color: color-mix(in oklab, white 32%, transparent);
+  background: color-mix(in oklab, var(--preview-shade) 34%, transparent);
   color: var(--preview-hero);
   box-shadow: none;
-  backdrop-filter: none;
+  backdrop-filter: blur(12px);
 }
 .pv-glass-bg .pv-hero-ghost:hover {
   border-color: color-mix(in oklab, white 58%, transparent);
@@ -441,56 +532,138 @@ html:has(.pv-smooth) { scroll-behavior: smooth; }
 .pv-hero-chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.55rem;
   width: fit-content;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  padding: 0.25rem 0;
-  color: color-mix(in oklab, var(--preview-hero) 92%, transparent);
-  font-size: 0.72rem;
+  border: 1px solid color-mix(in oklab, white 22%, transparent);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--preview-shade) 34%, transparent);
+  padding: 0.4rem 0.85rem;
+  color: color-mix(in oklab, var(--preview-hero) 94%, transparent);
+  font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  backdrop-filter: none;
+  backdrop-filter: blur(12px);
 }
-.pv-hero-chip::before { display: none; }
+.pv-hero-chip::before {
+  content: "";
+  display: block;
+  width: 0.4rem;
+  height: 0.4rem;
+  flex: none;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 28%, transparent);
+}
+.pv-mobile.pv-glass-bg .pv-hero-chip { padding: 0.34rem 0.72rem; border-radius: 999px; }
+.pv-hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid color-mix(in oklab, white 20%, transparent);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--preview-shade) 38%, transparent);
+  padding: 0.4rem 0.85rem;
+  line-height: 1.3;
+  backdrop-filter: blur(12px);
+}
+.pv-mobile .pv-hero-pill { background: color-mix(in oklab, var(--preview-shade) 52%, transparent); backdrop-filter: none; }
+.pv-rating-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  border: 1px solid color-mix(in oklab, var(--foreground) 8%, transparent);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--card) 92%, transparent);
+  padding: 0.6rem 1rem;
+  box-shadow: 0 18px 40px -20px color-mix(in oklab, var(--preview-shade) 48%, transparent);
+  backdrop-filter: blur(12px);
+}
+.pv-mobile .pv-rating-pill { background: var(--card); backdrop-filter: none; }
+.pv-scroll-dot { position: relative; display: inline-block; width: 1px; height: 1.5rem; overflow: hidden; background: color-mix(in oklab, currentColor 32%, transparent); }
+.pv-scroll-dot::after { content: ""; position: absolute; left: -1px; top: 0; width: 3px; height: 0.55rem; border-radius: 999px; background: currentColor; animation: pv-scroll-dot 1.9s cubic-bezier(.6,0,.3,1) infinite; }
 .pv-chat-fab {
-  box-shadow: 0 8px 20px -6px color-mix(in oklab, var(--preview-shade) 40%, transparent);
+  box-shadow: 0 10px 24px -8px color-mix(in oklab, var(--preview-shade) 45%, transparent), 0 0 0 4px color-mix(in oklab, var(--primary) 16%, transparent);
 }
 .pv-tabs {
-  background: var(--muted);
+  background: color-mix(in oklab, var(--muted) 55%, var(--card));
+  box-shadow: 0 10px 24px -20px color-mix(in oklab, var(--preview-shade) 40%, transparent);
   backdrop-filter: none;
 }
+.pv-cta-panel {
+  border-radius: calc(var(--radius) * 1.75);
+  box-shadow: 0 34px 70px -42px color-mix(in oklab, var(--preview-shade) 60%, transparent);
+}
 .pv-cta-panel::after { display: none; }
-.pv-design-poster .pv-card { border-width: 1.5px; }
-.pv-design-editorial .pv-cta-panel { border-radius: 0; }
-.pv-design-editorial .pv-card { box-shadow: none; }
+.pv-design-poster .pv-card { border-width: 1px; }
+.pv-design-editorial .pv-cta-panel { border-radius: calc(var(--radius) * 1.75); }
+.pv-design-editorial .pv-card { box-shadow: var(--preview-card-shadow); }
 .pv-font-editorial h2,
 .pv-font-editorial h3 { font-weight: 500; letter-spacing: -0.035em; }
 .pv-glass-bg .pv-section-head h2 { letter-spacing: -0.03em; }
 .pv-glass-bg .pv-media-copy .pv-hero-chip { text-shadow: 0 1px 12px color-mix(in oklab, black 60%, transparent); }
+.pv-eyebrow { display: inline-flex; align-items: center; gap: 0.65rem; max-width: 100%; }
+.pv-eyebrow::before { content: ""; display: block; width: 1.5rem; height: 1px; flex: none; background: currentColor; opacity: 0.5; }
+.pv-eyebrow-center::after { content: ""; display: block; width: 1.5rem; height: 1px; flex: none; background: currentColor; opacity: 0.5; }
+.pv-faq-item {
+  border: 1px solid color-mix(in oklab, var(--foreground) 10%, transparent);
+  border-radius: calc(var(--radius) * 0.9);
+  background: var(--card);
+  box-shadow: 0 1px 2px color-mix(in oklab, var(--preview-ink) 5%, transparent);
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+.pv-faq-open {
+  border-color: color-mix(in oklab, var(--primary) 32%, transparent);
+  box-shadow: 0 18px 36px -28px color-mix(in oklab, var(--preview-shade) 45%, transparent);
+}
+.pv-faq-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  border: 1px solid var(--pv-line);
+  border-radius: 999px;
+  background: var(--background);
+  color: var(--muted-foreground);
+  transition: background-color .2s ease, color .2s ease, border-color .2s ease;
+}
+.pv-faq-icon-on { border-color: transparent; background: color-mix(in oklab, var(--primary) 12%, transparent); color: var(--primary); }
+.pv-quote-mark { position: absolute; right: 1.1rem; bottom: 1rem; width: 3rem; height: 3rem; color: color-mix(in oklab, var(--primary) 13%, transparent); pointer-events: none; }
+.pv-map {
+  border: 1px solid color-mix(in oklab, var(--foreground) 10%, transparent);
+  box-shadow: 0 24px 48px -32px color-mix(in oklab, var(--preview-shade) 50%, transparent);
+}
+.pv-editorial-row { transition: background-color .2s ease; }
+@media (hover: hover) {
+  .pv-editorial-row:hover { background: color-mix(in oklab, var(--primary) 3%, transparent); }
+}
+.pv-story-frame { box-shadow: 0 28px 56px -34px color-mix(in oklab, var(--preview-shade) 55%, transparent); }
+.pv-svc-img { transition: transform .6s cubic-bezier(.2,.7,.2,1); }
+@media (hover: hover) {
+  .pv-list-row:hover .pv-svc-img { transform: scale(1.06); }
+}
 
 /* Phone refinements for the premium surfaces. */
 .pv-mobile .pv-grain { display: none; }
-.pv-mobile .pv-card { box-shadow: 0 1px 2px color-mix(in oklab, var(--preview-shade) 5%, transparent), 0 12px 26px -20px color-mix(in oklab, var(--preview-shade) 30%, transparent); }
-.pv-mobile .pv-lift:hover { transform: none; box-shadow: 0 1px 2px color-mix(in oklab, var(--preview-shade) 5%, transparent), 0 12px 26px -20px color-mix(in oklab, var(--preview-shade) 30%, transparent); }
+.pv-mobile .pv-card { box-shadow: 0 1px 2px color-mix(in oklab, var(--preview-ink) 5%, transparent), 0 12px 26px -20px color-mix(in oklab, var(--preview-shade) 30%, transparent); }
+.pv-mobile .pv-lift:hover { transform: none; box-shadow: 0 1px 2px color-mix(in oklab, var(--preview-ink) 5%, transparent), 0 12px 26px -20px color-mix(in oklab, var(--preview-shade) 30%, transparent); }
 .pv-mobile .pv-hero-badge, .pv-mobile.pv-glass-bg .pv-hero-ghost { backdrop-filter: none; }
 .pv-mobile .pv-hero-badge { background: color-mix(in oklab, var(--preview-shade) 74%, transparent); }
-.pv-mobile.pv-glass-bg .pv-cta:hover { transform: none; }
+.pv-mobile.pv-glass-bg .pv-cta:hover { transform: none; box-shadow: 0 10px 22px -14px color-mix(in oklab, var(--preview-shade) 55%, transparent); }
 .pv-mobile .pv-sticky-actions {
   left: 0.75rem;
   right: 0.75rem;
   bottom: calc(0.75rem + env(safe-area-inset-bottom));
   border: 1px solid color-mix(in oklab, var(--foreground) 10%, transparent);
-  border-radius: 4px;
-  background: color-mix(in oklab, var(--card) 96%, transparent);
-  backdrop-filter: blur(12px);
-  padding: 0.5rem;
-  padding-bottom: 0.5rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--card) 94%, transparent);
+  backdrop-filter: blur(14px);
+  padding: 0.4rem;
+  padding-bottom: 0.4rem;
   box-shadow: 0 20px 46px -18px color-mix(in oklab, var(--preview-shade) 42%, transparent);
 }
-.pv-mobile .pv-sticky-actions :is(a, button) { border-radius: 2px; }
+.pv-mobile .pv-sticky-actions :is(a, button) { border-radius: 999px; }
 .pv-mobile .pv-chat-launcher { bottom: calc(5.5rem + env(safe-area-inset-bottom)); transition: bottom .35s cubic-bezier(.2,.7,.2,1); }
 .pv-mobile .pv-chat-launcher.pv-chat-raised { bottom: calc(10.85rem + env(safe-area-inset-bottom)); }
 .pv-mobile .pv-chat-raised .pv-chat-panel { height: min(24rem, calc(100dvh - 16.5rem - env(safe-area-inset-bottom))); }
@@ -587,4 +760,5 @@ html:has(.pv-smooth) { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) {
   .pv-fade-in, .pv-sheet-up, .pv-lightbox-img, .pv-tray, .pv-typing-dot { animation: none; opacity: 1; transform: none; }
   .pv-mobile .pv-chat-launcher { transition: none; }
+  .pv-scroll-dot::after { top: 0.45rem; }
 }

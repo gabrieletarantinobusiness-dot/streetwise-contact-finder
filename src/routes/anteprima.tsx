@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type CSSProperties, type RefObject } from "react";
-import { MapPin, Phone, Star, Clock, MessageCircle, Navigation, Check, Quote, ChevronDown, ChevronLeft, ChevronRight, Award, Heart, Sparkles, Instagram, Facebook, CalendarDays, Bot, X, Send, Menu, Users, Wrench, Hammer, Cog, Ruler, Drill, Settings, UtensilsCrossed, Pizza, ChefHat, Wine, Coffee, Soup, Scissors, Flower2, Brush, Droplet, Stethoscope, HeartPulse, Pill, Activity, Syringe, ShieldPlus, Plus, Minus, ArrowLeft, ArrowRight, Trash2, type LucideIcon } from "lucide-react";
-import { MotionConfig, motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "framer-motion";
+import { MapPin, Phone, Star, Clock, MessageCircle, Navigation, Check, Quote, ChevronDown, ChevronLeft, ChevronRight, Award, Heart, Sparkles, Instagram, Facebook, CalendarDays, Bot, X, Send, Menu, Users, Wrench, Hammer, Cog, Ruler, Drill, Settings, UtensilsCrossed, Pizza, ChefHat, Wine, Coffee, Soup, Scissors, Flower2, Brush, Droplet, Stethoscope, HeartPulse, Pill, Activity, Syringe, ShieldPlus, Plus, Minus, ArrowLeft, ArrowRight, Trash2, Play, Pause, type LucideIcon } from "lucide-react";
+import { MotionConfig, motion, useMotionTemplate, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from "framer-motion";
 import useEmblaCarousel from "embla-carousel-react";
 import { Button } from "@/components/ui/button";
 import { PreviewActivation } from "@/components/PreviewActivation";
@@ -61,7 +61,7 @@ const SCRUB_SECONDS = 9;
 
 /** Muted looping hero video that cannot be paused: no controls, no taps, and it restarts itself whenever the browser stops it.
  *  With `progress`, scrolling down also moves the footage forward and scrolling up rewinds it. */
-function AlwaysOnVideo({ src, poster, lazy = false, progress }: { src: string; poster: string; lazy?: boolean; progress?: MotionValue<number> }) {
+function AlwaysOnVideo({ src, poster, lazy = false, progress, className = "" }: { src: string; poster: string; lazy?: boolean; progress?: MotionValue<number>; className?: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     const v = ref.current;
@@ -112,15 +112,23 @@ function AlwaysOnVideo({ src, poster, lazy = false, progress }: { src: string; p
   return (
     <video ref={ref} autoPlay muted loop playsInline preload={lazy ? "none" : "auto"} poster={poster} src={src} controls={false}
       disablePictureInPicture disableRemotePlayback controlsList="nodownload nofullscreen noremoteplayback" tabIndex={-1} aria-hidden="true"
-      onContextMenu={(e) => e.preventDefault()} className="pv-always-video pointer-events-none h-full w-full select-none object-cover" />
+      onContextMenu={(e) => e.preventDefault()} className={`pv-always-video pointer-events-none h-full w-full select-none object-cover ${className}`} />
   );
 }
 
 /** Shared cinematic opening: pinned full-screen footage that advances with the scroll, name bottom-left, two square buttons, quiet corner notes. */
 function CinematicHero({ name, label, place, video, poster, embedded = false, children }: { name: string; label: string; place: string; video: string; poster: string; embedded?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
+  const reduce = useReducedMotion() ?? false;
   const { scrollYProgress } = usePreviewScroll({ target: ref, offset: ["start start", "end end"] });
-  const scale = useTransform(scrollYProgress, [0, 1], [1, 1.06]);
+  // Footage zooms in while the copy lifts and dissolves: the opening feels like a camera move, not a static banner.
+  const videoScale = useTransform(scrollYProgress, [0, 1], [1, 1.13]);
+  const videoY = useTransform(scrollYProgress, [0, 1], ["0%", "-5%"]);
+  const contentY = useTransform(scrollYProgress, [0, 1], ["0px", "-96px"]);
+  const contentScale = useTransform(scrollYProgress, [0, 1], [1, 0.94]);
+  const contentOpacity = useTransform(scrollYProgress, [0, 0.35, 0.85], [1, 1, 0]);
+  const glowOpacity = useTransform(scrollYProgress, [0, 0.45, 1], [0.1, 0.5, 0.9]);
+  const cueOpacity = useTransform(scrollYProgress, [0, 0.22], [1, 0]);
   const title = name.trim();
   // The longest word sets the size, so names never break mid-word on narrow phones.
   const longest = Math.max(1, ...title.split(/\s+/).map((w) => w.length));
@@ -129,57 +137,84 @@ function CinematicHero({ name, label, place, video, poster, embedded = false, ch
   return (
     <section ref={ref} data-pv-hero className={`relative text-preview-hero ${embedded ? "h-[calc(var(--pv-viewport-h,42rem)*1.9)]" : "h-[190svh]"}`}>
       <div className={`sticky top-0 isolate flex flex-col justify-end overflow-hidden bg-preview-shade ${embedded ? "min-h-[var(--pv-viewport-h,42rem)]" : "min-h-[100svh]"}`}>
-        <motion.div style={{ scale }} className="absolute inset-0 -z-10 will-change-transform">
+        <motion.div style={reduce ? {} : { scale: videoScale, y: videoY }} className="absolute inset-0 -z-10 will-change-transform">
           <AlwaysOnVideo src={video} poster={poster} progress={scrollYProgress} />
         </motion.div>
         <div className="pv-cine-overlay absolute inset-0 -z-10" />
-        <div className="pv-media-copy w-full px-5 pt-24 pv-md:px-10 pv-lg:px-14">
+        <motion.div aria-hidden="true" style={reduce ? {} : { opacity: glowOpacity }} className="pv-cine-glow pointer-events-none absolute inset-0 -z-10" />
+        <motion.div style={reduce ? {} : { y: contentY, scale: contentScale, opacity: contentOpacity }} className="pv-media-copy w-full origin-left px-5 pt-24 pv-md:px-10 pv-lg:px-14">
           <p className="pv-hero-chip pv-drop mb-3 pv-md:mb-5">{label}</p>
-          <h1 style={{ fontSize }} className="pv-drop max-w-5xl text-balance font-display font-medium leading-[0.96] tracking-[-0.045em]">{title}</h1>
+          <h1 style={{ fontSize }} className="max-w-5xl text-balance font-display font-medium leading-[0.96] tracking-[-0.045em]"><SplitTitle text={title} /></h1>
           {children}
-        </div>
-        <div className="mt-8 flex items-center justify-between gap-6 px-5 pb-[calc(6.25rem+env(safe-area-inset-bottom))] text-[0.68rem] font-medium uppercase tracking-[0.18em] text-preview-hero/80 pv-md:mt-14 pv-md:px-10 pv-md:pb-6 pv-lg:px-14">
-          <button type="button" onClick={explore} className="inline-flex min-h-11 items-center gap-3 uppercase tracking-[0.18em] transition-colors hover:text-preview-hero"><span aria-hidden="true" className="h-px w-8 bg-preview-hero/60" />Scorri per esplorare</button>
-          <span className="hidden pr-20 pv-md:block">{place}</span>
-        </div>
+        </motion.div>
+        <motion.div style={reduce ? {} : { opacity: cueOpacity }} className="mt-8 flex items-center gap-5 px-5 pb-[calc(6.25rem+env(safe-area-inset-bottom))] text-[0.68rem] font-medium uppercase tracking-[0.18em] text-preview-hero/80 pv-md:mt-14 pv-md:gap-8 pv-md:px-10 pv-md:pb-6 pv-lg:px-14">
+          <button type="button" onClick={explore} className="inline-flex min-h-11 shrink-0 items-center gap-3 uppercase tracking-[0.18em] transition-colors hover:text-preview-hero"><span aria-hidden="true" className="pv-scroll-dot" />Scorri per esplorare</button>
+          <span aria-hidden="true" className="relative hidden h-px flex-1 overflow-hidden bg-preview-hero/20 pv-md:block"><motion.span style={reduce ? {} : { scaleX: scrollYProgress }} className="absolute inset-0 block origin-left bg-preview-hero/85" /></span>
+          <span className="hidden shrink-0 pr-20 pv-md:block">{place}</span>
+        </motion.div>
       </div>
     </section>
   );
 }
 
-/** Swipeable photo carousel (embla). Tap the centre photo to open the lightbox. */
+/** Coverflow photo carousel (embla): centre slide in 3D, dimmed wings, autoplay progress, keyboard arrows. Tap the centre photo to open the lightbox. */
 function StudioCarousel({ slides, onOpen }: { slides: { src: string; title: string }[]; onOpen: (index: number) => void }) {
-  const [ref, api] = useEmblaCarousel({ loop: true, align: "center" });
+  const [ref, api] = useEmblaCarousel({ loop: true, align: "center", duration: 32 });
   const [sel, setSel] = useState(0);
   const [auto, setAuto] = useState(true);
   const [hover, setHover] = useState(false);
   const reduceMotion = useReducedMotion() ?? false;
+  const playing = auto && !hover && !reduceMotion;
   useEffect(() => {
     if (!api) return;
     const on = () => setSel(api.selectedScrollSnap());
-    on(); api.on("select", on);
-    return () => { api.off("select", on); };
+    on(); api.on("select", on); api.on("reInit", on);
+    return () => { api.off("select", on); api.off("reInit", on); };
   }, [api]);
   useEffect(() => {
-    if (!api || !auto || hover || reduceMotion) return;
-    const id = window.setInterval(() => { if (!document.hidden) api.scrollNext(); }, 5000);
-    return () => window.clearInterval(id);
-  }, [api, auto, hover, reduceMotion]);
+    if (!api || !playing) return;
+    let id = window.setTimeout(function tick() {
+      if (!document.hidden) api.scrollNext();
+      id = window.setTimeout(tick, 5200);
+    }, 5200);
+    return () => window.clearTimeout(id);
+  }, [api, playing, sel]);
+  const count = slides.length;
   return (
-    <div className="pv-carousel-stage relative mx-auto mt-10 max-w-5xl pv-md:mt-14" onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}>
-      <div ref={ref} className="overflow-hidden" onPointerDown={() => setAuto(false)}>
+    <div
+      className="pv-carousel-stage relative mx-auto mt-10 max-w-5xl px-2 pv-md:mt-14"
+      role="group" aria-roledescription="carosello" aria-label="Galleria fotografica" tabIndex={0}
+      onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}
+      onKeyDown={(e) => { if (e.key === "ArrowLeft") { setAuto(false); api?.scrollPrev(); } else if (e.key === "ArrowRight") { setAuto(false); api?.scrollNext(); } }}
+    >
+      <div ref={ref} className="pv-embla overflow-hidden py-4 pv-md:py-7" onPointerDown={() => setAuto(false)}>
         <div className="flex touch-pan-y">
           {slides.map((s, i) => {
-            const d = ((i - sel + slides.length + slides.length / 2) % slides.length) - slides.length / 2;
+            const d = ((i - sel + count + count / 2) % count) - count / 2;
+            const abs = Math.abs(d);
+            const center = abs < 0.01;
+            const rotate = Math.max(-26, Math.min(26, d * -24));
+            const scale = center ? 1 : Math.max(0.78, 0.9 - (abs - 1) * 0.07);
+            const opacity = center ? 1 : abs > 1.6 ? 0.16 : 0.62;
             return (
-              <div key={i} className="min-w-0 shrink-0 grow-0 basis-[84%] px-2 pv-md:basis-[58%]">
-                <button type="button" aria-label={d === 0 ? `Ingrandisci foto ${i + 1}` : `Vai alla foto ${i + 1}`} onClick={() => { if (d === 0) onOpen(i); else api?.scrollTo(i); }}
-                  className="pv-carousel-slide relative block w-full overflow-hidden rounded-[calc(var(--radius)*1.1)] text-left transition-opacity duration-300 ease-out"
-                  style={{ opacity: d === 0 ? 1 : 0.6 }}>
-                  <img src={s.src} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-[4/3] w-full object-cover pv-md:aspect-[16/11]" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-preview-shade/80 via-preview-shade/15 to-transparent" />
-                  <div className="absolute inset-x-0 bottom-0 p-5 text-preview-hero pv-md:p-6">
-                    <p className="font-display text-lg font-medium tracking-tight pv-md:text-xl">{s.title}</p>
+              <div key={i} className="min-w-0 shrink-0 grow-0 basis-[86%] px-2 pv-md:basis-[58%] pv-md:px-3">
+                <button type="button" aria-label={center ? `Ingrandisci foto ${i + 1}` : `Vai alla foto ${i + 1}`} aria-current={center ? "true" : undefined}
+                  onClick={() => { if (center) onOpen(i); else { setAuto(false); api?.scrollTo(i); } }}
+                  className="pv-carousel-slide relative block w-full overflow-hidden rounded-[calc(var(--radius)*1.15)] text-left"
+                  style={reduceMotion ? { opacity: center ? 1 : 0.6 } : {
+                    opacity,
+                    transform: `perspective(1300px) translateZ(${center ? 0 : -90}px) rotateY(${rotate}deg) scale(${scale})`,
+                    filter: abs > 0.05 ? `blur(${Math.min(abs, 1) * 2.2}px)` : undefined,
+                  }}>
+                  <img src={s.src} alt="" loading="lazy" referrerPolicy="no-referrer" draggable={false} className="aspect-[4/3] w-full object-cover pv-md:aspect-[16/10]" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-preview-shade/90 via-preview-shade/20 to-transparent" />
+                  <div className="absolute inset-x-0 top-0 flex items-center justify-between p-4 pv-md:p-5">
+                    <span className="rounded-full border border-white/20 bg-preview-shade/35 px-2.5 py-1 text-[0.64rem] font-semibold tracking-[0.16em] text-preview-hero backdrop-blur-md">{String(i + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}</span>
+                    <span className={`grid h-9 w-9 place-items-center rounded-full border border-white/25 bg-preview-shade/35 text-preview-hero backdrop-blur-md transition duration-300 ${center ? "opacity-100" : "opacity-0"}`}><Plus className="h-4 w-4" /></span>
+                  </div>
+                  <div className="absolute inset-x-0 bottom-0 p-5 text-preview-hero pv-md:p-7">
+                    <p className="text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-preview-hero/75">{center ? "In primo piano" : "Scorri per vedere"}</p>
+                    <p className="mt-1.5 font-display text-xl font-medium leading-tight tracking-tight pv-md:text-2xl">{s.title}</p>
                   </div>
                 </button>
               </div>
@@ -187,10 +222,22 @@ function StudioCarousel({ slides, onOpen }: { slides: { src: string; title: stri
           })}
         </div>
       </div>
-      <div className="mt-6 flex items-center justify-center gap-4">
-        <button type="button" aria-label="Precedente" onClick={() => { setAuto(false); api?.scrollPrev(); }} className="grid h-11 w-11 place-items-center rounded-full border border-foreground/10 bg-card text-card-foreground shadow-card transition hover:border-primary hover:text-primary"><ChevronLeft className="h-5 w-5" /></button>
-        <div className="flex items-center gap-1">{slides.map((_, i) => <button type="button" key={i} aria-label={`Vai alla foto ${i + 1}`} onClick={() => { setAuto(false); api?.scrollTo(i); }} className="grid h-8 w-8 place-items-center"><span className={`block h-1.5 rounded-full bg-primary transition-all duration-300 ${i === sel ? "w-8" : "w-2.5 opacity-30"}`} /></button>)}</div>
-        <button type="button" aria-label="Successiva" onClick={() => { setAuto(false); api?.scrollNext(); }} className="grid h-11 w-11 place-items-center rounded-full border border-foreground/10 bg-card text-card-foreground shadow-card transition hover:border-primary hover:text-primary"><ChevronRight className="h-5 w-5" /></button>
+      <div className="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-3 pv-md:mt-6">
+        <button type="button" aria-label="Precedente" onClick={() => { setAuto(false); api?.scrollPrev(); }} className="grid h-11 w-11 place-items-center rounded-full border border-foreground/10 bg-card text-card-foreground shadow-card transition hover:-translate-y-0.5 hover:border-primary hover:text-primary"><ChevronLeft className="h-5 w-5" /></button>
+        <div className="flex items-center gap-1">
+          {slides.map((_, i) => (
+            <button type="button" key={i} aria-label={`Vai alla foto ${i + 1}`} aria-current={i === sel ? "true" : undefined} onClick={() => { setAuto(false); api?.scrollTo(i); }} className="grid h-8 place-items-center px-1">
+              <span className={`block h-1.5 rounded-full bg-primary transition-all duration-500 ${i === sel ? "w-9" : "w-2.5 opacity-30 hover:opacity-60"}`} />
+            </button>
+          ))}
+        </div>
+        <button type="button" aria-label="Successiva" onClick={() => { setAuto(false); api?.scrollNext(); }} className="grid h-11 w-11 place-items-center rounded-full border border-foreground/10 bg-card text-card-foreground shadow-card transition hover:-translate-y-0.5 hover:border-primary hover:text-primary"><ChevronRight className="h-5 w-5" /></button>
+        <button type="button" aria-label={playing ? "Metti in pausa il carosello" : "Avvia lo scorrimento automatico"} onClick={() => setAuto((a) => !a)} className="grid h-11 w-11 place-items-center rounded-full border border-foreground/10 bg-card/70 text-muted-foreground transition hover:border-primary hover:text-primary">
+          {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+        </button>
+      </div>
+      <div className="mx-auto mt-4 h-0.5 w-36 overflow-hidden rounded-full bg-foreground/10" aria-hidden="true">
+        {playing && <span key={sel} className="pv-carousel-progress block h-full w-full origin-left bg-primary" />}
       </div>
     </div>
   );
@@ -279,23 +326,95 @@ export const Route = createFileRoute("/anteprima")({
   component: PrivatePreview,
 });
 
-function Reveal({ children, className = "" }: { children: ReactNode; className?: string; delay?: number; from?: "up" | "left" | "right" | "zoom" }) {
-  return <div className={className}>{children}</div>;
+type RevealFrom = "up" | "left" | "right" | "zoom" | "none";
+type RevealTag = "div" | "li" | "article" | "figure";
+
+/** Scroll-triggered entrance: glides and fades content in once as it enters the viewport; static with reduced motion. */
+function Reveal({ children, className = "", delay = 0, from = "up", amount = 0.12, as = "div" }: { children: ReactNode; className?: string; delay?: number; from?: RevealFrom; amount?: number; as?: RevealTag }) {
+  const reduce = useReducedMotion() ?? false;
+  const offsets: Record<RevealFrom, { x?: number; y?: number; scale?: number }> = {
+    up: { y: 30 },
+    left: { x: -34 },
+    right: { x: 34 },
+    zoom: { y: 14, scale: 0.93 },
+    none: {},
+  };
+  if (reduce) {
+    const Tag = as;
+    return <Tag className={className}>{children}</Tag>;
+  }
+  const Comp = motion[as] as unknown as typeof motion.div;
+  return (
+    <Comp
+      className={className}
+      initial={{ opacity: 0, ...offsets[from] }}
+      whileInView={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+      viewport={{ once: true, amount, margin: "0px 0px -6% 0px" }}
+      transition={{ duration: 0.8, delay: delay / 1000, ease: [0.22, 1, 0.36, 1] }}
+    >
+      {children}
+    </Comp>
+  );
 }
 
-function Tilt({ children, className = "" }: { children: ReactNode; className?: string; max?: number }) {
-  return <div className={className}>{children}</div>;
+/** Pointer-tracked 3D tilt with a moving light sheen. Switched off on phones and with reduced motion. */
+function Tilt({ children, className = "", max = 8 }: { children: ReactNode; className?: string; max?: number }) {
+  const reduce = useReducedMotion() ?? false;
+  const rx = useSpring(0, { stiffness: 260, damping: 26, mass: 0.6 });
+  const ry = useSpring(0, { stiffness: 260, damping: 26, mass: 0.6 });
+  const gx = useMotionValue(50);
+  const gy = useMotionValue(50);
+  const sheen = useMotionTemplate`radial-gradient(22rem circle at ${gx}% ${gy}%, color-mix(in oklab, white 32%, transparent), transparent 62%)`;
+  if (reduce) return <div className={className}>{children}</div>;
+  return (
+    <motion.div
+      className={`pv-tilt pv-glare ${className}`}
+      style={{ rotateX: rx, rotateY: ry, transformPerspective: 1100 }}
+      onPointerMove={(e) => {
+        if (e.pointerType !== "mouse") return;
+        const r = e.currentTarget.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width - 0.5;
+        const py = (e.clientY - r.top) / r.height - 0.5;
+        ry.set(px * max * 2);
+        rx.set(-py * max * 2);
+        gx.set((px + 0.5) * 100);
+        gy.set((py + 0.5) * 100);
+      }}
+      onPointerLeave={() => { rx.set(0); ry.set(0); gx.set(50); gy.set(50); }}
+    >
+      {children}
+      <motion.span aria-hidden="true" className="pv-tilt-sheen" style={{ background: sheen }} />
+    </motion.div>
+  );
 }
 
+/** Spotlight surface: a soft primary glow follows the mouse across the card. */
 function Spot({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={className}>{children}</div>;
+  const reduce = useReducedMotion() ?? false;
+  return (
+    <div
+      className={`pv-spot ${className}`}
+      onPointerMove={reduce ? undefined : (e) => {
+        if (e.pointerType !== "mouse") return;
+        const el = e.currentTarget;
+        const r = el.getBoundingClientRect();
+        el.style.setProperty("--pv-mx", `${e.clientX - r.left}px`);
+        el.style.setProperty("--pv-my", `${e.clientY - r.top}px`);
+      }}
+    >
+      {children}
+    </div>
+  );
 }
 
 function Counter({ to, decimals = 0 }: { to: number; decimals?: number }) {
   const ref = useRef<HTMLSpanElement>(null);
+  const reduce = useReducedMotion() ?? false;
   const [v, setV] = useState(0);
   useEffect(() => {
+    if (reduce) { setV(to); return; }
     const el = ref.current; if (!el) return;
+    let frame = 0;
     const io = new IntersectionObserver(([e]) => {
       if (!e?.isIntersecting) return;
       io.disconnect();
@@ -303,18 +422,103 @@ function Counter({ to, decimals = 0 }: { to: number; decimals?: number }) {
       const tick = (t: number) => {
         const k = Math.min(1, (t - start) / 1600);
         setV(to * (1 - Math.pow(1 - k, 3)));
-        if (k < 1) requestAnimationFrame(tick);
+        if (k < 1) frame = requestAnimationFrame(tick);
       };
-      requestAnimationFrame(tick);
+      frame = requestAnimationFrame(tick);
     });
     io.observe(el);
-    return () => io.disconnect();
-  }, [to]);
-  return <span ref={ref}>{v.toFixed(decimals)}</span>;
+    return () => { io.disconnect(); cancelAnimationFrame(frame); };
+  }, [to, reduce]);
+  return <span ref={ref}>{(reduce ? to : v).toFixed(decimals)}</span>;
 }
 
+/** Letters flip up one by one (CSS driven, so phones and reduced motion keep the plain title). */
 function SplitTitle({ text }: { text: string }) {
-  return <span>{text}</span>;
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  let index = 0;
+  return (
+    <>
+      <span className="sr-only">{text}</span>
+      <span aria-hidden="true" className="pv-split-title">
+        {words.map((word, wi) => (
+          <Fragment key={`${wi}-${word}`}>
+            {wi > 0 ? " " : null}
+            <span className="pv-letter-word">
+              {Array.from(word).map((ch, ci) => (
+                <span key={ci} className="pv-letter" style={{ "--i": index++ } as CSSProperties}>{ch}</span>
+              ))}
+            </span>
+          </Fragment>
+        ))}
+      </span>
+    </>
+  );
+}
+
+/** Infinite editorial ticker: duplicated row + translateX(-50%) loops seamlessly and pauses on hover. */
+function Ticker({ items }: { items: string[] }) {
+  const row = (
+    <div className="flex shrink-0 items-center">
+      {items.map((t, i) => (
+        <span key={`${i}-${t}`} className="flex shrink-0 items-center">
+          <span className="whitespace-nowrap px-5 font-display text-sm font-medium uppercase tracking-[0.14em] pv-md:px-8 pv-md:text-base">{t}</span>
+          <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rotate-45 rounded-[1px] bg-current opacity-50" />
+        </span>
+      ))}
+    </div>
+  );
+  return (
+    <div aria-hidden="true" className="pv-ticker relative overflow-hidden border-y border-foreground/10 bg-primary py-3.5 text-primary-foreground pv-md:py-4">
+      <div className="pv-marquee-track flex w-max items-center">{row}{row}</div>
+    </div>
+  );
+}
+
+/** Photo with scroll parallax inside a fixed frame (image is slightly oversized so no edge ever shows). */
+function ParallaxImage({ src, alt, className = "", frameClassName = "", amount = 5, children }: { src: string; alt: string; className?: string; frameClassName?: string; amount?: number; children?: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion() ?? false;
+  const { scrollYProgress } = usePreviewScroll({ target: ref, offset: ["start end", "end start"] });
+  const y = useTransform(scrollYProgress, [0, 1], [`-${amount}%`, `${amount}%`]);
+  return (
+    <div ref={ref} className={`relative overflow-hidden ${frameClassName}`}>
+      <motion.img src={src} alt={alt} loading="lazy" referrerPolicy="no-referrer" style={reduce ? {} : { y, scale: 1 + (amount * 2 + 2) / 100 }} className={className} />
+      {children}
+    </div>
+  );
+}
+
+/** Cover photo that drifts slower than the page while the hero scrolls away. */
+function CoverImage({ src, alt = "" }: { src: string; alt?: string }) {
+  const ref = useRef<HTMLImageElement>(null);
+  const reduce = useReducedMotion() ?? false;
+  const { scrollYProgress } = usePreviewScroll({ target: ref, offset: ["start start", "end start"] });
+  const y = useTransform(scrollYProgress, [0, 1], ["0%", "18%"]);
+  const scale = useTransform(scrollYProgress, [0, 1], [1.04, 1.16]);
+  return <motion.img ref={ref} src={src} alt={alt} referrerPolicy="no-referrer" style={reduce ? {} : { y, scale }} className="pv-kenburns absolute inset-0 -z-10 h-full w-full object-cover" />;
+}
+
+/** Story page timeline: chapters reveal on scroll while a primary line fills along the rail. */
+function StoryTimeline({ items, city, gallery }: { items: [string, string][]; city: string; gallery: string[] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion() ?? false;
+  const { scrollYProgress } = usePreviewScroll({ target: ref, offset: ["start 0.72", "end 0.62"] });
+  return (
+    <div ref={ref} className="relative ml-2 border-l border-primary/20 pl-8">
+      <motion.span aria-hidden="true" className="pv-timeline-fill absolute -left-[1.5px] top-0 h-full w-0.5 origin-top rounded-full bg-primary" style={reduce ? {} : { scaleY: scrollYProgress }} />
+      {items.map(([title, text], i) => (
+        <div key={`${i}-${title}`} className="relative mb-14 last:mb-0">
+          <span className="absolute -left-[42.5px] top-0.5 grid h-5 w-5 place-items-center rounded-full bg-primary shadow-glow ring-4 ring-background"><span className="h-2 w-2 rounded-full bg-primary-foreground" /></span>
+          <Reveal from="up" delay={i * 90}>
+            <p className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-primary">Capitolo {i + 1}</p>
+            <h3 className="mt-5 font-display text-2xl font-bold tracking-tight pv-md:text-3xl">{title}</h3>
+            <p className="mt-2 leading-relaxed text-muted-foreground">{text.replace("{city}", city)}</p>
+            {gallery[i + 2] && <Tilt max={8} className="mt-5 overflow-hidden rounded-[1.25rem] border border-foreground/5 shadow-card"><img src={gallery[i + 2]} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-56 w-full object-cover pv-md:h-72" /></Tilt>}
+          </Reveal>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function Stars({ r }: { r: number }) {
@@ -323,7 +527,7 @@ function Stars({ r }: { r: number }) {
 
 function Eyebrow({ children, center = false, light = false }: { children: ReactNode; center?: boolean; light?: boolean }) {
   return (
-    <p className={`pv-eyebrow text-xs font-medium uppercase tracking-[0.14em] ${light ? "text-preview-hero/85" : "text-muted-foreground"} ${center ? "text-center" : ""}`}>
+    <p className={`pv-eyebrow text-xs font-medium uppercase tracking-[0.14em] ${light ? "text-preview-hero/85" : "text-muted-foreground"} ${center ? "pv-eyebrow-center justify-center text-center" : ""}`}>
       {children}
     </p>
   );
@@ -334,28 +538,39 @@ function SectionHead({ eyebrow, title, text, center = false, className = "" }: {
 }) {
   return (
     <div className={`pv-section-head ${center ? "mx-auto text-center" : ""} ${className}`}>
-      <Eyebrow center={center}>{eyebrow}</Eyebrow>
-      {title && <h2 className="mt-3 text-balance font-display text-3xl font-medium leading-[1.08] tracking-[-0.025em] pv-md:text-5xl">{title}</h2>}
-      {text && <p className={`pv-prose mt-4 text-base leading-[1.6] text-muted-foreground ${center ? "mx-auto" : ""}`}>{text}</p>}
+      <Reveal from="up">
+        <Eyebrow center={center}>{eyebrow}</Eyebrow>
+        {title && <h2 className="mt-3 text-balance font-display text-3xl font-medium leading-[1.08] tracking-[-0.025em] pv-md:text-5xl">{title}</h2>}
+        {text && <p className={`pv-prose mt-4 text-base leading-[1.6] text-muted-foreground ${center ? "mx-auto" : ""}`}>{text}</p>}
+      </Reveal>
     </div>
   );
 }
 
 
-/** Statement whose words gently settle on scroll (respects reduced motion). */
+/** Statement whose words lift and light up one after another on scroll (respects reduced motion). */
 function ScrollWord({ w, i, n, p }: { w: string; i: number; n: number; p: ReturnType<typeof useScroll>["scrollYProgress"] }) {
-  const o = useTransform(p, [i / n, (i + 1) / n], [0.45, 1]);
-  return <motion.span style={{ opacity: o }} className="mr-[0.25em] inline-block">{w}</motion.span>;
+  const start = i / n;
+  const end = Math.min(1, (i + 1.6) / n);
+  const o = useTransform(p, [start, end], [0.14, 1]);
+  const y = useTransform(p, [start, end], ["0.45em", "0em"]);
+  return <motion.span style={{ opacity: o, y }} className="mr-[0.25em] inline-block">{w}</motion.span>;
 }
 function ScrollStatement({ text }: { text: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion() ?? false;
-  const { scrollYProgress } = usePreviewScroll({ target: ref, offset: ["start 0.85", "end 0.4"] });
+  const { scrollYProgress } = usePreviewScroll({ target: ref, offset: ["start 0.85", "end 0.35"] });
   const words = text.split(" ");
-  if (reduce) {
-    return <div ref={ref} className="pv-scroll-statement"><p className="max-w-[26ch] font-display text-3xl font-medium leading-[1.12] tracking-[-0.025em] pv-md:text-5xl">{text}</p></div>;
-  }
-  return <div ref={ref} className="pv-scroll-statement"><p className="max-w-[26ch] font-display text-3xl font-medium leading-[1.12] tracking-[-0.025em] pv-md:text-5xl">{words.map((w, i) => <ScrollWord key={i} w={w} i={i} n={words.length} p={scrollYProgress} />)}</p></div>;
+  return (
+    <div ref={ref} className="pv-scroll-statement">
+      <p className="max-w-[26ch] font-display text-3xl font-medium leading-[1.12] tracking-[-0.025em] pv-md:text-5xl">
+        {reduce ? text : words.map((w, i) => <ScrollWord key={i} w={w} i={i} n={words.length} p={scrollYProgress} />)}
+      </p>
+      <span aria-hidden="true" className="mt-8 block h-0.5 w-44 max-w-full overflow-hidden rounded-full bg-foreground/10">
+        <motion.span className="block h-full w-full origin-left rounded-full bg-primary" style={reduce ? {} : { scaleX: scrollYProgress }} />
+      </span>
+    </div>
+  );
 }
 
 type ServiceItem = { title: string; text: string; src: string };
@@ -387,29 +602,44 @@ function HorizontalServices({ items, extra, title, embedded = false, mobile = fa
   }, [items.length, extra.length, container]);
   const { scrollYProgress } = usePreviewScroll({ target: ref, offset: ["start start", "end end"] });
   const xa = useTransform(scrollYProgress, [0, 1], [0, useNative ? 0 : -dist.a]);
-  const xb = useTransform(scrollYProgress, [0, 1], [0, useNative ? 0 : -dist.b]);
-  const pin = Math.max(dist.a, dist.b);
+  const xb = useTransform(scrollYProgress, [0, 1], [0, useNative ? 0 : -(dist.b + 48)]);
+  const pin = Math.max(dist.a, dist.b + 48);
   return (
     <section ref={ref} aria-label="Servizi in dettaglio" className={`pv-service-scroll relative bg-muted/45 text-foreground ${useNative ? "pv-service-native" : ""} ${embedded ? "pv-service-embedded" : ""}`} style={!useNative && viewportHeight > 0 ? ({ height: viewportHeight + pin, "--pv-scroll-height": `${viewportHeight}px` } as CSSProperties) : undefined}>
       <div className="pv-service-pin sticky top-0 flex h-[100svh] flex-col justify-center gap-4 overflow-hidden" style={!useNative && viewportHeight > 0 ? { height: "var(--pv-scroll-height, 100svh)" } : undefined}>
-        <p className="pv-eyebrow relative px-5 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground pv-md:px-12">{title}</p>
-        <motion.div ref={trackA} style={{ x: xa }} className="pv-service-track relative flex w-max gap-4 px-5 will-change-transform pv-md:gap-5 pv-md:px-12" tabIndex={0} role="region" aria-label="Foto dei servizi">
-          {items.map((it) => <ServiceCard key={it.title} it={it} />)}
-        </motion.div>
-        {extra.length > 0 && (
-          <motion.div ref={trackB} style={{ x: xb }} className="pv-service-track relative flex w-max gap-4 px-5 will-change-transform pv-md:gap-5 pv-md:px-12" tabIndex={0} role="region" aria-label="Punti di forza">
-            {extra.map((it, i) => <ServiceCard key={i} it={it} small />)}
+        <div className="relative flex items-center justify-between gap-4 px-5 pv-md:px-12">
+          <p className="pv-eyebrow text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">{title}</p>
+          <span className="inline-flex shrink-0 items-center gap-2 text-[0.64rem] font-semibold uppercase tracking-[0.18em] text-muted-foreground"><span>{useNative ? "Trascina" : "Scorri"}</span><ArrowRight strokeWidth={1.75} className="h-3.5 w-3.5" /></span>
+        </div>
+        <div className="pv-service-tracks relative w-full">
+          <motion.div ref={trackA} style={{ x: xa }} className="pv-service-track relative flex w-max gap-4 px-5 will-change-transform pv-md:gap-5 pv-md:px-12" tabIndex={0} role="region" aria-label="Foto dei servizi">
+            {items.map((it, i) => <ServiceCard key={it.title} it={it} n={i + 1} />)}
           </motion.div>
+          {extra.length > 0 && (
+            <motion.div ref={trackB} style={{ x: xb }} className="pv-service-track relative mt-4 flex w-max gap-4 px-5 will-change-transform pv-md:mt-5 pv-md:gap-5 pv-md:px-12" tabIndex={0} role="region" aria-label="Punti di forza">
+              {extra.map((it, i) => <ServiceCard key={i} it={it} small />)}
+            </motion.div>
+          )}
+        </div>
+        {!useNative && (
+          <div aria-hidden="true" className="relative mx-5 h-0.5 overflow-hidden rounded-full bg-foreground/10 pv-md:mx-12">
+            <motion.span className="block h-full w-full origin-left rounded-full bg-primary" style={{ scaleX: scrollYProgress }} />
+          </div>
         )}
       </div>
     </section>
   );
 }
-function ServiceCard({ it, small }: { it: ServiceItem; n?: number; small?: boolean }) {
+function ServiceCard({ it, n, small }: { it: ServiceItem; n?: number; small?: boolean }) {
   return (
     <article className={`pv-service-card group relative shrink-0 overflow-hidden rounded-[calc(var(--radius)*1.1)] ${small ? "h-[24svh] w-[60cqw] pv-md:w-[30cqw]" : "h-[38svh] w-[78cqw] pv-md:w-[42cqw]"}`}>
-      <img src={it.src} alt="" loading="lazy" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" />
+      <img src={it.src} alt="" loading="lazy" referrerPolicy="no-referrer" className="pv-service-img absolute inset-0 h-full w-full object-cover" />
       <div className="absolute inset-0 bg-gradient-to-t from-preview-shade/90 via-preview-shade/40 to-transparent" />
+      {n !== undefined && (
+        <span className="absolute left-5 top-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-preview-shade/35 px-3 py-1 text-[0.64rem] font-semibold tracking-[0.16em] text-preview-hero backdrop-blur-md pv-md:left-7 pv-md:top-6">
+          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-accent" />{String(n).padStart(2, "0")}
+        </span>
+      )}
       <div className="absolute inset-x-0 bottom-0 p-5 text-preview-hero pv-md:p-7">
         <h3 className={`line-clamp-2 font-display font-medium tracking-[-0.02em] ${small ? "text-lg pv-md:text-2xl" : "text-2xl pv-md:text-3xl"}`}>{it.title}</h3>
         {!small && <p className="mt-2 line-clamp-2 max-w-md text-sm leading-relaxed text-white/85">{it.text}</p>}
@@ -842,6 +1072,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
   const activeTab = Math.min(tab, Math.max(0, tabs.length - 1));
   const loss = estimateLocalDemand(data.c, data.t);
   const town = (data.t.split(",")[0] ?? data.t).trim() || "zona";
+  const initial = (Array.from(data.n.trim())[0] ?? "S").toUpperCase();
   const localTaglines: Record<PreviewTheme, string> = {
     food: `Sapori autentici a ${town}, ogni giorno.`,
     beauty: `Il tuo momento di bellezza a ${town}.`,
@@ -908,9 +1139,9 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
   const links: [string, () => void][] = [["Home", () => jump()], ...sectionLinks, [menuNavLabel, () => { setMenuOpen(false); go("menu"); }], ["La nostra storia", () => { setMenuOpen(false); go("storia"); }], ["Contattaci", () => jump("contatti")]];
   const slides = Array.from({ length: Math.max(4, gallery.length) }, (_, i) => ({ src: gallery[i % gallery.length]!, title: copy.services[i % copy.services.length] ?? data.n }));
   const heroFacts = (data.v > 0 || live || todayHours) && (
-    <div className="pv-drop mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-preview-hero/90">
-      {data.v > 0 && <span className="inline-flex items-center gap-2"><Stars r={data.r} /><span className="font-semibold tabular-nums">{data.r.toFixed(1)}</span><span>· {data.v} recensioni</span></span>}
-      {(live || todayHours) && <span className="inline-flex items-center gap-2"><span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${live && !live.open ? "bg-warning" : "bg-success"}`} />{live ? live.label : `Oggi: ${todayHours}`}</span>}
+    <div className="pv-drop mt-5 flex flex-wrap items-center gap-2 text-[0.8rem] text-preview-hero">
+      {data.v > 0 && <span className="pv-hero-pill"><Stars r={data.r} /><span className="font-semibold tabular-nums">{data.r.toFixed(1)}</span><span className="text-preview-hero/80">· {data.v} recensioni</span></span>}
+      {(live || todayHours) && <span className="pv-hero-pill"><span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${live && !live.open ? "bg-warning" : "bg-success"}`} />{live ? live.label : `Oggi: ${todayHours}`}</span>}
     </div>
   );
   const heroActions = (
@@ -924,9 +1155,10 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
         : <Button asChild size="lg" variant="outline" className="pv-cta pv-hero-ghost"><a href={directions} target="_blank" rel="noreferrer">Indicazioni</a></Button>}
     </div>
   );
+  const tickerItems = Array.from(new Set([data.c, ...copy.services, extra.menuTitle, town, ...perks.slice(0, 2).map((p) => p.title)].map((s) => s.trim()).filter(Boolean)));
 
   const flow = sector.flow;
-  const fieldClass = "h-11 w-full rounded-lg border border-foreground/15 bg-background px-3.5 text-sm text-foreground outline-hidden transition placeholder:text-muted-foreground/75 focus:border-primary focus:ring-2 focus:ring-primary/20";
+  const fieldClass = "h-11 w-full rounded-xl border border-foreground/12 bg-background px-3.5 text-sm text-foreground outline-hidden transition placeholder:text-muted-foreground/70 focus:border-primary focus:ring-2 focus:ring-primary/20";
   const info = (b: InfoBlock) => (
     <section id={b.id} aria-label={b.eyebrow} className={`scroll-mt-28 px-5 py-20 pv-md:py-28 ${b.look === "cards" ? "pv-band" : ""}`}>
       <div className={`mx-auto max-w-6xl ${b.look === "rows" || b.look === "steps" ? "grid gap-10 pv-md:grid-cols-[0.78fr_1.22fr] pv-md:gap-16" : ""}`}>
@@ -939,46 +1171,50 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
         <div className="min-w-0">
           {b.look === "rows" && (
             <ul className="border-t border-foreground/12">
-              {b.items.map(([t, d]) => (
-                <li key={t} className="pv-list-row border-b border-foreground/12 py-6">
+              {b.items.map(([t, d], i) => (
+                <Reveal as="li" key={t} from="up" delay={i * 80} className="pv-list-row grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 border-b border-foreground/12 py-6">
+                  <span className="pv-step-num mt-0.5">{i + 1}</span>
                   <div className="min-w-0">
                     <h3 className="font-display text-lg font-medium tracking-[-0.02em] pv-md:text-2xl">{fill(t)}</h3>
                     <p className="pv-prose mt-2 text-sm leading-relaxed text-muted-foreground pv-md:text-base">{fill(d)}</p>
                   </div>
-                </li>
+                </Reveal>
               ))}
             </ul>
           )}
           {b.look === "cards" && (
-            <ul className="mt-10 grid gap-x-10 gap-y-8 border-t border-foreground/12 pt-8 pv-sm:grid-cols-2">
-              {b.items.map(([t, d]) => (
-                <li key={t} className="flex flex-col gap-2">
-                  <h3 className="font-display text-xl font-medium tracking-[-0.02em]">{fill(t)}</h3>
-                  <p className="pv-prose text-sm leading-relaxed text-muted-foreground pv-md:text-base">{fill(d)}</p>
-                </li>
+            <ul className="grid gap-4 pv-sm:grid-cols-2">
+              {b.items.map(([t, d], i) => (
+                <Reveal as="li" key={t} from="zoom" delay={i * 80} className="h-full">
+                  <Spot className="pv-card pv-lift flex h-full flex-col gap-2.5 p-5 pv-md:p-6">
+                    <span className="pv-icon-tile"><Check strokeWidth={2} className="h-4 w-4" /></span>
+                    <h3 className="font-display text-xl font-medium tracking-[-0.02em]">{fill(t)}</h3>
+                    <p className="pv-prose text-sm leading-relaxed text-muted-foreground pv-md:text-base">{fill(d)}</p>
+                  </Spot>
+                </Reveal>
               ))}
             </ul>
           )}
           {b.look === "steps" && (
             <ol className="border-t border-foreground/12">
               {b.items.map(([t, d], i) => (
-                <li key={t} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 border-b border-foreground/12 py-6">
-                  <span className="mt-0.5 text-xs font-medium tabular-nums text-muted-foreground">{i + 1}.</span>
+                <Reveal as="li" key={t} from="up" delay={i * 80} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 border-b border-foreground/12 py-6">
+                  <span className="pv-step-num">{i + 1}</span>
                   <div className="min-w-0">
                     <h3 className="font-display text-xl font-medium tracking-[-0.02em]">{fill(t)}</h3>
                     <p className="pv-prose mt-2 text-sm leading-relaxed text-muted-foreground pv-md:text-base">{fill(d)}</p>
                   </div>
-                </li>
+                </Reveal>
               ))}
             </ol>
           )}
           {b.look === "chips" && (
-            <ul className="mt-8 grid gap-x-8 gap-y-4 border-t border-foreground/12 pt-6 pv-sm:grid-cols-2 pv-lg:grid-cols-3">
-              {b.items.map(([t, d]) => (
-                <li key={t} className="text-sm leading-relaxed">
-                  <span className="block font-medium text-foreground">{fill(t)}</span>
-                  <span className="text-muted-foreground">{fill(d)}</span>
-                </li>
+            <ul className="grid gap-3 pv-sm:grid-cols-2 pv-lg:grid-cols-3">
+              {b.items.map(([t, d], i) => (
+                <Reveal as="li" key={t} from="up" delay={i * 45} className="flex items-start gap-2.5 rounded-2xl border border-foreground/10 bg-card/70 px-4 py-3.5 text-sm leading-relaxed">
+                  <Check strokeWidth={2} className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                  <span className="min-w-0"><span className="block font-semibold text-foreground">{fill(t)}</span><span className="text-muted-foreground">{fill(d)}</span></span>
+                </Reveal>
               ))}
             </ul>
           )}
@@ -999,25 +1235,46 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       <section id="storia" className="scroll-mt-28 mx-auto grid max-w-6xl items-center gap-12 px-5 py-20 pv-md:grid-cols-[1.05fr_0.95fr] pv-md:gap-20 pv-md:py-32">
         <div>
           <SectionHead eyebrow={ttl("story", 0, "Chi siamo")} title={<>{data.n} a {town}</>} />
-          <p className="pv-prose mt-5 text-base leading-[1.65] text-muted-foreground pv-md:text-lg">{ai ? extra.story : summary ?? extra.story}</p>
-          <dl className="mt-8 grid gap-6 border-t border-foreground/12 pt-6 pv-sm:grid-cols-2">
-            <div>
-              <dt className="text-[0.68rem] font-medium uppercase tracking-[0.14em] text-muted-foreground">Dove</dt>
-              <dd className="mt-1.5 text-sm font-medium leading-snug">{data.a}</dd>
-            </div>
-            <div>
-              <dt className="text-[0.68rem] font-medium uppercase tracking-[0.14em] text-muted-foreground">Oggi</dt>
-              <dd className="mt-1.5 text-sm font-medium leading-snug">{todayHours ?? "Orari su richiesta"}</dd>
-            </div>
-          </dl>
+          <Reveal from="up" delay={100}>
+            <p className="pv-prose mt-5 text-base leading-[1.65] text-muted-foreground pv-md:text-lg">{ai ? extra.story : summary ?? extra.story}</p>
+            <dl className="mt-8 grid gap-3 pv-sm:grid-cols-2">
+              <Spot className="pv-card pv-lift flex items-start gap-3 p-4">
+                <span className="pv-icon-tile h-9 w-9"><MapPin strokeWidth={1.75} className="h-4 w-4" /></span>
+                <div className="min-w-0">
+                  <dt className="text-[0.64rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Dove</dt>
+                  <dd className="mt-1 text-sm font-medium leading-snug">{data.a}</dd>
+                </div>
+              </Spot>
+              <Spot className="pv-card pv-lift flex items-start gap-3 p-4">
+                <span className="pv-icon-tile h-9 w-9"><Clock strokeWidth={1.75} className="h-4 w-4" /></span>
+                <div className="min-w-0">
+                  <dt className="text-[0.64rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Oggi</dt>
+                  <dd className="mt-1 text-sm font-medium leading-snug">{todayHours ?? "Orari su richiesta"}</dd>
+                </div>
+              </Spot>
+            </dl>
+          </Reveal>
         </div>
-        <figure>
-          <img src={gallery[1] ?? gallery[0]} alt={`${data.n} a ${town}`} loading="lazy" referrerPolicy="no-referrer" className="aspect-[4/3] w-full rounded-[calc(var(--radius)*1.1)] object-cover pv-md:aspect-[4/5]" />
-          <figcaption className="mt-3 flex items-center justify-between gap-3 text-xs text-muted-foreground">
+        <Reveal as="figure" from="right" delay={140} className="relative">
+          <div aria-hidden="true" className="pointer-events-none absolute -inset-2 -rotate-1 rounded-[calc(var(--radius)*1.5)] bg-primary/10" />
+          <Tilt max={6} className="rounded-[calc(var(--radius)*1.15)]">
+            <div className="pv-story-frame relative overflow-hidden rounded-[calc(var(--radius)*1.15)]">
+              <ParallaxImage src={gallery[1] ?? gallery[0]!} alt={`${data.n} a ${town}`} amount={7} frameClassName="aspect-[4/3] pv-md:aspect-[4/5]" className="absolute inset-0 h-full w-full object-cover">
+                {data.v > 0 && (
+                  <div className="pv-rating-pill absolute bottom-4 left-4">
+                    <Stars r={data.r} />
+                    <span className="text-sm font-semibold tabular-nums">{data.r.toFixed(1)}</span>
+                    <span className="text-xs text-muted-foreground">{data.v} recensioni</span>
+                  </div>
+                )}
+              </ParallaxImage>
+            </div>
+          </Tilt>
+          <figcaption className="relative mt-3 flex items-center justify-between gap-3 text-xs text-muted-foreground">
             <span className="truncate font-medium text-foreground">{data.n}</span>
             <span className="shrink-0">{data.c} · {town}</span>
           </figcaption>
-        </figure>
+        </Reveal>
       </section>
     </>),
     carousel: (<>
@@ -1033,6 +1290,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
     pitch: (<>
       {/* LOST REVENUE PITCH */}
       <section aria-label="Clienti persi senza sito" className="relative bg-muted/60 px-3 py-16 pv-md:px-6 pv-md:py-20">
+        <Reveal from="zoom" className="mx-auto max-w-6xl">
         <div className="mx-auto max-w-6xl overflow-hidden rounded-2xl border border-destructive/25 bg-card text-foreground">
           <div className="grid gap-0 pv-md:grid-cols-[1.2fr_1fr]">
             <div className="p-6 pv-md:p-8">
@@ -1051,6 +1309,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
             <Button size="sm" className="shrink-0 bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => document.getElementById("contatti")?.scrollIntoView({ behavior: "smooth" })}>Voglio recuperarli →</Button>
           </div>
         </div>
+        </Reveal>
       </section>
       {/* END LOST REVENUE PITCH */}
     </>),
@@ -1062,15 +1321,20 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
           </div>
           <ol className="border-t border-foreground/12">
             {copy.services.map((s, i) => (
-              <li key={s} className="pv-list-row grid gap-5 border-b border-foreground/12 py-7 pv-sm:grid-cols-[1fr_auto] pv-sm:items-center">
-                <div className="min-w-0">
-                  <h3 className="font-display text-xl font-medium tracking-[-0.02em] pv-md:text-2xl">{s}</h3>
-                  <p className="pv-prose mt-2 text-sm leading-relaxed text-muted-foreground pv-md:text-base">{serviceText(i)}</p>
+              <Reveal as="li" key={s} from="up" delay={i * 70} className="pv-list-row grid gap-5 border-b border-foreground/12 py-7 pv-sm:grid-cols-[minmax(0,1fr)_auto] pv-sm:items-center">
+                <div className="flex min-w-0 items-start gap-4">
+                  <span className="pv-step-num mt-0.5">{i + 1}</span>
+                  <div className="min-w-0">
+                    <h3 className="font-display text-xl font-medium tracking-[-0.02em] pv-md:text-2xl">{s}</h3>
+                    <p className="pv-prose mt-2 text-sm leading-relaxed text-muted-foreground pv-md:text-base">{serviceText(i)}</p>
+                  </div>
                 </div>
                 {flow === "showcase" && gallery[(i + 1) % gallery.length] && (
-                  <img src={gallery[(i + 1) % gallery.length]} alt="" loading="lazy" referrerPolicy="no-referrer" className="aspect-[4/3] w-full rounded-[calc(var(--radius)*0.9)] object-cover pv-sm:w-40" />
+                  <div className="overflow-hidden rounded-[calc(var(--radius)*0.9)] pv-sm:w-40">
+                    <img src={gallery[(i + 1) % gallery.length]} alt="" loading="lazy" referrerPolicy="no-referrer" className="pv-svc-img aspect-[4/3] w-full object-cover" />
+                  </div>
                 )}
-              </li>
+              </Reveal>
             ))}
           </ol>
         </div>
@@ -1086,13 +1350,13 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
             <Eyebrow>Come funziona</Eyebrow>
             <ol className="border-t border-foreground/12">
               {ai.steps.map((s, i) => (
-                <li key={s.title} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 border-b border-foreground/12 py-6">
-                  <span className="mt-0.5 text-xs font-medium tabular-nums text-muted-foreground">{i + 1}.</span>
-                  <div>
+                <Reveal as="li" key={s.title} from="up" delay={i * 80} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 border-b border-foreground/12 py-6">
+                  <span className="pv-step-num">{i + 1}</span>
+                  <div className="min-w-0">
                     <h3 className="font-display text-xl font-medium tracking-[-0.02em]">{s.title}</h3>
                     <p className="pv-prose mt-1.5 text-sm leading-relaxed text-muted-foreground pv-md:text-base">{s.text}</p>
                   </div>
-                </li>
+                </Reveal>
               ))}
             </ol>
           </div>
@@ -1102,12 +1366,17 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
     perks: (<>
       <section aria-label="Punti di forza" className="mx-auto max-w-6xl px-5 py-16 pv-md:py-24">
         {plan?.titles?.perks && <div className="mb-8"><SectionHead eyebrow={ttl("perks", 0, "")} title={ttl("perks", 1, "")} /></div>}
-        <dl className="grid grid-cols-1 gap-x-10 gap-y-8 border-t border-foreground/12 pt-8 pv-sm:grid-cols-2 pv-lg:grid-cols-4">
-          {perks.map((k) => (
-            <div key={k.title}>
-              <dt className="font-display text-base font-medium tracking-[-0.015em] pv-md:text-lg">{k.title}</dt>
-              <dd className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{k.text}</dd>
-            </div>
+        <dl className="grid grid-cols-1 gap-4 pv-sm:grid-cols-2 pv-lg:grid-cols-4">
+          {perks.map((k, i) => (
+            <Reveal key={k.title} from="up" delay={i * 80} className="h-full">
+              <Spot className="pv-card pv-lift h-full p-5">
+                <dt className="font-display text-base font-medium tracking-[-0.015em] pv-md:text-lg">
+                  <span className="pv-icon-tile mb-4"><Sparkles strokeWidth={1.75} className="h-4 w-4" /></span>
+                  <span className="block">{k.title}</span>
+                </dt>
+                <dd className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{k.text}</dd>
+              </Spot>
+            </Reveal>
           ))}
         </dl>
       </section>
@@ -1122,7 +1391,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
           <div className="pv-tabs inline-flex min-w-max items-center gap-1 rounded-full border border-foreground/10 p-1 shadow-sm">
             {tabs.map((t, i) => (
               <button key={t} onClick={() => setTab(i)} aria-pressed={tab === i}
-                className={`pv-menu-tab rounded-full px-5 py-2.5 text-sm font-semibold tracking-tight transition duration-300 ${tab === i ? "bg-foreground text-background shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>{t}</button>
+                className={`pv-menu-tab rounded-full px-5 py-2.5 text-sm font-semibold tracking-tight transition duration-300 ${tab === i ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>{t}</button>
             ))}
           </div>
         </div>
@@ -1165,16 +1434,24 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       <section id="recensioni" className="pv-band px-5 py-20 pv-md:py-28">
         <div className="mx-auto max-w-6xl">
           <SectionHead eyebrow={proof.some((r) => r.r) ? "Recensioni" : "Informazioni utili"} title={proof.some((r) => r.r) ? `Cosa dicono di ${data.n}` : `Dati su ${data.n}`} />
-          <div className="mt-10 grid gap-x-10 gap-y-8 border-t border-foreground/12 pt-8 pv-md:grid-cols-2">
+          <div className="mt-10 grid gap-4 pv-md:grid-cols-2 pv-md:gap-5">
             {proof.map((r, i) => (
-              <figure key={i} className={`flex flex-col border-b border-foreground/10 pb-8 ${i === 0 ? "pv-md:col-span-2" : ""}`}>
-                <div className="flex items-center justify-between gap-3">
-                  {r.r ? <Stars r={r.r} /> : <span className="text-[0.68rem] font-medium uppercase tracking-[0.14em] text-muted-foreground">Dato pubblico</span>}
-                  {r.r && <span className="text-[0.68rem] font-medium uppercase tracking-[0.14em] text-muted-foreground">Recensione</span>}
-                </div>
-                <blockquote className={`pv-review-quote pv-prose mt-4 whitespace-pre-line leading-[1.6] text-foreground/90 ${i === 0 ? "text-lg pv-md:text-xl" : "text-sm pv-md:text-base"} line-clamp-6`}>{r.text}</blockquote>
-                <figcaption className="mt-auto pt-5 text-sm font-medium text-foreground">{r.title}</figcaption>
-              </figure>
+              <Reveal key={i} from="up" delay={i * 90} className={i === 0 ? "pv-md:col-span-2" : "h-full"}>
+                <Tilt max={i === 0 ? 3 : 5} className="h-full rounded-[calc(var(--radius)*1.05)]">
+                  <figure className={`pv-card relative flex h-full flex-col overflow-hidden p-6 pv-md:p-7 ${i === 0 ? "pv-quote-feature pv-md:p-9" : ""}`}>
+                    <Quote aria-hidden="true" strokeWidth={1} className="pv-quote-mark" />
+                    <div className="relative flex items-center justify-between gap-3">
+                      {r.r ? <Stars r={r.r} /> : <span className="text-[0.68rem] font-medium uppercase tracking-[0.14em] text-muted-foreground">Dato pubblico</span>}
+                      {r.r && <span className="rounded-full border border-foreground/10 bg-background/70 px-2.5 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.12em] text-muted-foreground">Recensione</span>}
+                    </div>
+                    <blockquote className={`pv-review-quote pv-prose relative mt-4 whitespace-pre-line leading-[1.6] text-foreground/90 ${i === 0 ? "text-lg pv-md:text-2xl pv-md:leading-[1.45]" : "text-sm pv-md:text-base"} line-clamp-6`}>{r.text}</blockquote>
+                    <figcaption className="relative mt-auto flex items-center gap-2.5 pt-5 text-sm font-medium text-foreground">
+                      <span aria-hidden="true" className="h-px w-6 shrink-0 bg-primary" />
+                      {r.title}
+                    </figcaption>
+                  </figure>
+                </Tilt>
+              </Reveal>
             ))}
           </div>
         </div>
@@ -1191,8 +1468,9 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
         <section id="orari" className="scroll-mt-28 mx-auto max-w-3xl px-5 py-20 pv-md:py-28">
           <SectionHead center eyebrow="Orari" title="Quando trovarci" />
           {week.length > 0 && selectedDay && weekKnown ? (
-            <div className="pv-card mt-10 overflow-hidden">
-              <div className="flex items-center justify-between gap-3 border-b border-foreground/10 px-4 py-3.5 pv-sm:px-6">
+            <Reveal from="up" delay={100} className="mt-10">
+            <div className="pv-card overflow-hidden">
+              <div className="flex items-center justify-between gap-3 border-b border-foreground/10 bg-muted/40 px-4 py-3.5 pv-sm:px-6">
                 <span className="flex min-w-0 items-center gap-2.5">
                   <span className={`pv-live-dot ${live?.open ? "pv-live-open" : "pv-live-closed"}`} />
                   <span className="min-w-0 text-sm font-medium leading-snug" aria-live="polite">{live ? live.label : "Orari della settimana"}</span>
@@ -1225,8 +1503,9 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
                 </div>
               </div>
             </div>
+            </Reveal>
           ) : (
-            <div className="mt-10 border-t border-foreground/12">
+            <Reveal from="up" delay={100} className="mt-10 border-t border-foreground/12">
               {data.h.map((line) => {
                 const isToday = !!today && line.toLowerCase().startsWith(today);
                 const colonIdx = line.indexOf(":");
@@ -1239,7 +1518,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
                   </div>
                 );
               })}
-            </div>
+            </Reveal>
           )}
         </section>
       ) : null}
@@ -1247,19 +1526,19 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
     faq: (<>
       <section className="mx-auto max-w-3xl px-5 py-20 pv-md:py-28">
         <SectionHead eyebrow="Domande frequenti" title="Cose utili da sapere" />
-        <div className="mt-9 border-t border-foreground/12">
+        <div className="mt-8 grid gap-3">
           {faqs.map(([q, a], i) => (
-            <div key={q} className="border-b border-foreground/12">
-              <button type="button" onClick={() => setFaq(faq === i ? null : i)} aria-expanded={faq === i} className="w-full py-5 text-left">
-                <span className="flex items-start justify-between gap-4">
+            <Reveal key={q} from="up" delay={i * 60}>
+              <div className={`pv-faq-item ${faq === i ? "pv-faq-open" : ""}`}>
+                <button type="button" onClick={() => setFaq(faq === i ? null : i)} aria-expanded={faq === i} className="flex w-full items-start justify-between gap-4 px-5 py-4 text-left">
                   <span className="font-display text-base font-medium leading-snug tracking-[-0.015em] pv-md:text-lg">{q}</span>
-                  <ChevronDown strokeWidth={1.75} className={`mt-1 h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 ${faq === i ? "rotate-180 text-primary" : ""}`} />
-                </span>
+                  <span className={`pv-faq-icon ${faq === i ? "pv-faq-icon-on" : ""}`}><ChevronDown strokeWidth={1.75} className={`h-4 w-4 transition-transform duration-200 ${faq === i ? "rotate-180" : ""}`} /></span>
+                </button>
                 <span className={`grid transition-all duration-200 ${faq === i ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}>
-                  <span className="overflow-hidden"><span className="pv-prose block pt-3 text-sm leading-[1.6] text-muted-foreground pv-md:text-[0.95rem]">{a}</span></span>
+                  <span className="overflow-hidden"><span className="pv-prose block px-5 pb-5 text-sm leading-[1.65] text-muted-foreground pv-md:text-[0.95rem]">{a}</span></span>
                 </span>
-              </button>
-            </div>
+              </div>
+            </Reveal>
           ))}
         </div>
       </section>
@@ -1269,35 +1548,37 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
         <div className="mx-auto grid max-w-6xl gap-12 pv-md:grid-cols-[1.05fr_0.95fr] pv-md:gap-16">
           <div>
             <SectionHead eyebrow={ttl("contacts", 0, "Contatti")} title={ttl("contacts", 1, `${sector.callFirst ? "Chiama" : "Vieni da"} {n}`)} />
-            <dl className="mt-8 grid gap-5 border-t border-foreground/12 pt-6 pv-sm:grid-cols-2">
+            <Reveal from="up" delay={80}>
+            <dl className="mt-8 grid gap-x-6 gap-y-5 rounded-[calc(var(--radius)*1.15)] border border-foreground/10 bg-card p-5 pv-sm:grid-cols-2 pv-md:p-6">
               <div>
-                <dt className="text-[0.68rem] font-medium uppercase tracking-[0.14em] text-muted-foreground">Indirizzo</dt>
-                <dd className="mt-1 text-sm font-medium leading-snug">{data.a}</dd>
+                <dt className="text-[0.64rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Indirizzo</dt>
+                <dd className="mt-1.5 text-sm font-medium leading-snug">{data.a}</dd>
               </div>
               {tel && (
                 <div>
-                  <dt className="text-[0.68rem] font-medium uppercase tracking-[0.14em] text-muted-foreground">Telefono</dt>
-                  <dd className="mt-1 text-sm font-medium"><a href={`tel:${tel}`} className="underline decoration-foreground/30 underline-offset-4 hover:text-primary">{data.p}</a></dd>
+                  <dt className="text-[0.64rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Telefono</dt>
+                  <dd className="mt-1.5 text-sm font-medium"><a href={`tel:${tel}`} className="underline decoration-foreground/30 underline-offset-4 transition hover:text-primary">{data.p}</a></dd>
                 </div>
               )}
               {todayHours && (
                 <div>
-                  <dt className="text-[0.68rem] font-medium uppercase tracking-[0.14em] text-muted-foreground">Oggi</dt>
-                  <dd className="mt-1 text-sm font-medium leading-snug">{todayHours}</dd>
+                  <dt className="text-[0.64rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Oggi</dt>
+                  <dd className="mt-1.5 text-sm font-medium leading-snug">{todayHours}</dd>
                 </div>
               )}
               {(data.ig || data.fb) && (
                 <div>
-                  <dt className="text-[0.68rem] font-medium uppercase tracking-[0.14em] text-muted-foreground">Social</dt>
-                  <dd className="mt-1.5 flex gap-3">
+                  <dt className="text-[0.64rem] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Social</dt>
+                  <dd className="mt-2 flex gap-3">
                     {data.ig && <a href={data.ig} target="_blank" rel="noreferrer" aria-label="Instagram" className="text-foreground/80 transition hover:text-primary"><Instagram strokeWidth={1.75} className="h-5 w-5" /></a>}
                     {data.fb && <a href={data.fb} target="_blank" rel="noreferrer" aria-label="Facebook" className="text-foreground/80 transition hover:text-primary"><Facebook strokeWidth={1.75} className="h-5 w-5" /></a>}
                   </dd>
                 </div>
               )}
             </dl>
+            </Reveal>
             {wa && (
-              <form noValidate className="mt-8 grid gap-4 border-t border-foreground/12 pt-8" onSubmit={(e) => {
+              <form noValidate className="pv-card mt-5 grid gap-4 p-5 pv-md:p-6" onSubmit={(e) => {
                 e.preventDefault();
                 if (reqTrap.trim()) return;
                 if (!req.name.trim()) { setReqError("Scrivi il tuo nome per sapere con chi stiamo parlando."); setReqSent(false); return; }
@@ -1306,9 +1587,12 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
                 setReqSent(true);
                 window.open(`${wa}?text=${encodeURIComponent(reqText)}`, "_blank", "noopener");
               }}>
-                <div>
-                  <p className="font-display text-lg font-medium tracking-tight">Richiesta rapida</p>
-                  <p className="mt-1 text-sm text-muted-foreground">Compila due righe: il messaggio si apre direttamente su WhatsApp.</p>
+                <div className="flex items-start gap-3">
+                  <span className="pv-icon-tile"><MessageCircle strokeWidth={1.75} className="h-4 w-4" /></span>
+                  <div>
+                    <p className="font-display text-lg font-semibold tracking-tight">Richiesta rapida</p>
+                    <p className="mt-0.5 text-sm text-muted-foreground">Compila due righe: il messaggio si apre direttamente su WhatsApp.</p>
+                  </div>
                 </div>
                 <div className="sr-only" aria-hidden="true">
                   <label htmlFor="pv-req-website">Non compilare questo campo</label>
@@ -1337,18 +1621,18 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
               </form>
             )}
           </div>
-          <div className="flex h-full min-h-[24rem] flex-col gap-3">
+          <Reveal from="right" delay={140} className="flex h-full min-h-[24rem] flex-col gap-3">
             <div className="flex items-center justify-between gap-3">
               <p className="flex min-w-0 items-center gap-2 text-sm font-medium leading-snug"><MapPin strokeWidth={1.75} className="h-4 w-4 shrink-0 text-primary" /><span className="min-w-0">{data.a}</span></p>
-              <a href={directions} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-foreground/15 bg-card px-3.5 py-2 text-xs font-medium transition hover:border-primary hover:text-primary"><Navigation strokeWidth={1.75} className="h-3.5 w-3.5" />Indicazioni</a>
+              <a href={directions} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-foreground/12 bg-card px-3.5 py-2 text-xs font-semibold shadow-sm transition hover:border-primary hover:text-primary"><Navigation strokeWidth={1.75} className="h-3.5 w-3.5" />Indicazioni</a>
             </div>
-            <div className="relative min-h-[20rem] flex-1 overflow-hidden rounded-[calc(var(--radius)*1.1)] bg-muted">
+            <div className="pv-map relative min-h-[20rem] flex-1 overflow-hidden rounded-[calc(var(--radius)*1.15)] bg-muted">
               <span aria-hidden="true" className="pointer-events-none absolute inset-0 grid place-items-center">
                 <span className="flex flex-col items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground"><MapPin strokeWidth={1.75} className="h-5 w-5 text-primary" />{town}</span>
               </span>
               <iframe title={`Mappa di ${data.n}`} src={mapSrc} className="absolute inset-0 h-full w-full border-0" loading="lazy" />
             </div>
-          </div>
+          </Reveal>
         </div>
       </section>
     </>),
@@ -1372,10 +1656,11 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       <div className="pointer-events-none fixed inset-x-0 top-0 z-40 h-0.5">
         <motion.div className="h-full origin-left bg-primary" style={{ scaleX: pageProgress }} />
       </div>
-      <header className={`pv-header fixed inset-x-0 top-0 z-30 border-b transition-colors duration-300 ${overHero ? "border-transparent bg-transparent text-preview-hero" : "border-foreground/10 bg-background/95 text-foreground backdrop-blur-sm"}`}>
+      <header className={`pv-header fixed inset-x-0 top-0 z-30 border-b transition-colors duration-300 ${overHero ? "border-transparent bg-transparent text-preview-hero" : "pv-header-solid border-foreground/10 bg-background/90 text-foreground backdrop-blur-md"}`}>
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-5 py-3 pv-md:px-10 pv-lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] pv-lg:px-14 pv-lg:py-4">
-          <button type="button" onClick={() => jump()} className="min-h-11 min-w-0 text-left">
-            <span className="block truncate text-[0.72rem] font-semibold uppercase tracking-[0.16em] pv-md:text-xs">{data.n}</span>
+          <button type="button" onClick={() => jump()} className="flex min-h-11 min-w-0 items-center gap-2.5 text-left">
+            <span aria-hidden="true" className="pv-monogram">{initial}</span>
+            <span className="block min-w-0 truncate text-[0.72rem] font-semibold uppercase tracking-[0.16em] pv-md:text-xs">{data.n}</span>
           </button>
           <nav aria-label="Navigazione principale" className="hidden items-center gap-7 pv-lg:flex">
             {headerLinks.map(([label, fn]) => (
@@ -1383,7 +1668,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
             ))}
           </nav>
           <div className="flex shrink-0 items-center gap-2 justify-self-end">
-            <button type="button" onClick={book} className="inline-flex min-h-11 items-center rounded-[2px] border border-current/40 px-4 text-[0.68rem] font-semibold uppercase tracking-[0.14em] transition-colors hover:border-current">Prenota</button>
+            <button type="button" onClick={book} className="pv-header-cta inline-flex min-h-11 items-center border border-current/35 px-4 text-[0.68rem] font-semibold uppercase tracking-[0.14em] transition-colors hover:border-current">Prenota</button>
             <button type="button" aria-label="Apri menu" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)} className="pv-nav-icon -mr-2 grid h-11 w-11 place-items-center pv-lg:hidden"><Menu strokeWidth={1.5} className="h-6 w-6" /></button>
           </div>
         </div>
@@ -1394,7 +1679,10 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
         <div onClick={() => setMenuOpen(false)} className={`absolute inset-0 bg-preview-shade/55 transition-opacity duration-300 ${menuOpen ? "opacity-100" : "opacity-0"}`} />
         <nav className={`absolute inset-y-0 right-0 flex w-[min(22rem,90cqw)] flex-col overflow-hidden bg-background p-5 transition-transform duration-300 ease-out pv-md:p-6 ${menuOpen ? "translate-x-0" : "translate-x-full"}`}>
           <div className="flex items-center justify-between gap-3 border-b border-foreground/10 pb-4">
-            <div className="min-w-0"><span className="block truncate font-display text-lg font-medium tracking-tight">{data.n}</span><span className="block truncate text-[0.65rem] font-medium uppercase tracking-[0.12em] text-muted-foreground">{data.c} · {town}</span></div>
+            <div className="flex min-w-0 items-center gap-3">
+              <span aria-hidden="true" className="pv-monogram pv-monogram-primary">{initial}</span>
+              <div className="min-w-0"><span className="block truncate font-display text-lg font-medium tracking-tight">{data.n}</span><span className="block truncate text-[0.65rem] font-medium uppercase tracking-[0.12em] text-muted-foreground">{data.c} · {town}</span></div>
+            </div>
             <button type="button" aria-label="Chiudi menu" onClick={() => setMenuOpen(false)} className="pv-nav-icon grid h-11 w-11 shrink-0 place-items-center rounded-full border border-foreground/12 bg-background"><X strokeWidth={1.75} className="h-5 w-5" /></button>
           </div>
           <ul className="mt-4 grid min-h-0 flex-1 content-start gap-1 overflow-y-auto">
@@ -1423,7 +1711,7 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       {page === "storia" ? (
         <div key="storia" className="pv-page-in relative z-10">
           <section data-pv-hero className="relative isolate flex min-h-[76vh] items-end overflow-hidden px-5 pb-20 pt-36 text-preview-hero">
-            <img src={gallery[1 % gallery.length]} alt="" referrerPolicy="no-referrer" className="pv-kenburns absolute inset-0 -z-10 h-full w-full object-cover" />
+            <CoverImage src={gallery[1 % gallery.length]!} />
             <div className="pv-media-overlay absolute inset-0 -z-10" />
             <div className="pv-media-copy mx-auto w-full max-w-5xl">
               <Eyebrow light>La nostra storia</Eyebrow>
@@ -1431,20 +1719,9 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
               <p className="mt-5 max-w-xl text-lg leading-relaxed opacity-90">{summary ?? extra.story}</p>
             </div>
           </section>
+          <Ticker items={tickerItems} />
           <section className="mx-auto max-w-4xl px-6 py-16 pv-md:px-5 pv-md:py-28">
-            <div className="relative ml-2 border-l border-primary/25 pl-8">
-              {story.map(([title, text], i) => (
-                <div key={`${i}-${title}`} className="relative mb-14 last:mb-0">
-                  <span className="absolute -left-[42.5px] top-0.5 grid h-5 w-5 place-items-center rounded-full bg-primary shadow-glow ring-4 ring-background"><span className="h-2 w-2 rounded-full bg-primary-foreground" /></span>
-                  <Reveal from="up" delay={i * 90}>
-                    <p className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-[0.62rem] font-semibold uppercase tracking-[0.18em] text-primary">Capitolo {i + 1}</p>
-                    <h3 className="mt-5 font-display text-2xl font-bold tracking-tight pv-md:text-3xl">{title}</h3>
-                    <p className="mt-2 leading-relaxed text-muted-foreground">{text.replace("{city}", data.t || "città")}</p>
-                    {gallery[i + 2] && <Tilt max={8} className="mt-5 overflow-hidden rounded-[1.25rem] border border-foreground/5 shadow-card"><img src={gallery[i + 2]} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-56 w-full object-cover pv-md:h-72" /></Tilt>}
-                  </Reveal>
-                </div>
-              ))}
-            </div>
+            <StoryTimeline items={story} city={data.t || "città"} gallery={gallery} />
             <p className="mt-10 text-center text-xs text-muted-foreground">{ai ? "Testo in bozza: confermiamo insieme ogni dettaglio." : "Testo di esempio: la storia vera la scriviamo insieme a te."}</p>
             <div className="mt-8 text-center"><Button size="lg" className="pv-cta shadow-glow" onClick={() => go("menu")}>{/^(il|la|i|le|gli|lo|l['’])\s+/i.test(extra.menuTitle.trim()) ? `Scopri ${extra.menuTitle.toLowerCase()} →` : `Scopri: ${extra.menuTitle} →`}</Button></div>
           </section>
@@ -1452,12 +1729,13 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       ) : page === "menu" ? (
         <div key="menu" className="pv-page-in relative z-10">
           <section data-pv-hero className="pv-media-copy relative isolate flex min-h-[62vh] flex-col justify-end overflow-hidden px-5 pb-16 pt-36 text-center text-preview-hero">
-            <img src={gallery[2 % gallery.length]} alt="" referrerPolicy="no-referrer" className="pv-kenburns absolute inset-0 -z-10 h-full w-full object-cover" />
+            <CoverImage src={gallery[2 % gallery.length]!} />
             <div className="pv-media-overlay absolute inset-0 -z-10" />
             <Eyebrow light center>{extra.menuTitle}</Eyebrow>
             <h1 className="pv-hero-split-title mt-4 font-display text-5xl font-bold pv-md:text-7xl"><SplitTitle text={extra.menuTitle} /></h1>
             <div className="mt-8 flex flex-wrap justify-center gap-2">{tabs.map((t, ti) => <button key={`${ti}-${t}`} type="button" onClick={() => document.getElementById(`m-${ti}`)?.scrollIntoView({ behavior: "smooth" })} className="pv-menu-tab flex items-center rounded-full border border-white/25 bg-preview-shade/35 px-4 py-1.5 text-sm font-medium text-preview-hero backdrop-blur-md transition hover:border-white/50 hover:bg-preview-shade/55">{t}</button>)}</div>
           </section>
+          <Ticker items={tickerItems} />
           <div className="mx-auto max-w-4xl px-5 py-16 pv-md:py-24">
             {tabs.map((t, ti) => (
               <section key={`${ti}-${t}`} id={`m-${ti}`} className="mb-16 scroll-mt-28">
@@ -1467,7 +1745,8 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
                     const on = picked.includes(it.name);
                     return (
                       <Reveal key={`${ti}-${i}-${it.name}`} from="zoom" delay={i * 110} className="h-full">
-                        <Tilt max={10} className="h-full"><div className="pv-card pv-lift group flex h-full gap-4 p-3.5">
+                        <Tilt max={10} className="h-full rounded-[calc(var(--radius)*1.05)]">
+                          <Spot className="pv-card pv-lift group flex h-full gap-4 p-3.5">
                           <div className="h-24 w-24 shrink-0 overflow-hidden rounded-[1.1rem]"><img src={gallery[(ti + i) % gallery.length]} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover transition duration-700 group-hover:scale-110" /></div>
                           <div className="flex min-w-0 flex-1 flex-col py-0.5">
                             <div className="flex items-start justify-between gap-2"><p className="min-w-0 font-display font-semibold leading-snug">{it.name}</p><span className="pv-price shrink-0 rounded-full bg-primary/10 px-2.5 py-1 font-display text-xs font-bold text-primary">{it.price}</span></div>
@@ -1476,7 +1755,8 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
                               <button type="button" aria-pressed={on} aria-label={on ? `Rimuovi ${it.name} dalla prenotazione` : `Aggiungi ${it.name} alla prenotazione`} onClick={() => togglePick(it.name)} className={`pv-add-pill ${on ? "pv-add-pill-on" : ""}`}>{on ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}{on ? "Aggiunto" : "Aggiungi"}</button>
                             </div>
                           </div>
-                        </div></Tilt>
+                          </Spot>
+                        </Tilt>
                       </Reveal>
                     );
                   })}
@@ -1505,19 +1785,25 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
         </div>
       </nav>
 
+      {/* TICKER */}
+      <Ticker items={tickerItems} />
+
       {/* TRUST BAR */}
       <section aria-label="In sintesi" className="border-b border-foreground/10 bg-background">
-        <dl className="mx-auto grid max-w-6xl grid-cols-2 gap-x-6 gap-y-6 px-5 py-7 pv-md:grid-cols-4 pv-md:gap-x-10 pv-md:py-9">
+        <dl className="mx-auto grid max-w-6xl grid-cols-2 gap-x-5 gap-y-6 px-5 py-7 pv-md:grid-cols-4 pv-md:gap-x-8 pv-md:py-9">
           {([
-            [data.v > 0 ? `${data.r.toFixed(1)} / 5` : "Nuova pagina", data.v > 0 ? `${data.v} recensioni pubbliche` : "Nessuna recensione caricata"],
-            [data.c, `a ${town}`],
-            [todayHours ? "Oggi" : "Orari", todayHours ?? "Su richiesta"],
-            [tel ? "Telefono" : "Contatti", data.p ?? "Modulo in pagina"],
-          ] as [string, string][]).map(([k, v]) => (
-            <div key={k} className="min-w-0">
-              <dt className="text-[0.68rem] font-medium uppercase tracking-[0.14em] text-muted-foreground">{k}</dt>
-              <dd className="pv-trust-dd mt-1 font-display text-base font-medium leading-snug tracking-[-0.015em] tabular-nums pv-md:text-lg">{v}</dd>
-            </div>
+            [Star, data.v > 0 ? `${data.r.toFixed(1)} / 5` : "Nuova pagina", data.v > 0 ? `${data.v} recensioni pubbliche` : "Nessuna recensione caricata"],
+            [MapPin, data.c, `a ${town}`],
+            [Clock, todayHours ? "Oggi" : "Orari", todayHours ?? "Su richiesta"],
+            [Phone, tel ? "Telefono" : "Contatti", data.p ?? "Modulo in pagina"],
+          ] as [LucideIcon, string, string][]).map(([Icon, k, v], i) => (
+            <Reveal key={k} from="up" delay={i * 80} className="flex min-w-0 items-start gap-3">
+              <span className="pv-icon-tile h-9 w-9"><Icon strokeWidth={1.75} className="h-4 w-4" /></span>
+              <div className="min-w-0">
+                <dt className="text-[0.68rem] font-medium uppercase tracking-[0.14em] text-muted-foreground">{k}</dt>
+                <dd className="pv-trust-dd mt-1 font-display text-base font-medium leading-snug tracking-[-0.015em] tabular-nums pv-md:text-lg">{v}</dd>
+              </div>
+            </Reveal>
           ))}
         </dl>
       </section>
@@ -1544,16 +1830,16 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
             <div className="pv-editorial-overlay absolute inset-0" />
           </div>
           <div className="grid gap-8 p-7 pv-sm:p-10 pv-md:grid-cols-[1.15fr_0.85fr] pv-md:items-end pv-md:p-14">
-            <div className="min-w-0">
+            <Reveal from="up" className="min-w-0">
               <p className="pv-eyebrow text-xs font-medium uppercase tracking-[0.14em] text-white/80">{data.c} · {town}</p>
               <h2 className="mt-4 max-w-xl text-balance font-display text-[2rem] font-medium leading-[1.06] tracking-[-0.025em] text-white pv-md:text-5xl">{copy.cta}</h2>
               <p className="pv-prose mt-4 text-sm leading-relaxed text-white/85 pv-md:text-base">Scrivici o chiamaci per verificare orari, disponibilità e indicazioni.</p>
-            </div>
-            <div className="flex flex-col gap-3">
+            </Reveal>
+            <Reveal from="up" delay={120} className="flex flex-col gap-3">
               {wa && <Button asChild size="lg" variant="whatsapp" className="pv-cta w-full"><a href={wa} target="_blank" rel="noreferrer"><MessageCircle strokeWidth={1.75} />Scrivici su WhatsApp</a></Button>}
               {tel && <Button asChild size="lg" variant="outline" className="pv-cta pv-hero-ghost w-full"><a href={`tel:${tel}`}><Phone strokeWidth={1.75} />Chiama · {data.p}</a></Button>}
               {!wa && !tel && <Button size="lg" className="pv-cta w-full" onClick={book}><CalendarDays strokeWidth={1.75} />{copy.cta}</Button>}
-            </div>
+            </Reveal>
           </div>
           <div className="relative flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-white/15 px-7 py-4 text-xs font-medium text-white/80 pv-sm:px-10 pv-md:px-14">
             {data.v > 0 && <span className="inline-flex items-center gap-2"><Stars r={data.r} /><span className="font-semibold text-white tabular-nums">{data.r.toFixed(1)}</span> · {data.v} recensioni</span>}
@@ -1567,8 +1853,13 @@ export function PreviewPage({ encoded: d, pg, publicId, embedded = false }: { en
       <footer className="relative z-10 border-t border-foreground/12 bg-background text-foreground">
         <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 pv-sm:grid-cols-2 pv-md:grid-cols-[1.2fr_1fr_1fr_1fr] pv-md:px-6 pv-md:py-16">
           <div className="min-w-0">
-            <p className="font-display text-lg font-medium tracking-tight">{data.n}</p>
-            <p className="mt-1 text-sm text-muted-foreground">{data.c} · {town}</p>
+            <div className="flex items-center gap-3">
+              <span aria-hidden="true" className="pv-monogram pv-monogram-primary">{initial}</span>
+              <div className="min-w-0">
+                <p className="truncate font-display text-lg font-semibold tracking-tight">{data.n}</p>
+                <p className="text-sm text-muted-foreground">{data.c} · {town}</p>
+              </div>
+            </div>
             <p className="mt-4 text-xs leading-relaxed text-muted-foreground">P.IVA e dati fiscali: da inserire al momento della pubblicazione.</p>
           </div>
           <div className="min-w-0 text-sm">

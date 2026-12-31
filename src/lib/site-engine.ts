@@ -55,28 +55,28 @@ const CLIENT_ACCENTS: Record<PreviewTheme, { primary: string; accent: string }[]
 const DESIGN_BASE: Record<PreviewDesignId, Omit<PreviewDesign, "palette"> & { base: Record<string, string> }> = {
   immersive: {
     id: "immersive", services: "bento", font: "modern", storyFirst: false,
-    base: { "--background": "var(--preview-paper)", "--foreground": "var(--preview-ink)", "--card": "var(--preview-surface)", "--muted": "var(--preview-silver)", "--radius": "0.75rem" },
+    base: { "--background": "var(--preview-paper)", "--foreground": "var(--preview-ink)", "--card": "var(--preview-surface)", "--muted": "var(--preview-silver)", "--radius": "1.1rem" },
   },
   split: {
     id: "split", services: "cards", font: "soft", storyFirst: true,
-    base: { "--background": "var(--preview-mist)", "--foreground": "var(--preview-ink)", "--card": "var(--preview-paper)", "--muted": "var(--preview-silver)", "--radius": "1.5rem" },
+    base: { "--background": "var(--preview-mist)", "--foreground": "var(--preview-ink)", "--card": "var(--preview-surface)", "--muted": "var(--preview-silver)", "--radius": "1.5rem" },
   },
   editorial: {
     id: "editorial", services: "rows", font: "editorial", storyFirst: true,
-    base: { "--background": "var(--preview-paper)", "--foreground": "var(--preview-ink)", "--card": "var(--preview-mist)", "--muted": "var(--preview-silver)", "--radius": "0.2rem" },
+    base: { "--background": "var(--preview-paper)", "--foreground": "var(--preview-ink)", "--card": "var(--preview-surface)", "--muted": "var(--preview-silver)", "--radius": "1rem" },
   },
   // Keep legacy design IDs compatible with saved previews; all surfaces use light neutral tokens.
   product: {
     id: "product", services: "bento", font: "product", storyFirst: false,
-    base: { "--background": "var(--preview-paper)", "--foreground": "var(--preview-ink)", "--card": "var(--preview-surface)", "--muted": "var(--preview-silver)", "--radius": "0.75rem" },
+    base: { "--background": "var(--preview-paper)", "--foreground": "var(--preview-ink)", "--card": "var(--preview-surface)", "--muted": "var(--preview-silver)", "--radius": "1.1rem" },
   },
   productDark: {
     id: "productDark", services: "cards", font: "product", storyFirst: true,
-    base: { "--background": "var(--preview-mist)", "--foreground": "var(--preview-ink)", "--card": "var(--preview-surface)", "--muted": "var(--preview-silver)", "--radius": "0.75rem" },
+    base: { "--background": "var(--preview-mist)", "--foreground": "var(--preview-ink)", "--card": "var(--preview-surface)", "--muted": "var(--preview-silver)", "--radius": "1.1rem" },
   },
   poster: {
     id: "poster", services: "cards", font: "technical", storyFirst: false,
-    base: { "--background": "var(--preview-paper)", "--foreground": "var(--preview-ink)", "--card": "var(--preview-surface)", "--muted": "var(--preview-silver)", "--radius": "1rem" },
+    base: { "--background": "var(--preview-paper)", "--foreground": "var(--preview-ink)", "--card": "var(--preview-surface)", "--muted": "var(--preview-silver)", "--radius": "1.2rem" },
   },
 };
 
